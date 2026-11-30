@@ -136,5 +136,11 @@
     "reviewed_sha256": "7e4015d84547133db059e3a0843d45725f3db8d910223481ae525a5acbf48704",
     "reason": "Free model onboarding: Updated provider test copy.",
     "verification": "web unit tests"
+  },
+  "go.mod": {
+    "baseline_sha256": "6248ad3aa19801026e1b9b2221db9f1f543fa20dbd3f9925509df6b8efa8a6b5",
+    "reviewed_sha256": "74dcd8d7af7ad100253bbe3b32f28c71d41ee3829e008bcf930e005a4325879e",
+    "reason": "Security: indirect github.com/gorilla/websocket v1.5.3 -> v1.5.4-0.20240701034025-d67f41855da4 for GO-2026-6278 (weak PRNG for the WebSocket mask key); no released tag carries the fix. Module identity and every other requirement unchanged.",
+    "verification": "govulncheck ./... no longer reports GO-2026-6278 + go build/vet + go test of feishu channel, imagegen and skills"
   }
 }

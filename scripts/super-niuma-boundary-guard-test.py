@@ -97,6 +97,19 @@ class BoundaryReviewTest(unittest.TestCase):
         self.write("internal/server/other_new.go", b"package server\n")
         self.assertTrue(any("outside Super boundary" in error for error in boundary.verify(self.root)))
 
+    def test_exact_dependency_security_review_passes(self):
+        self.write("go.mod", f"module {boundary.NEW_MODULE}\n".encode())
+        self.manifest["files"]["go.mod"] = hashlib.sha256(f"module {boundary.OLD_MODULE}\n".encode()).hexdigest()
+        self.write_json(boundary.MANIFEST.relative_to(boundary.ROOT), self.manifest)
+        bumped = f"module {boundary.NEW_MODULE}\n\nrequire example.com/dep v1.0.1\n".encode()
+        self.write("go.mod", bumped)
+        reviewed = hashlib.sha256(bumped.replace(boundary.NEW_MODULE.encode(), boundary.OLD_MODULE.encode())).hexdigest()
+        self.write_json(boundary.REVIEW.relative_to(boundary.ROOT), {"go.mod": {
+            "baseline_sha256": self.manifest["files"]["go.mod"], "reviewed_sha256": reviewed,
+            "reason": "security bump", "verification": "govulncheck",
+        }})
+        self.assertEqual(boundary.verify(self.root), [])
+
     def test_review_cannot_change_baseline_identity(self):
         self.approve("desktop-v2/main.go", b"package main\n// composition\n")
         path = self.root / boundary.REVIEW.relative_to(boundary.ROOT)

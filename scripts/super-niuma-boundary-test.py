@@ -57,7 +57,12 @@ FREE_MODEL_ONBOARDING_FILES = frozenset({
     "web/src/v2/settings/modelSettings.css",
     "web/src/v2/settings/modelSettingsCopy.ts",
 })
-REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES
+# Dependency pins that a security advisory forces to move. Only go.mod sits in
+# the baseline (go.sum never did); its module identity is still checked below.
+DEPENDENCY_SECURITY_FILES = frozenset({
+    "go.mod",
+})
+REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DEPENDENCY_SECURITY_FILES
 ALLOWED_NEW_GO_ROOTS = ("cmd/super-niuma/", "internal/super/")
 # Exact new Go files outside the Super roots, named one by one: the free model
 # catalog route must live in internal/server, where swag finds @Router.
@@ -111,7 +116,7 @@ def main():
     if failures:
         print("\n".join(failures), file=sys.stderr)
         return 1
-    print("PASS: legacy baseline protected; exact reviewed Desktop composition, generated API contract, test fixture and free model onboarding exceptions only")
+    print("PASS: legacy baseline protected; exact reviewed Desktop composition, generated API contract, test fixture, free model onboarding and dependency security exceptions only")
     return 0
 
 
