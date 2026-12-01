@@ -1,0 +1,639 @@
+package taskflow
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/konglong87/super-niuma/internal/super/control"
+	"github.com/konglong87/super-niuma/internal/super/task"
+)
+
+// maxSteps bounds how far one task is driven in a single call.
+const maxSteps = 16
+
+// failedPrefix starts the reason of every Fail this package records. Events
+// carry no assignee, so the prefix is how a failure that ended in Blocked
+// (budget spent) is told apart from a Block caused by an unknown outcome.
+const failedPrefix = "run failed"
+
+// Config wires a Service. Every field except Logger and Now is required.
+type Config struct {
+	Tasks    Tasks
+	Engine   Engine
+	Assigner Assigner
+	Roster   Roster
+	Grants   GrantResolver
+	Store    Store
+	Logger   *slog.Logger
+	Now      func() time.Time
+}
+
+// Service is the task flow.
+type Service struct {
+	Config
+}
+
+// New checks the wiring and returns a Service.
+func New(c Config) (*Service, error) {
+	if c.Tasks == nil || c.Engine == nil || c.Assigner == nil || c.Roster == nil || c.Grants == nil || c.Store == nil {
+		return nil, control.ErrUnavailable
+	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
+	if c.Now == nil {
+		c.Now = time.Now
+	}
+	return &Service{Config: c}, nil
+}
+
+// SubmitInput describes a new task. Handle optionally names the worker.
+type SubmitInput struct {
+	ID     string
+	Text   string
+	Handle string
+}
+
+// SubmitResult is the task after Submit has driven it as far as it can go.
+// Clarify is true when no worker could be chosen and the task waits in
+// Recorded for the requester to submit the same ID again with more input.
+type SubmitResult struct {
+	Task    task.Task
+	Clarify bool
+}
+
+// Submit records a task and takes it as far as it can go: assign a worker,
+// route, start the worker Run. Submitting an existing ID with the same input
+// is a no-op that resumes the task; a task waiting for clarification accepts
+// new input under the same ID.
+func (s *Service) Submit(ctx context.Context, p control.Principal, in SubmitInput) (SubmitResult, error) {
+	if !control.ValidID(p.Scope) || !control.ValidID(p.Owner) || !control.ValidID(in.ID) || len(in.ID) > MaxIDBytes {
+		return SubmitResult{}, control.ErrInvalid
+	}
+	input := Input{TaskID: in.ID, Text: in.Text, Handle: in.Handle}
+	title := titleOf(in.Text)
+	if input.Validate() != nil || title == "" {
+		return SubmitResult{}, control.ErrInvalid
+	}
+	if err := s.recordInput(ctx, p, input); err != nil {
+		return SubmitResult{}, err
+	}
+	t, err := s.Tasks.Create(ctx, p, task.CreateInput{ID: in.ID, Title: title})
+	if errors.Is(err, control.ErrConflict) {
+		t, err = s.Tasks.Get(ctx, p, in.ID)
+	}
+	if err != nil {
+		return SubmitResult{}, err
+	}
+	t, _, err = s.drive(ctx, p, t, true)
+	res := SubmitResult{Task: t}
+	if err != nil {
+		return res, err
+	}
+	if t.State == task.Recorded {
+		if stored, gerr := s.Store.GetInput(ctx, p.Scope, t.ID); gerr == nil {
+			res.Clarify = stored.Clarify
+		}
+	}
+	return res, nil
+}
+
+// recordInput stores the input before the task exists, so a crash never leaves
+// a task whose request is lost. A different input for an ID that already has
+// one is accepted only while that task waits for clarification (or does not
+// exist yet).
+func (s *Service) recordInput(ctx context.Context, p control.Principal, in Input) error {
+	stored, err := s.Store.InsertInput(ctx, p.Scope, in)
+	if err != nil {
+		return err
+	}
+	if stored.Text == in.Text && stored.Handle == in.Handle {
+		return nil
+	}
+	t, err := s.Tasks.Get(ctx, p, in.TaskID)
+	switch {
+	case errors.Is(err, control.ErrNotFound):
+	case err != nil:
+		return err
+	case t.State != task.Recorded || !stored.Clarify:
+		return control.ErrConflict
+	}
+	return s.Store.UpdateInput(ctx, p.Scope, in)
+}
+
+// Report summarizes one Reconcile scan.
+type Report struct {
+	Examined int // open tasks looked at
+	Moved    int // task state transitions made
+}
+
+// Reconcile makes one pass over the principal's open tasks: it finishes steps
+// a crash interrupted and moves each task along by the state of its Run. The
+// caller runs it periodically. A task that cannot move this pass (a Run still
+// working, a transient error) is left for the next one; per-task errors are
+// joined and do not stop the scan.
+func (s *Service) Reconcile(ctx context.Context, p control.Principal) (Report, error) {
+	open, err := s.Tasks.ListByState(ctx, p, MaxReconcileTasks, task.Recorded, task.Routed, task.Running, task.NeedsReview, task.InReview)
+	if err != nil {
+		return Report{}, err
+	}
+	var rep Report
+	var errs []error
+	for _, t := range open {
+		if ctx.Err() != nil {
+			errs = append(errs, ctx.Err())
+			break
+		}
+		rep.Examined++
+		_, moved, err := s.drive(ctx, p, t, false)
+		rep.Moved += moved
+		if err != nil {
+			errs = append(errs, fmt.Errorf("task %s: %w", t.ID, err))
+		}
+	}
+	return rep, errors.Join(errs...)
+}
+
+// drive applies steps until the task is waiting on something outside this
+// package. force makes a task waiting for clarification try to assign again.
+func (s *Service) drive(ctx context.Context, p control.Principal, t task.Task, force bool) (task.Task, int, error) {
+	moved := 0
+	for i := 0; i < maxSteps; i++ {
+		next, changed, err := s.step(ctx, p, t, force)
+		t = next
+		if err != nil {
+			return t, moved, err
+		}
+		if !changed {
+			return t, moved, nil
+		}
+		moved++
+	}
+	return t, moved, nil
+}
+
+func (s *Service) step(ctx context.Context, p control.Principal, t task.Task, force bool) (task.Task, bool, error) {
+	switch t.State {
+	case task.Recorded:
+		return s.stepRecorded(ctx, p, t, force)
+	case task.Routed:
+		return s.stepRouted(ctx, p, t)
+	case task.Running:
+		return s.stepRunning(ctx, p, t)
+	case task.NeedsReview:
+		return s.apply(ctx, p, t, func() (task.Task, error) {
+			return s.Tasks.BeginReview(ctx, p, t.ID, t.Version, "review started")
+		})
+	case task.InReview:
+		return s.stepInReview(ctx, p, t)
+	}
+	return t, false, nil
+}
+
+// apply runs one task transition. A conflict because another driver already
+// moved the task is not an error: the fresh copy is returned and the next step
+// works from it. A conflict with the task unchanged is a refused write and is
+// reported.
+func (s *Service) apply(ctx context.Context, p control.Principal, t task.Task, f func() (task.Task, error)) (task.Task, bool, error) {
+	next, err := f()
+	if errors.Is(err, control.ErrConflict) {
+		cur, gerr := s.Tasks.Get(ctx, p, t.ID)
+		if gerr != nil {
+			return t, false, gerr
+		}
+		if cur.Version == t.Version {
+			// Nobody else moved the task: the write was refused, not raced.
+			return t, false, err
+		}
+		s.Logger.DebugContext(ctx, "Super task step lost a race", "task", t.ID, "state", cur.State)
+		return cur, false, nil
+	}
+	if err != nil {
+		return t, false, err
+	}
+	return next, true, nil
+}
+
+func (s *Service) block(ctx context.Context, p control.Principal, t task.Task, reason string) (task.Task, bool, error) {
+	s.Logger.InfoContext(ctx, "Super task blocked", "task", t.ID, "attempt", t.Attempt, "reason", reason)
+	return s.apply(ctx, p, t, func() (task.Task, error) { return s.Tasks.Block(ctx, p, t.ID, t.Version, reason) })
+}
+
+func isNoAssignee(err error) bool {
+	return errors.Is(err, ErrNeedsClarification) || errors.Is(err, ErrNoWorker)
+}
+
+// permanent reports errors that retrying the same step cannot fix.
+func permanent(err error) bool {
+	return errors.Is(err, control.ErrInvalid) || errors.Is(err, control.ErrDenied) || errors.Is(err, control.ErrConflict) || errors.Is(err, control.ErrNotFound)
+}
+
+func contains(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}
+
+// assign asks the Assigner for a worker other than the excluded ones. An
+// explicit handle that has itself been excluded is dropped, so a worker the
+// requester named and that failed does not stall the task.
+func (s *Service) assign(ctx context.Context, p control.Principal, in Input, excluded []string) (task.Assignment, error) {
+	if len(excluded) > task.MaxHandles {
+		return task.Assignment{}, ErrNoWorker
+	}
+	handle := in.Handle
+	if contains(excluded, handle) {
+		handle = ""
+	}
+	a, err := s.Assigner.Assign(ctx, p, in.Text, handle, append([]string{}, excluded...))
+	if err != nil {
+		return task.Assignment{}, err
+	}
+	if contains(excluded, a.Assignee) {
+		return task.Assignment{}, ErrNoWorker
+	}
+	a.Excluded = append([]string{}, excluded...)
+	return a, nil
+}
+
+// failedAssignees lists every assignee whose attempt ended in a definite
+// failure, in order of failure.
+func (s *Service) failedAssignees(ctx context.Context, p control.Principal, t task.Task) ([]string, error) {
+	events, err := s.Tasks.Events(ctx, p, t.ID)
+	if err != nil {
+		return nil, err
+	}
+	assignments, err := s.Tasks.Assignments(ctx, p, t.ID)
+	if err != nil {
+		return nil, err
+	}
+	byAttempt := map[int]string{}
+	for _, a := range assignments {
+		byAttempt[a.Attempt] = a.Assignee
+	}
+	out := []string{}
+	add := func(attempt int) {
+		if who := byAttempt[attempt]; who != "" && !contains(out, who) {
+			out = append(out, who)
+		}
+	}
+	for _, e := range events {
+		switch {
+		case e.From == task.Running && e.To == task.Routed:
+			// Entering Routed numbers the new attempt; the failed one is the previous.
+			add(e.Attempt - 1)
+		case e.From == task.Running && e.To == task.Blocked && strings.HasPrefix(e.Reason, failedPrefix):
+			add(e.Attempt)
+		}
+	}
+	return out, nil
+}
+
+func (s *Service) stepRecorded(ctx context.Context, p control.Principal, t task.Task, force bool) (task.Task, bool, error) {
+	in, err := s.Store.GetInput(ctx, p.Scope, t.ID)
+	if errors.Is(err, control.ErrNotFound) {
+		return s.block(ctx, p, t, "task input missing")
+	}
+	if err != nil {
+		return t, false, err
+	}
+	if in.Clarify && !force {
+		return t, false, nil
+	}
+	a, err := s.assign(ctx, p, in, nil)
+	if isNoAssignee(err) {
+		if !in.Clarify {
+			in.Clarify = true
+			if uerr := s.Store.UpdateInput(ctx, p.Scope, in); uerr != nil {
+				return t, false, uerr
+			}
+		}
+		return t, false, nil
+	}
+	if err != nil {
+		return t, false, err
+	}
+	return s.apply(ctx, p, t, func() (task.Task, error) { return s.Tasks.Route(ctx, p, t.ID, t.Version, a) })
+}
+
+func (s *Service) stepRouted(ctx context.Context, p control.Principal, t task.Task) (task.Task, bool, error) {
+	l, err := s.Store.GetLink(ctx, p.Scope, t.ID, t.Attempt, KindWorker)
+	if errors.Is(err, control.ErrNotFound) {
+		var blocked string
+		l, blocked, err = s.startWorker(ctx, p, t)
+		if blocked != "" {
+			return s.block(ctx, p, t, blocked)
+		}
+	}
+	if err != nil {
+		return t, false, err
+	}
+	return s.apply(ctx, p, t, func() (task.Task, error) {
+		return s.Tasks.Start(ctx, p, t.ID, t.Version, "worker run "+l.RunID+" started")
+	})
+}
+
+// startWorker starts the worker Run of the current attempt and links it. A
+// non-empty blocked is the reason the task cannot be started at all.
+func (s *Service) startWorker(ctx context.Context, p control.Principal, t task.Task) (Link, string, error) {
+	in, err := s.Store.GetInput(ctx, p.Scope, t.ID)
+	if errors.Is(err, control.ErrNotFound) {
+		return Link{}, "task input missing", nil
+	}
+	if err != nil {
+		return Link{}, "", err
+	}
+	links, err := s.Store.Links(ctx, p.Scope, t.ID)
+	if err != nil {
+		return Link{}, "", err
+	}
+	profile, err := s.Roster.Profile(ctx, p, t.Assignee)
+	if errors.Is(err, ErrUnknownBot) {
+		return Link{}, "assignee is no longer on the roster", nil
+	}
+	if err != nil {
+		return Link{}, "", err
+	}
+	return s.startRun(ctx, p, t, KindWorker, profile, workerObjective(in.Text, latestFindings(links, t.Attempt)))
+}
+
+// latestFindings is the newest change request of a reviewer made before the
+// given attempt; it stays in force until a later review replaces it.
+func latestFindings(links []Link, before int) []Finding {
+	var best *Link
+	for i := range links {
+		l := &links[i]
+		if l.Kind == KindReview && l.Attempt < before && len(l.Findings) > 0 && (best == nil || l.Attempt > best.Attempt) {
+			best = l
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	return best.Findings
+}
+
+// startRun starts (or finds, by request key) the Run of one attempt and kind
+// and records the link. It is the only place Runs are created.
+func (s *Service) startRun(ctx context.Context, p control.Principal, t task.Task, kind Kind, profile, objective string) (Link, string, error) {
+	g, err := s.Grants(ctx, p, profile)
+	if permanent(err) {
+		return Link{}, "grant refused for the profile", nil
+	}
+	if err != nil {
+		return Link{}, "", err
+	}
+	key := "task." + t.ID + "." + strconv.Itoa(t.Attempt) + "." + string(kind)
+	run, _, err := s.Engine.Start(ctx, p, key, objective, "", g, ingress(p.Scope, key, objective))
+	if permanent(err) {
+		return Link{}, "run refused to start", nil
+	}
+	if err != nil {
+		return Link{}, "", err
+	}
+	l, err := s.Store.InsertLink(ctx, p.Scope, Link{TaskID: t.ID, Attempt: t.Attempt, Kind: kind, RunID: run.ID, CreatedAt: s.Now().UTC().Truncate(time.Millisecond)})
+	if errors.Is(err, control.ErrConflict) {
+		return Link{}, "run already linked elsewhere", nil
+	}
+	if err != nil {
+		return Link{}, "", err
+	}
+	return l, "", nil
+}
+
+// ingress identifies a task-driven Run in the engine's replay table. The scope
+// is hashed in because that table is shared by every scope.
+func ingress(scope, key, objective string) *control.Ingress {
+	id := sha256.Sum256([]byte(scope + "\x00" + key))
+	content := sha256.Sum256([]byte(key + "\x00" + objective))
+	name := hex.EncodeToString(id[:])
+	return &control.Ingress{Account: IngressAccount, EventID: name, MessageID: name, ContentHash: hex.EncodeToString(content[:])}
+}
+
+type outcome int
+
+const (
+	pending   outcome = iota // the Run is still working or waiting
+	succeeded                // delivered: the one definite success
+	failed                   // failed: the one definite failure
+	cancelled                // stopped on request
+	unknown                  // needs_attention or anything else: outcome not known
+)
+
+// classify maps a Run status to what the task flow may conclude from it.
+// Only Delivered proves success and only Failed proves failure; a Run that
+// needs attention may or may not have done its work and is never retried
+// automatically.
+func classify(st control.Status) outcome {
+	switch st {
+	case control.Delivered:
+		return succeeded
+	case control.Failed:
+		return failed
+	case control.Cancelled:
+		return cancelled
+	case control.NeedsAttention:
+		return unknown
+	case control.AwaitingApproval, control.Queued, control.Running, control.Verifying, control.DeliveryPending, control.Cancelling:
+		return pending
+	}
+	return unknown
+}
+
+// run fetches the Run a link points to. A Run that cannot be found is not
+// recoverable here; the caller blocks the task.
+func (s *Service) run(ctx context.Context, p control.Principal, l Link) (control.Run, error) {
+	return s.Engine.Get(ctx, p, l.RunID)
+}
+
+func (s *Service) stepRunning(ctx context.Context, p control.Principal, t task.Task) (task.Task, bool, error) {
+	l, err := s.Store.GetLink(ctx, p.Scope, t.ID, t.Attempt, KindWorker)
+	if errors.Is(err, control.ErrNotFound) {
+		return s.block(ctx, p, t, "worker run link missing")
+	}
+	if err != nil {
+		return t, false, err
+	}
+	r, err := s.run(ctx, p, l)
+	if errors.Is(err, control.ErrNotFound) {
+		return s.block(ctx, p, t, "worker run not found")
+	}
+	if err != nil {
+		return t, false, err
+	}
+	switch classify(r.Status) {
+	case succeeded:
+		return s.apply(ctx, p, t, func() (task.Task, error) {
+			return s.Tasks.SubmitForReview(ctx, p, t.ID, t.Version, "worker run "+r.ID+" delivered")
+		})
+	case failed:
+		return s.redispatch(ctx, p, t, r)
+	case cancelled:
+		return s.apply(ctx, p, t, func() (task.Task, error) {
+			return s.Tasks.Cancel(ctx, p, t.ID, t.Version, "worker run "+r.ID+" cancelled")
+		})
+	case unknown:
+		return s.block(ctx, p, t, "worker run "+r.ID+" needs attention: outcome unknown")
+	}
+	return t, false, nil
+}
+
+func (s *Service) reasonFor(r control.Run) string {
+	reason := failedPrefix + ": " + r.ID
+	if r.SafeCode != "" {
+		reason += " (" + r.SafeCode + ")"
+	}
+	return reason
+}
+
+// redispatch records the definite failure of the running attempt and, while
+// the failure budget lasts, assigns another worker. Every assignee that has
+// failed this task is excluded.
+func (s *Service) redispatch(ctx context.Context, p control.Principal, t task.Task, r control.Run) (task.Task, bool, error) {
+	reason := s.reasonFor(r)
+	if t.Failures+1 >= task.MaxAttempts {
+		return s.apply(ctx, p, t, func() (task.Task, error) {
+			return s.Tasks.Fail(ctx, p, t.ID, t.Version, reason, task.Assignment{})
+		})
+	}
+	failedBefore, err := s.failedAssignees(ctx, p, t)
+	if err != nil {
+		return t, false, err
+	}
+	excluded := failedBefore
+	if !contains(excluded, t.Assignee) {
+		excluded = append(excluded, t.Assignee)
+	}
+	in, err := s.Store.GetInput(ctx, p.Scope, t.ID)
+	if err != nil {
+		return t, false, err
+	}
+	a, err := s.assign(ctx, p, in, excluded)
+	if isNoAssignee(err) {
+		return s.block(ctx, p, t, "worker run "+r.ID+" failed and no other worker is eligible")
+	}
+	if err != nil {
+		return t, false, err
+	}
+	return s.apply(ctx, p, t, func() (task.Task, error) { return s.Tasks.Fail(ctx, p, t.ID, t.Version, reason, a) })
+}
+
+func (s *Service) stepInReview(ctx context.Context, p control.Principal, t task.Task) (task.Task, bool, error) {
+	l, err := s.Store.GetLink(ctx, p.Scope, t.ID, t.Attempt, KindReview)
+	if errors.Is(err, control.ErrNotFound) {
+		return s.startReview(ctx, p, t)
+	}
+	if err != nil {
+		return t, false, err
+	}
+	r, err := s.run(ctx, p, l)
+	if errors.Is(err, control.ErrNotFound) {
+		return s.block(ctx, p, t, "review run not found")
+	}
+	if err != nil {
+		return t, false, err
+	}
+	switch classify(r.Status) {
+	case succeeded:
+		return s.settleReview(ctx, p, t, l, r)
+	case failed:
+		return s.block(ctx, p, t, "review run "+r.ID+" failed")
+	case cancelled:
+		return s.apply(ctx, p, t, func() (task.Task, error) {
+			return s.Tasks.Cancel(ctx, p, t.ID, t.Version, "review run "+r.ID+" cancelled")
+		})
+	case unknown:
+		return s.block(ctx, p, t, "review run "+r.ID+" needs attention: outcome unknown")
+	}
+	return t, false, nil
+}
+
+// startReview starts the reviewer's Run, or completes the task when no
+// reviewer is configured.
+func (s *Service) startReview(ctx context.Context, p control.Principal, t task.Task) (task.Task, bool, error) {
+	rv, err := s.Roster.Reviewer(ctx, p)
+	if errors.Is(err, ErrNoReviewer) {
+		return s.apply(ctx, p, t, func() (task.Task, error) {
+			return s.Tasks.Complete(ctx, p, t.ID, t.Version, "未配置审查，直接完成")
+		})
+	}
+	if err != nil {
+		return t, false, err
+	}
+	wl, err := s.Store.GetLink(ctx, p.Scope, t.ID, t.Attempt, KindWorker)
+	if errors.Is(err, control.ErrNotFound) {
+		return s.block(ctx, p, t, "worker run link missing")
+	}
+	if err != nil {
+		return t, false, err
+	}
+	wr, err := s.run(ctx, p, wl)
+	if errors.Is(err, control.ErrNotFound) {
+		return s.block(ctx, p, t, "worker run not found")
+	}
+	if err != nil {
+		return t, false, err
+	}
+	in, err := s.Store.GetInput(ctx, p.Scope, t.ID)
+	if err != nil {
+		return t, false, err
+	}
+	_, blocked, err := s.startRun(ctx, p, t, KindReview, rv.ProfileID, reviewObjective(in.Text, workerResult(wr)))
+	if blocked != "" {
+		return s.block(ctx, p, t, "review "+blocked)
+	}
+	// The review Run now exists; the next step follows it.
+	return t, false, err
+}
+
+// settleReview turns a delivered review Run into a task transition.
+func (s *Service) settleReview(ctx context.Context, p control.Principal, t task.Task, l Link, r control.Run) (task.Task, bool, error) {
+	text, ok := verdictText(r)
+	if !ok {
+		return s.block(ctx, p, t, "review verdict invalid")
+	}
+	v, err := parseVerdict(text)
+	if err != nil {
+		return s.block(ctx, p, t, "review verdict invalid")
+	}
+	if v.Approve {
+		return s.apply(ctx, p, t, func() (task.Task, error) {
+			return s.Tasks.Complete(ctx, p, t.ID, t.Version, "review approved by run "+r.ID)
+		})
+	}
+	if err = s.Store.SetFindings(ctx, p.Scope, t.ID, l.Attempt, KindReview, v.Findings); err != nil {
+		return t, false, err
+	}
+	reason := fmt.Sprintf("review run %s requested changes (%d findings)", r.ID, len(v.Findings))
+	if t.ReviewCycles >= task.MaxReviewCycles {
+		return s.apply(ctx, p, t, func() (task.Task, error) {
+			return s.Tasks.RequestChanges(ctx, p, t.ID, t.Version, reason, task.Assignment{})
+		})
+	}
+	excluded, err := s.failedAssignees(ctx, p, t)
+	if err != nil {
+		return t, false, err
+	}
+	in, err := s.Store.GetInput(ctx, p.Scope, t.ID)
+	if err != nil {
+		return t, false, err
+	}
+	a, err := s.assign(ctx, p, in, excluded)
+	if isNoAssignee(err) {
+		return s.block(ctx, p, t, "changes requested and no worker is eligible")
+	}
+	if err != nil {
+		return t, false, err
+	}
+	return s.apply(ctx, p, t, func() (task.Task, error) { return s.Tasks.RequestChanges(ctx, p, t.ID, t.Version, reason, a) })
+}

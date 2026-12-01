@@ -78,6 +78,20 @@ func (s *Service) Assignments(ctx context.Context, p control.Principal, id strin
 	return s.store.TaskAssignments(ctx, p.Scope, id)
 }
 
+// ListByState returns the principal's tasks that are in any of the states,
+// least recently updated first, at most limit of them (1..MaxListTasks).
+func (s *Service) ListByState(ctx context.Context, p control.Principal, limit int, want ...State) ([]Task, error) {
+	if !validPrincipal(p) || limit < 1 || limit > MaxListTasks || len(want) == 0 || len(want) > len(states) {
+		return nil, control.ErrInvalid
+	}
+	for _, st := range want {
+		if !ValidState(st) {
+			return nil, control.ErrInvalid
+		}
+	}
+	return s.store.ListTasksByState(ctx, p.Scope, p.Owner, want, limit)
+}
+
 // decide edits the working copy's counters and names the target state. When
 // the target is Routed it also returns the assignment to record.
 type decide func(t *Task) (State, *Assignment, error)

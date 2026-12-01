@@ -1,0 +1,195 @@
+// Package taskflow drives a task through its life on top of the Super task
+// state machine and the persistent Run engine: it assigns a worker, starts one
+// Run per attempt, follows that Run to a definite outcome, asks a reviewer bot
+// for a verdict and records every step through the task service.
+//
+// Everything outside the package is reached through the small interfaces
+// declared here, so the package imports only kernel packages. Submit and
+// Reconcile are re-entrant: every step is a compare-and-swap write or an
+// idempotent insert, so a process that dies between any two steps is repaired
+// by running Reconcile again.
+package taskflow
+
+import (
+	"context"
+	"errors"
+	"time"
+	"unicode/utf8"
+
+	"github.com/konglong87/super-niuma/internal/super/control"
+	"github.com/konglong87/super-niuma/internal/super/task"
+)
+
+const (
+	// MaxIDBytes keeps "task.<id>.<attempt>.worker" a valid Run request key.
+	MaxIDBytes = 96
+	// MaxTextBytes bounds the task text so a Run objective stays well under
+	// control.MaxObjectiveBytes after feedback or a worker result is added.
+	MaxTextBytes = 16 * 1024
+	// MaxResultBytes bounds the worker result shown to the reviewer.
+	MaxResultBytes = 8 * 1024
+	// MaxFeedbackBytes bounds the review feedback carried into a worker Run.
+	MaxFeedbackBytes = 4 * 1024
+	MaxFindings      = 10
+	MaxFindingBytes  = 500
+	// MaxReconcileTasks is how many open tasks one Reconcile scan examines.
+	MaxReconcileTasks = 500
+	// IngressAccount names the Run ingress domain used for task-driven Runs.
+	IngressAccount = "taskflow"
+)
+
+var (
+	// ErrNeedsClarification is returned by an Assigner that cannot choose a
+	// worker without more input from the requester.
+	ErrNeedsClarification = errors.New("taskflow: the request needs clarification")
+	// ErrNoWorker is returned by an Assigner when no eligible worker is left.
+	ErrNoWorker = errors.New("taskflow: no eligible worker")
+	// ErrUnknownBot is returned by a Roster for a handle it does not know or
+	// that is disabled.
+	ErrUnknownBot = errors.New("taskflow: unknown bot")
+	// ErrNoReviewer is returned by a Roster when no reviewer bot is configured.
+	ErrNoReviewer = errors.New("taskflow: no reviewer bot configured")
+)
+
+// Tasks is the task service. *task.Service implements it.
+type Tasks interface {
+	Create(context.Context, control.Principal, task.CreateInput) (task.Task, error)
+	Get(ctx context.Context, p control.Principal, id string) (task.Task, error)
+	Events(ctx context.Context, p control.Principal, id string) ([]task.Event, error)
+	Assignments(ctx context.Context, p control.Principal, id string) ([]task.Assignment, error)
+	ListByState(ctx context.Context, p control.Principal, limit int, states ...task.State) ([]task.Task, error)
+	Route(ctx context.Context, p control.Principal, id string, version uint64, a task.Assignment) (task.Task, error)
+	Start(ctx context.Context, p control.Principal, id string, version uint64, reason string) (task.Task, error)
+	SubmitForReview(ctx context.Context, p control.Principal, id string, version uint64, reason string) (task.Task, error)
+	BeginReview(ctx context.Context, p control.Principal, id string, version uint64, reason string) (task.Task, error)
+	Complete(ctx context.Context, p control.Principal, id string, version uint64, reason string) (task.Task, error)
+	RequestChanges(ctx context.Context, p control.Principal, id string, version uint64, reason string, next task.Assignment) (task.Task, error)
+	Fail(ctx context.Context, p control.Principal, id string, version uint64, reason string, next task.Assignment) (task.Task, error)
+	Block(ctx context.Context, p control.Principal, id string, version uint64, reason string) (task.Task, error)
+	Cancel(ctx context.Context, p control.Principal, id string, version uint64, reason string) (task.Task, error)
+}
+
+// Engine is the part of the Run engine the task flow uses. *control.Engine
+// implements it. Start must be idempotent for a repeated request key.
+type Engine interface {
+	Start(ctx context.Context, p control.Principal, key, objective, intakeID string, g control.Grant, in *control.Ingress) (control.Run, bool, error)
+	Get(ctx context.Context, p control.Principal, id string) (control.Run, error)
+}
+
+// Assigner picks a worker for a task. excluded lists handles that must not be
+// chosen. It returns the decision to record, ErrNeedsClarification when the
+// requester must say more, or ErrNoWorker when nobody is eligible. Both
+// sentinels may be wrapped.
+type Assigner interface {
+	Assign(ctx context.Context, p control.Principal, text, explicitHandle string, excluded []string) (task.Assignment, error)
+}
+
+// Reviewer is the reviewer bot of a scope.
+type Reviewer struct {
+	Handle    string
+	ProfileID string
+}
+
+// Roster maps bots to the profiles their Runs execute under.
+type Roster interface {
+	// Profile returns the profile of a worker handle, or ErrUnknownBot.
+	Profile(ctx context.Context, p control.Principal, handle string) (string, error)
+	// Reviewer returns the reviewer bot, or ErrNoReviewer when there is none.
+	Reviewer(ctx context.Context, p control.Principal) (Reviewer, error)
+}
+
+// GrantResolver turns a profile into the authority a Run starts with, exactly
+// as the router does for a chat command. For one task and attempt it should
+// return the same grant every time: a replayed Start with a different grant
+// is a conflict and blocks the task.
+type GrantResolver func(ctx context.Context, p control.Principal, profileID string) (control.Grant, error)
+
+// Kind says which Run of an attempt a link refers to.
+type Kind string
+
+const (
+	KindWorker Kind = "worker"
+	KindReview Kind = "review"
+)
+
+func (k Kind) valid() bool { return k == KindWorker || k == KindReview }
+
+// Finding is one point a reviewer wants changed.
+type Finding struct {
+	Summary string `json:"summary"`
+}
+
+// Link binds one attempt's Run of one kind to its task. For review links
+// Findings holds the change requests the verdict produced.
+type Link struct {
+	TaskID    string
+	Attempt   int
+	Kind      Kind
+	RunID     string
+	Findings  []Finding
+	CreatedAt time.Time
+}
+
+// Input is what the requester asked for, kept so every later step can be
+// rebuilt after a crash. Clarify marks a task waiting for the requester to
+// say more; Reconcile leaves such tasks alone.
+type Input struct {
+	TaskID  string
+	Text    string
+	Handle  string
+	Clarify bool
+}
+
+// Store is the durable port for inputs and run links. Rows are scoped; the
+// caller has already checked the task owner through the task service.
+// Inserts are insert-if-absent and return the row that is stored, so replays
+// converge. Missing rows are control.ErrNotFound.
+type Store interface {
+	InsertInput(ctx context.Context, scope string, in Input) (Input, error)
+	UpdateInput(ctx context.Context, scope string, in Input) error
+	GetInput(ctx context.Context, scope, taskID string) (Input, error)
+	// InsertLink fails with control.ErrConflict when the run is already linked
+	// to a different (task, attempt, kind) in the scope.
+	InsertLink(ctx context.Context, scope string, l Link) (Link, error)
+	GetLink(ctx context.Context, scope, taskID string, attempt int, kind Kind) (Link, error)
+	Links(ctx context.Context, scope, taskID string) ([]Link, error)
+	SetFindings(ctx context.Context, scope, taskID string, attempt int, kind Kind, findings []Finding) error
+}
+
+// Validate checks a link's own fields.
+func (l Link) Validate() error {
+	if !control.ValidID(l.TaskID) || l.Attempt < 1 || !l.Kind.valid() || !control.ValidID(l.RunID) || l.CreatedAt.IsZero() || len(l.Findings) > MaxFindings {
+		return control.ErrInvalid
+	}
+	for _, f := range l.Findings {
+		if !validFinding(f) {
+			return control.ErrInvalid
+		}
+	}
+	return nil
+}
+
+// Validate checks an input's own fields.
+func (i Input) Validate() error {
+	if !control.ValidID(i.TaskID) || !validText(i.Text, MaxTextBytes) || (i.Handle != "" && !control.ValidID(i.Handle)) {
+		return control.ErrInvalid
+	}
+	return nil
+}
+
+func validFinding(f Finding) bool {
+	return f.Summary != "" && len(f.Summary) <= MaxFindingBytes && utf8.ValidString(f.Summary) && !hasNUL(f.Summary)
+}
+
+func hasNUL(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] == 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func validText(s string, max int) bool {
+	return s != "" && len(s) <= max && utf8.ValidString(s) && !hasNUL(s)
+}
