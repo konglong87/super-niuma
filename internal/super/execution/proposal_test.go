@@ -273,7 +273,7 @@ func TestProposalInvalidCallsDoNotUseTheAllowance(t *testing.T) {
 }
 
 func TestProposalSinkErrorIsMappedToSafeCode(t *testing.T) {
-	const secret = "dsn=postgres://user:hunter2@db/host"
+	const secret = "sink-internal-detail-sentinel-7f3a"
 	for _, tool := range []string{ToolMemoryPropose, ToolHandoffPropose} {
 		req, sink := proposalRequest(t)
 		sink.err = errors.New(secret)
@@ -289,7 +289,7 @@ func TestProposalSinkErrorIsMappedToSafeCode(t *testing.T) {
 			t.Fatalf("%s: model turns %d", tool, len(seen))
 		}
 		for _, s := range seen {
-			if !strings.Contains(s, proposalUnavailable) || strings.Contains(s, "hunter2") || strings.Contains(s, "postgres") {
+			if !strings.Contains(s, proposalUnavailable) || strings.Contains(s, "sink-internal") || strings.Contains(s, "sentinel-7f3a") {
 				t.Errorf("%s: model saw %q", tool, s)
 			}
 		}
