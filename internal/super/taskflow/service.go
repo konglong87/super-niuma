@@ -23,7 +23,9 @@ const maxSteps = 16
 // (budget spent) is told apart from a Block caused by an unknown outcome.
 const failedPrefix = "run failed"
 
-// Config wires a Service. Every field except Logger and Now is required.
+// Config wires a Service. Every field except Artifacts, Logger and Now is
+// required. Without Artifacts a delivered worker Run goes to review without
+// its files being registered.
 type Config struct {
 	Tasks    Tasks
 	Engine   Engine
@@ -31,8 +33,10 @@ type Config struct {
 	Roster   Roster
 	Grants   GrantResolver
 	Store    Store
-	Logger   *slog.Logger
-	Now      func() time.Time
+	// Artifacts, when set, registers every file a delivered worker Run wrote.
+	Artifacts Artifacts
+	Logger    *slog.Logger
+	Now       func() time.Time
 }
 
 // Service is the task flow.
@@ -532,6 +536,11 @@ func (s *Service) stepRunning(ctx context.Context, p control.Principal, t task.T
 	}
 	switch classify(r.Status) {
 	case succeeded:
+		if blocked, err := s.registerArtifacts(ctx, p, t, r); blocked != "" {
+			return s.block(ctx, p, t, blocked)
+		} else if err != nil {
+			return t, false, err
+		}
 		return s.apply(ctx, p, t, func() (task.Task, error) {
 			return s.Tasks.SubmitForReview(ctx, p, t.ID, t.Version, "worker run "+r.ID+" delivered")
 		})

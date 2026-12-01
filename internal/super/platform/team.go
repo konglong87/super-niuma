@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/konglong87/super-niuma/internal/super/artifact"
 	"github.com/konglong87/super-niuma/internal/super/bot"
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/dispatch"
@@ -28,6 +29,7 @@ const reconcileInterval = 3 * time.Second
 // teamStore is what the team needs from the durable store. The SQLite store
 // implements all of it; a store without it gets no team.
 type teamStore interface {
+	artifact.Repository
 	bot.Repository
 	task.Repository
 	taskflow.Store
@@ -40,6 +42,9 @@ type Team struct {
 	Bots  *bot.Service
 	Tasks *task.Service
 	Flow  *taskflow.Service
+	// Artifacts holds the versioned files tasks produced; nil when its
+	// snapshot directory could not be prepared.
+	Artifacts *artifact.Service
 
 	service  *Service
 	logger   *slog.Logger
@@ -52,12 +57,42 @@ type Team struct {
 	classKey   string
 }
 
-func newTeam(s *Service, store teamStore, executor execution.Executor) *Team {
+// artifactDirectory is where artifact snapshots live under the state directory.
+const artifactDirectory = "artifacts"
+
+func newTeam(s *Service, store teamStore, executor execution.Executor, stateDir string) *Team {
 	t := &Team{service: s, logger: s.logger, executor: executor, interval: reconcileInterval}
 	t.Bots = bot.NewService(store, nil, bot.WithProfileCheck(s.profileExists))
 	t.Tasks = task.NewService(store, nil)
-	t.Flow, _ = taskflow.New(taskflow.Config{Tasks: t.Tasks, Engine: s.Engine, Assigner: t, Roster: t, Grants: s.teamGrant, Store: store, Logger: s.logger})
+	cfg := taskflow.Config{Tasks: t.Tasks, Engine: s.Engine, Assigner: t, Roster: t, Grants: s.teamGrant, Store: store, Logger: s.logger}
+	if arts, err := artifact.NewService(store, filepath.Join(stateDir, artifactDirectory)); err == nil {
+		t.Artifacts = arts
+		cfg.Artifacts = arts
+	} else {
+		s.logger.Warn("Super artifact store unavailable; task files will not be registered", "action", "team.artifacts", "code", "artifacts_unavailable")
+	}
+	t.Flow, _ = taskflow.New(cfg)
 	return t
+}
+
+// ArtifactReader adapts the artifact service to the "read bytes by scope and
+// reference text" shape the Run engine uses to hand artifacts to a Run. A
+// reference outside the scope, unknown, or whose snapshot no longer matches
+// its hash is an error.
+type ArtifactReader struct{ Service *artifact.Service }
+
+// ReadArtifact returns the verified content of the artifact version that ref
+// (id@version) names in scope.
+func (r ArtifactReader) ReadArtifact(ctx context.Context, scope, ref string) ([]byte, error) {
+	if r.Service == nil {
+		return nil, artifact.ErrUnavailable
+	}
+	parsed, err := artifact.ParseRef(ref)
+	if err != nil {
+		return nil, err
+	}
+	_, data, err := r.Service.Read(ctx, scope, parsed)
+	return data, err
 }
 
 // Team returns the bot team, or nil when the store cannot hold one.
@@ -244,7 +279,11 @@ type Submission = httpapi.Submission
 
 // API is the team as the HTTP API serves it.
 func (t *Team) API() *httpapi.Team {
-	return &httpapi.Team{Bots: t.Bots, Tasks: t.Tasks, Submit: t.Submit}
+	api := &httpapi.Team{Bots: t.Bots, Tasks: t.Tasks, Submit: t.Submit}
+	if t.Artifacts != nil {
+		api.Artifacts = t.Artifacts
+	}
+	return api
 }
 
 // Submit records a task and starts it. It refuses while the team is off.

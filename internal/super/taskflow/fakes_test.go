@@ -228,6 +228,7 @@ type result struct {
 	status control.Status
 	text   string
 	safe   string
+	writes []execution.WriteReceipt
 }
 
 type fakeEngine struct {
@@ -246,6 +247,9 @@ type fakeEngine struct {
 func newFakeEngine() *fakeEngine {
 	return &fakeEngine{byKey: map[string]control.Run{}, plan: map[string]result{}, objectives: map[string]string{}, profiles: map[string]string{}, versions: map[string]uint64{}}
 }
+
+// fakeWorkspace is the workspace every fake Run reports in its grant.
+const fakeWorkspace = "/work/space"
 
 // workerFault is the safe code of a Failed Run that is the worker's own fault.
 const workerFault = string(execution.CodeTimeout)
@@ -293,7 +297,8 @@ func (e *fakeEngine) Get(_ context.Context, p control.Principal, id string) (con
 		o := e.outcome(r.RequestKey)
 		r.Status, r.SafeCode = o.status, o.safe
 		r.Version = e.versions[r.RequestKey] + 1
-		r.Jobs = []control.Job{{Spec: control.Node{ID: "n1"}, Status: control.JobSucceeded, Result: execution.Result{Text: o.text}}}
+		r.Grant.Workspace = fakeWorkspace
+		r.Jobs = []control.Job{{Spec: control.Node{ID: "n1"}, Status: control.JobSucceeded, Result: execution.Result{Text: o.text, Writes: o.writes}}}
 		return r, nil
 	}
 	return control.Run{}, control.ErrNotFound
@@ -565,7 +570,8 @@ type harness struct {
 	asg    *fakeAssigner
 	roster *fakeRoster
 	crash  *crasher
-	now    time.Time // the flow's clock; zero means 09:00 on the day of the tasks
+	arts   *fakeArtifacts // nil unless a test wants artifact registration
+	now    time.Time      // the flow's clock; zero means 09:00 on the day of the tasks
 }
 
 // newHarness builds a flow with the given worker handles, a reviewer bot, and
@@ -592,11 +598,16 @@ func newHarness(t *testing.T, workers ...string) *harness {
 // process" that has only the durable state.
 func (h *harness) service() *taskflow.Service {
 	h.t.Helper()
+	var arts taskflow.Artifacts
+	if h.arts != nil {
+		arts = crashArtifacts{h.arts, h.crash}
+	}
 	s, err := taskflow.New(taskflow.Config{
-		Tasks:    crashTasks{h.tasks, h.crash},
-		Engine:   crashEngine{h.eng, h.crash},
-		Assigner: h.asg,
-		Roster:   h.roster,
+		Artifacts: arts,
+		Tasks:     crashTasks{h.tasks, h.crash},
+		Engine:    crashEngine{h.eng, h.crash},
+		Assigner:  h.asg,
+		Roster:    h.roster,
 		Grants: func(_ context.Context, _ control.Principal, profile string) (control.Grant, error) {
 			return control.Grant{ProfileID: profile}, nil
 		},

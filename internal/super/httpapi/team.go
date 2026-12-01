@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/konglong87/super-niuma/internal/super/artifact"
 	"github.com/konglong87/super-niuma/internal/super/bot"
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/task"
@@ -27,6 +28,34 @@ type Team struct {
 	Bots   *bot.Service
 	Tasks  *task.Service
 	Submit func(ctx context.Context, p control.Principal, id, text, handle string) (Submission, error)
+	// Artifacts lists a task's artifacts; without it that route answers 503.
+	Artifacts ArtifactLister
+}
+
+// ArtifactLister is the part of the artifact service the API reads.
+type ArtifactLister interface {
+	List(ctx context.Context, scope, taskID string) ([]artifact.Artifact, error)
+}
+
+// ArtifactView is the newest version of one artifact of a task.
+type ArtifactView struct {
+	ID          string `json:"id"`
+	Version     uint64 `json:"version"`
+	Ref         string `json:"ref"`
+	Path        string `json:"path"`
+	SHA256      string `json:"sha256"`
+	Attempt     int    `json:"attempt"`
+	Producer    string `json:"producer"`
+	Bytes       int64  `json:"bytes"`
+	CreatedAtMS int64  `json:"created_at_ms"`
+}
+
+func artifactViews(list []artifact.Artifact) []ArtifactView {
+	out := make([]ArtifactView, len(list))
+	for i, a := range list {
+		out[i] = ArtifactView{ID: a.Ref.ID, Version: a.Ref.Version, Ref: a.Ref.String(), Path: a.Path, SHA256: a.Ref.SHA256, Attempt: a.Attempt, Producer: a.Producer, Bytes: a.Bytes, CreatedAtMS: a.CreatedAtMS}
+	}
+	return out
 }
 
 // Submission is a submitted task after the platform drove it as far as it
@@ -72,6 +101,8 @@ func matchTeamRoute(rest string) route {
 		return route{kind: routeTaskEvents, scope: scope, id: parts[1], allow: http.MethodGet}
 	case parts[0] == "tasks" && len(parts) == 3 && parts[2] == "assignments":
 		return route{kind: routeTaskAssignments, scope: scope, id: parts[1], allow: http.MethodGet}
+	case parts[0] == "tasks" && len(parts) == 3 && parts[2] == "artifacts":
+		return route{kind: routeTaskArtifacts, scope: scope, id: parts[1], allow: http.MethodGet}
 	}
 	return route{}
 }
@@ -129,6 +160,8 @@ func (h *handler) teamRead(ctx context.Context, p control.Principal, rt route, s
 		out, err = items(h.teamSvc.Tasks.Events(ctx, p, rt.id))
 	case routeTaskAssignments:
 		out, err = items(h.teamSvc.Tasks.Assignments(ctx, p, rt.id))
+	case routeTaskArtifacts:
+		out, err = h.taskArtifacts(ctx, p, rt.id)
 	default:
 		return failure(codeNotFound)
 	}
@@ -136,6 +169,22 @@ func (h *handler) teamRead(ctx context.Context, p control.Principal, rt route, s
 		return teamFailure(err)
 	}
 	return response{status: http.StatusOK, body: out}
+}
+
+// taskArtifacts lists the newest version of each artifact of a task. The task
+// must exist in the scope, so an unknown task is a 404 rather than an empty list.
+func (h *handler) taskArtifacts(ctx context.Context, p control.Principal, id string) (any, error) {
+	if h.teamSvc.Artifacts == nil {
+		return nil, control.ErrUnavailable
+	}
+	if _, err := h.teamSvc.Tasks.Get(ctx, p, id); err != nil {
+		return nil, err
+	}
+	list, err := h.teamSvc.Artifacts.List(ctx, p.Scope, id)
+	if err != nil {
+		return nil, err
+	}
+	return items(artifactViews(list), nil)
 }
 
 func items[T any](list []T, err error) (any, error) {
@@ -249,9 +298,9 @@ func taskStates(r *http.Request, rt route) ([]task.State, bool) {
 
 func teamFailure(err error) response {
 	switch {
-	case errors.Is(err, control.ErrInvalid):
+	case errors.Is(err, control.ErrInvalid), errors.Is(err, artifact.ErrInvalid):
 		return failure(codeTeamInvalid)
-	case errors.Is(err, control.ErrNotFound):
+	case errors.Is(err, control.ErrNotFound), errors.Is(err, artifact.ErrNotFound):
 		return failure(codeNotFound)
 	case errors.Is(err, control.ErrDenied):
 		return failure(codeForbidden)
@@ -263,7 +312,7 @@ func teamFailure(err error) response {
 		return failure(codeCancelled)
 	case errors.Is(err, context.DeadlineExceeded):
 		return failure(codeTimeout)
-	case errors.Is(err, control.ErrUnavailable):
+	case errors.Is(err, control.ErrUnavailable), errors.Is(err, artifact.ErrUnavailable):
 		return failure(codeUnavailable)
 	default:
 		return failure(codeInternal)

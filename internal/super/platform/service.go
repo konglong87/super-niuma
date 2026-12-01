@@ -91,7 +91,7 @@ func New(store control.Repository, directory string, logger *slog.Logger) *Servi
 	}}
 	s.grant = s.Grant
 	if ts, ok := store.(teamStore); ok {
-		s.team = newTeam(s, ts, runner)
+		s.team = newTeam(s, ts, runner, directory)
 	}
 	if c, err := cfg.load(); err == nil {
 		s.start(c.Workers)
