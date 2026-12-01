@@ -67,7 +67,7 @@ func (s *Service) reloadChannels() {
 			return nil
 		}
 		return cfg.Bindings
-	}, s.Grant, s.logger)
+	}, s.Grant, s.logger, s.routerOptions()...)
 	bridge, err := channelbridge.New(channelbridge.Options{Getenv: s.channelEnv, Accounts: func() []channelbridge.Account {
 		cfg, err := s.config.load()
 		if err != nil {
