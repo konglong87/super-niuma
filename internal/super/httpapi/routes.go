@@ -15,10 +15,20 @@ const (
 	routeCollection
 	routeOrder
 	routeCancel
+	// Bot-team routes; keep them last (see isTeamRoute).
+	routeBots
+	routeBot
+	routeBotEnable
+	routeBotDisable
+	routeTasks
+	routeTask
+	routeTaskEvents
+	routeTaskAssignments
 )
 
 type route struct {
 	kind  routeKind
+	scope string
 	id    string
 	allow string
 }
@@ -34,6 +44,9 @@ func matchRoute(r *http.Request) route {
 		return route{kind: routeStatus, allow: http.MethodGet}
 	case collectionPath:
 		return route{kind: routeCollection, allow: "GET, POST"}
+	}
+	if rest, ok := strings.CutPrefix(path, scopesPath+"/"); ok {
+		return matchTeamRoute(rest)
 	}
 	rest, ok := strings.CutPrefix(path, collectionPath+"/")
 	if !ok {
@@ -62,6 +75,9 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request) response {
 		result.allow = route.allow
 		return result
 	}
+	if isTeamRoute(route.kind) {
+		return h.team(w, r, route)
+	}
 	if r.URL.RawQuery != "" || r.URL.ForceQuery {
 		return failure(codeInvalidRequest)
 	}
@@ -79,10 +95,12 @@ func (h *handler) dispatch(w http.ResponseWriter, r *http.Request) response {
 }
 
 func methodAllowed(route route, method string) bool {
-	if route.kind == routeCollection {
-		return method == http.MethodGet || method == http.MethodPost
+	for _, allowed := range strings.Split(route.allow, ", ") {
+		if method == allowed {
+			return true
+		}
 	}
-	return method == route.allow
+	return false
 }
 
 func (h *handler) read(r *http.Request, route route) response {

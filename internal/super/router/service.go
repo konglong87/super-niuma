@@ -17,14 +17,25 @@ type Service struct {
 	engine   *control.Engine
 	bindings func() []Binding
 	grant    GrantResolver
+	team     Team
 	logger   *slog.Logger
 }
 
-func New(engine *control.Engine, bindings func() []Binding, grant func(context.Context, control.Principal, string) (control.Grant, error), logger *slog.Logger) *Service {
+type Option func(*Service)
+
+// WithTeam sends free text from a bound chat to the bot team. Without it, or
+// while the team is not ready for the scope, free text asks for clarification.
+func WithTeam(t Team) Option { return func(s *Service) { s.team = t } }
+
+func New(engine *control.Engine, bindings func() []Binding, grant func(context.Context, control.Principal, string) (control.Grant, error), logger *slog.Logger, opts ...Option) *Service {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Service{engine: engine, bindings: bindings, grant: grant, logger: logger}
+	s := &Service{engine: engine, bindings: bindings, grant: grant, logger: logger}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 func (s *Service) Handle(ctx context.Context, e Envelope) (decision Decision, err error) {
 	decision = Decision{Action: ActionRejected, Code: CodeInvalid}
@@ -35,7 +46,7 @@ func (s *Service) Handle(ctx context.Context, e Envelope) (decision Decision, er
 		return rejected(CodeUnavailable), control.ErrUnavailable
 	}
 	defer func() {
-		s.logger.DebugContext(ctx, "Super router decision", "action", decision.Action, "code", decision.Code, "used_llm", false)
+		s.logger.DebugContext(ctx, "Super router decision", "action", decision.Action, "code", decision.Code, "used_llm", decision.UsedLLM)
 	}()
 	if err = ctx.Err(); err != nil {
 		return decision, err
@@ -62,7 +73,7 @@ func (s *Service) Handle(ctx context.Context, e Envelope) (decision Decision, er
 	p := control.Principal{Scope: b.Scope, Owner: b.Owner}
 	text := strings.TrimSpace(e.Text)
 	if !strings.HasPrefix(text, "/") {
-		return Decision{Action: ActionClarification, Code: CodeClarification}, nil
+		return s.freeText(ctx, p, e, text)
 	}
 	command, arg, _ := strings.Cut(text, " ")
 	// Fields handles tabs/newlines without changing the objective's contents.
@@ -103,6 +114,40 @@ func (s *Service) Handle(ctx context.Context, e Envelope) (decision Decision, er
 		return rejected(CodeCommand), control.ErrDenied
 	}
 }
+
+// freeText hands non-command text to the bot team when the scope has one. The
+// task ID is derived from the message, so a redelivered message resumes the
+// same task instead of creating another.
+func (s *Service) freeText(ctx context.Context, p control.Principal, e Envelope, text string) (Decision, error) {
+	clarify := Decision{Action: ActionClarification, Code: CodeClarification}
+	// A message that was only a mention of the bot says nothing to do.
+	if s.team == nil || text == "" {
+		return clarify, nil
+	}
+	ready, err := s.team.Ready(ctx, p)
+	if err != nil {
+		return rejected(errorCode(err)), err
+	}
+	if !ready {
+		return clarify, nil
+	}
+	id := TaskID(e.Provider, e.Account, e.MessageID)
+	receipt, err := s.team.SubmitTask(ctx, p, id, text)
+	if err != nil {
+		return rejected(errorCode(err)), err
+	}
+	if receipt.Clarify {
+		return Decision{Action: ActionClarification, Code: CodeHandleRequired, TaskID: id}, nil
+	}
+	return Decision{Action: ActionTask, Code: CodeAccepted, TaskID: id, UsedLLM: receipt.UsedLLM}, nil
+}
+
+// TaskID is the task a chat message becomes: a hash of the provider, account
+// and message ID, so it is stable across redelivery and reveals nothing.
+func TaskID(provider, account, messageID string) string {
+	return "chat-" + sum([]byte(provider + "\x00" + account + "\x00" + messageID))[:40]
+}
+
 func validEnvelope(e Envelope) bool {
 	if (e.Provider != control.ProviderFeishu && e.Provider != control.ProviderWebhook) || !control.ValidID(e.Account) || !safeField(e.EventID, 128, false) || !safeField(e.MessageID, 128, false) || !safeField(e.Chat, 256, false) || !safeField(e.Thread, 256, true) || !safeField(e.Sender, 256, false) || !safeField(e.Nonce, 128, true) {
 		return false

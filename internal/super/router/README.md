@@ -2,9 +2,19 @@
 
 Public constructor stays `New(*control.Engine, func() []Binding,
 func(context.Context, control.Principal, string) (control.Grant, error),
-*slog.Logger) *Service`. `Handle(ctx, Envelope)` returns only a safe action/code,
-run ID, and `used_llm=false`. There is no model/classifier invocation or execution
-kernel in this package. Ordinary language requests clarification.
+*slog.Logger, ...Option) *Service`. `Handle(ctx, Envelope)` returns only a safe
+action/code and a run or task ID. There is no model/classifier invocation or
+execution kernel in this package.
+
+Ordinary language (anything not starting with `/`) requests clarification unless
+the router was built `WithTeam` and the team reports the scope `Ready` (team
+configured, at least one enabled worker bot). Then the text becomes a bot-team
+task: `TaskID(provider, account, message ID)` is a hash, so a redelivered message
+resumes the same task. The decision is `action=task, code=accepted, task_id`,
+with `used_llm=true` only when a model picked the bot. When no bot can be chosen
+the decision is `action=clarification, code=handle_required` so the requester can
+name one with a leading `@handle`. `ValidDecision` allows `used_llm` only for the
+task action; `/run`, `/status` and `/cancel` never involve a model.
 
 Bindings use snake_case JSON and exact provider/account/chat/thread/sender
 matches: no wildcard mapping, duplicate match, or shared scope with distinct

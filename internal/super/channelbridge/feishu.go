@@ -11,6 +11,8 @@ import (
 	"github.com/konglong87/super-niuma/internal/super/router"
 	lark "github.com/larksuite/oapi-sdk-go/v3"
 	im "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
+	"strings"
+	"unicode"
 )
 
 // Embed the existing transport, not its Session/runtime coordinator. Only the
@@ -103,7 +105,7 @@ func (b *Bridge) feishuInbound(account Account, adapter ch.Adapter) ch.InboundHa
 			return ch.RetryInbound("thread_unknown")
 		}
 		b.setAdmissionCode(account.ID, "")
-		envelope := router.Envelope{Provider: account.Provider, Account: account.ID, EventID: msg.EventID, MessageID: msg.ExternalMessageID, Chat: msg.ExternalConversationID, Thread: resolved.ThreadID, Sender: msg.ExternalUserID, Text: msg.Text, Mentioned: msg.MentionedBot || msg.ChatType == ch.ChatTypeP2P, Authenticated: true, ThreadKnown: true}
+		envelope := router.Envelope{Provider: account.Provider, Account: account.ID, EventID: msg.EventID, MessageID: msg.ExternalMessageID, Chat: msg.ExternalConversationID, Thread: resolved.ThreadID, Sender: msg.ExternalUserID, Text: withoutSelfMentions(msg.Text, msg.Mentions, botID), Mentioned: msg.MentionedBot || msg.ChatType == ch.ChatTypeP2P, Authenticated: true, ThreadKnown: true}
 		decision, err := b.options.Handler.Handle(ctx, envelope)
 		b.options.Logger.DebugContext(ctx, "Super Feishu ingress routed", "code", decision.Code, "action", decision.Action)
 		if err == nil {
@@ -156,4 +158,58 @@ func stringValue(p *string) string {
 		return ""
 	}
 	return *p
+}
+
+// withoutSelfMentions removes this bot's own mentions from the start of the
+// text, so "@bot fix it" reaches the router as "fix it" and "@bot /run x" as
+// "/run x". A mention is removed only when the provider's mention list proves
+// it is this bot (its ID equals botID); plain-text messages carry the mention
+// key (for example "@_user_1"), rich-text messages the display name. Each
+// proven mention is removed at most once, only while it leads the text and
+// ends at a space or the end, and nothing after the first other token is
+// touched, so a user's own "@handle" always survives.
+func withoutSelfMentions(text string, mentions []ch.Mention, botID string) string {
+	var self []ch.Mention
+	for _, m := range mentions {
+		if botID != "" && m.ExternalID == botID {
+			self = append(self, m)
+		}
+	}
+	rest, stripped := text, false
+	for len(self) > 0 {
+		trimmed := strings.TrimLeftFunc(rest, unicode.IsSpace)
+		matched := -1
+		var after string
+		for i, m := range self {
+			for _, token := range []string{m.Key, "@" + m.Name, "@" + botID} {
+				if !strings.HasPrefix(token, "@") || len(token) < 2 || !strings.HasPrefix(trimmed, token) {
+					continue
+				}
+				tail := trimmed[len(token):]
+				if r, _ := firstRune(tail); tail == "" || unicode.IsSpace(r) {
+					matched, after = i, tail
+					break
+				}
+			}
+			if matched >= 0 {
+				break
+			}
+		}
+		if matched < 0 {
+			break
+		}
+		self = append(self[:matched], self[matched+1:]...)
+		rest, stripped = after, true
+	}
+	if !stripped {
+		return text
+	}
+	return strings.TrimLeftFunc(rest, unicode.IsSpace)
+}
+
+func firstRune(s string) (rune, bool) {
+	for _, r := range s {
+		return r, true
+	}
+	return 0, false
 }

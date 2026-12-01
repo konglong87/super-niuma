@@ -1,5 +1,6 @@
-// Package httpapi exposes a loopback-only, explicit intake API. It has no
-// execution adapters and does not mount or change the traditional WebUI.
+// Package httpapi exposes a loopback-only, explicit intake API, plus the
+// bot-team routes when a Team is supplied. It has no execution adapters of its
+// own and does not mount or change the traditional WebUI.
 package httpapi
 
 import (
@@ -26,10 +27,13 @@ type Config struct {
 	Service     *workorder.Service
 	AllowedHost string
 	Logger      *slog.Logger
+	// Team serves the bot-team routes. Without it they answer 503.
+	Team *Team
 }
 
 type handler struct {
 	service *workorder.Service
+	teamSvc *Team
 	host    string
 	logger  *slog.Logger
 	valid   bool
@@ -44,7 +48,7 @@ func NewHandler(config Config) http.Handler {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &handler{service: config.Service, host: config.AllowedHost,
+	return &handler{service: config.Service, teamSvc: config.Team, host: config.AllowedHost,
 		logger: logger.With("component", "super.httpapi"),
 		valid:  config.Service != nil && validAuthority(config.AllowedHost),
 		active: make(chan struct{}, MaxConcurrentRequests)}

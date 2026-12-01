@@ -63,6 +63,12 @@ func failure(code string) response {
 		status, message = http.StatusRequestTimeout, "Request was cancelled."
 	case codeTimeout:
 		status, message = http.StatusRequestTimeout, "Request timed out."
+	case codeTeamInvalid:
+		status, message = http.StatusBadRequest, "Invalid bot or task input."
+	case codeTeamConflict:
+		status, message = http.StatusConflict, "The resource changed or conflicts with this request."
+	case codeTeamCapacity:
+		status, message = http.StatusConflict, "The scope is full."
 	}
 	return response{status: status, code: code, body: errorBody{Error: errorDetail{Code: code, Message: message}}}
 }

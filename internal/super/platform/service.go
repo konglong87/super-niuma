@@ -58,6 +58,9 @@ type Service struct {
 	done           chan struct{}
 	closed         bool
 	logger         *slog.Logger
+	team           *Team
+	// grant resolves a profile's grant; tests replace it to avoid a live model route.
+	grant func(context.Context, control.Principal, string) (control.Grant, error)
 }
 
 func New(store control.Repository, directory string, logger *slog.Logger) *Service {
@@ -86,6 +89,10 @@ func New(store control.Repository, directory string, logger *slog.Logger) *Servi
 		}
 		return c.Workers
 	}}
+	s.grant = s.Grant
+	if ts, ok := store.(teamStore); ok {
+		s.team = newTeam(s, ts, runner)
+	}
 	if c, err := cfg.load(); err == nil {
 		s.start(c.Workers)
 		s.reloadChannels()
@@ -110,6 +117,10 @@ func (s *Service) start(workers int) {
 			consumers.Add(1)
 			go func() { defer consumers.Done(); s.consumeNotices(ctx) }()
 		}
+		if s.team != nil {
+			consumers.Add(1)
+			go func() { defer consumers.Done(); s.team.reconcileLoop(ctx) }()
+		}
 		defer consumers.Wait()
 		defer cancel()
 		err := s.Engine.Serve(ctx)
@@ -133,6 +144,9 @@ func (s *Service) Close() {
 	s.closeChannels()
 	if done != nil {
 		<-done
+	}
+	if s.team != nil {
+		s.team.close()
 	}
 }
 func (s *Service) Grant(ctx context.Context, p control.Principal, id string) (control.Grant, error) {
