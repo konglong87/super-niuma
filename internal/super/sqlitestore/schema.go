@@ -10,7 +10,7 @@ import (
 
 const (
 	applicationID = 0x53555052 // SUPR, not the legacy Session database.
-	schemaVersion = 7
+	schemaVersion = 8
 )
 
 func initialize(ctx context.Context, db *sql.DB) error {
@@ -31,7 +31,14 @@ func initialize(ctx context.Context, db *sql.DB) error {
 	}
 	switch {
 	case appID == applicationID && version == schemaVersion:
+		if err := validateV8Schema(ctx, tx); err != nil {
+			return err
+		}
+	case appID == applicationID && version == 7:
 		if err := validateV7Schema(ctx, tx); err != nil {
+			return err
+		}
+		if err := migrateV8(ctx, tx); err != nil {
 			return err
 		}
 	case appID == applicationID && version == 6:
@@ -39,6 +46,9 @@ func initialize(ctx context.Context, db *sql.DB) error {
 			return err
 		}
 		if err := migrateV7(ctx, tx); err != nil {
+			return err
+		}
+		if err := migrateV8(ctx, tx); err != nil {
 			return err
 		}
 	case appID == applicationID && version == 5:
@@ -49,6 +59,9 @@ func initialize(ctx context.Context, db *sql.DB) error {
 			return err
 		}
 		if err := migrateV7(ctx, tx); err != nil {
+			return err
+		}
+		if err := migrateV8(ctx, tx); err != nil {
 			return err
 		}
 	case appID == applicationID && version == 4:
@@ -62,6 +75,9 @@ func initialize(ctx context.Context, db *sql.DB) error {
 			return err
 		}
 		if err := migrateV7(ctx, tx); err != nil {
+			return err
+		}
+		if err := migrateV8(ctx, tx); err != nil {
 			return err
 		}
 	case appID == applicationID && version == 3:
@@ -78,6 +94,9 @@ func initialize(ctx context.Context, db *sql.DB) error {
 			return err
 		}
 		if err := migrateV7(ctx, tx); err != nil {
+			return err
+		}
+		if err := migrateV8(ctx, tx); err != nil {
 			return err
 		}
 	case appID == applicationID && version == 2:
@@ -102,6 +121,9 @@ func initialize(ctx context.Context, db *sql.DB) error {
 		if err := migrateV7(ctx, tx); err != nil {
 			return err
 		}
+		if err := migrateV8(ctx, tx); err != nil {
+			return err
+		}
 	case appID == applicationID && version == 1:
 		if err := migrateV1(ctx, tx); err != nil {
 			return err
@@ -122,6 +144,9 @@ func initialize(ctx context.Context, db *sql.DB) error {
 			return err
 		}
 		if err := migrateV7(ctx, tx); err != nil {
+			return err
+		}
+		if err := migrateV8(ctx, tx); err != nil {
 			return err
 		}
 	case appID == 0 && version == 0 && tables == 0:
@@ -149,13 +174,16 @@ func initialize(ctx context.Context, db *sql.DB) error {
 		if err := migrateV7(ctx, tx); err != nil {
 			return err
 		}
+		if err := migrateV8(ctx, tx); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA application_id = %d; PRAGMA user_version = %d", applicationID, schemaVersion)); err != nil {
 			return err
 		}
 	default:
 		return errOpen
 	}
-	if err := validateV7Schema(ctx, tx); err != nil {
+	if err := validateV8Schema(ctx, tx); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", schemaVersion)); err != nil {

@@ -40,6 +40,7 @@ type teamStore interface {
 	botmemory.Repository
 	handoff.Repository
 	handoff.Lineage
+	dispatch.UsageLedger
 	teamExtras
 }
 
@@ -85,10 +86,9 @@ type Team struct {
 
 	handoffMu sync.Mutex // serializes handoff proposals so sequence numbers are unique
 
-	mu         sync.Mutex
-	workspace  string // empty directory the classifier runs in
-	classifier *dispatch.ExecClassifier
-	classKey   string
+	mu          sync.Mutex
+	workspace   string                              // empty directory the classifier runs in
+	classifiers map[string]*dispatch.ExecClassifier // by scope, route and allowance
 }
 
 // artifactDirectory is where artifact snapshots live under the state directory.
@@ -188,7 +188,7 @@ func (t *Team) Assign(ctx context.Context, p control.Principal, text, explicit s
 	}
 	var classifier dispatch.Classifier
 	if cfg.usesModel() {
-		if c, cerr := t.classifierFor(*cfg.Classifier); cerr == nil {
+		if c, cerr := t.classifierFor(p.Scope, *cfg.Classifier); cerr == nil {
 			classifier = c
 		} else {
 			t.logger.WarnContext(ctx, "Super dispatch classifier unavailable", "action", "team.classifier", "code", "classifier_unavailable")
@@ -207,14 +207,16 @@ func (t *Team) Assign(ctx context.Context, p control.Principal, text, explicit s
 	return a, err
 }
 
-// classifierFor returns the classifier for the configured route, building it
-// (and its empty workspace) on first use or after the route changed.
-func (t *Team) classifierFor(c TeamClassifier) (*dispatch.ExecClassifier, error) {
+// classifierFor returns the classifier of a scope for the configured route and
+// daily allowance, building it (and the shared empty workspace) on first use or
+// after either changed. With a daily allowance its model requests are charged
+// to the scope's ledger; without one it is limited to one request per call.
+func (t *Team) classifierFor(scope string, c TeamClassifier) (*dispatch.ExecClassifier, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	key := c.Provider + "\x00" + c.Model
-	if t.classifier != nil && t.classKey == key {
-		return t.classifier, nil
+	key := fmt.Sprintf("%s\x00%s\x00%s\x00%d", scope, c.Provider, c.Model, c.DailyTokens)
+	if cl := t.classifiers[key]; cl != nil {
+		return cl, nil
 	}
 	if t.workspace == "" {
 		dir, err := classifierWorkspace()
@@ -223,11 +225,22 @@ func (t *Team) classifierFor(c TeamClassifier) (*dispatch.ExecClassifier, error)
 		}
 		t.workspace = dir
 	}
-	cl, err := dispatch.NewExecClassifier(dispatch.ExecConfig{Executor: t.executor, Provider: c.Provider, Model: c.Model, Workspace: t.workspace})
+	cfg := dispatch.ExecConfig{Executor: t.executor, Provider: c.Provider, Model: c.Model, Workspace: t.workspace}
+	if c.DailyTokens > 0 {
+		budget, err := dispatch.NewLedgerBudget(t.store, scope, c.DailyTokens, func() time.Time { return t.now() })
+		if err != nil {
+			return nil, err
+		}
+		cfg.Budget = budget
+	}
+	cl, err := dispatch.NewExecClassifier(cfg)
 	if err != nil {
 		return nil, err
 	}
-	t.classifier, t.classKey = cl, key
+	if t.classifiers == nil {
+		t.classifiers = map[string]*dispatch.ExecClassifier{}
+	}
+	t.classifiers[key] = cl
 	return cl, nil
 }
 
@@ -258,7 +271,7 @@ func (t *Team) close() {
 	defer t.mu.Unlock()
 	if t.workspace != "" {
 		_ = os.Remove(t.workspace)
-		t.workspace, t.classifier, t.classKey = "", nil, ""
+		t.workspace, t.classifiers = "", nil
 	}
 }
 

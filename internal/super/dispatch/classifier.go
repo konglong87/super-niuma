@@ -43,6 +43,9 @@ type ExecConfig struct {
 	Model     string
 	Workspace string
 	Timeout   time.Duration // 0 means DefaultClassifyTimeout; capped at MaxClassifyTimeout
+	// Budget pays for the model requests of every Classify call. Nil lets
+	// exactly one request through per call and counts it against nothing.
+	Budget execution.Budget
 }
 
 // ExecClassifier is a Classifier backed by one single-turn execution.Executor
@@ -92,6 +95,10 @@ func (c *ExecClassifier) Classify(ctx context.Context, text string, candidates [
 		return "", "", "", execution.ErrInvalid
 	}
 	id := fmt.Sprintf("dispatch-%d-%d", c.t0, c.seq.Add(1))
+	budget := c.cfg.Budget
+	if budget == nil {
+		budget = &oneShotBudget{}
+	}
 	ctx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
 	defer cancel()
 	res, err := c.cfg.Executor.Execute(ctx, execution.Request{
@@ -107,7 +114,7 @@ func (c *ExecClassifier) Classify(ctx context.Context, text string, candidates [
 		MaxTurns:        1,
 		MaxOutputTokens: classifierMaxTokens,
 		CheckAuthority:  func(ctx context.Context) error { return ctx.Err() },
-		Budget:          &oneShotBudget{},
+		Budget:          budget,
 		Retry:           execution.NoRetry,
 	})
 	if err != nil {
@@ -153,7 +160,7 @@ func promptText(s string, max int) string {
 
 // oneShotBudget lets exactly one model request through: the classifier is a
 // single turn without retries, so a second reservation means something is
-// wrong. Real cost accounting is the caller's concern.
+// wrong. It is the budget when ExecConfig.Budget is nil; it counts nothing.
 type oneShotBudget struct{ used atomic.Bool }
 
 func (b *oneShotBudget) Reserve(context.Context, string, int, int) error {
