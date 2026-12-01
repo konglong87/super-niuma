@@ -48,6 +48,12 @@ const (
 	// CancelWindow is how long after a task was cancelled Reconcile keeps
 	// making sure its Run has been stopped.
 	CancelWindow = 24 * time.Hour
+	// ClarifyTimeout is how long a task may wait in Recorded for its requester
+	// to clarify before Reconcile cancels it, counted from the last change of
+	// the task.
+	ClarifyTimeout = 7 * 24 * time.Hour
+	// ClarifyExpiredReason is the reason recorded when ClarifyTimeout ran out.
+	ClarifyExpiredReason = "等待澄清超时"
 	// MaxReconcileTasks is how many open tasks one Reconcile scan examines.
 	MaxReconcileTasks = 500
 	// IngressAccount names the Run ingress domain used for task-driven Runs.

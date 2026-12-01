@@ -12,6 +12,7 @@ import (
 
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/handoff"
+	"github.com/konglong87/super-niuma/internal/super/task"
 	"github.com/konglong87/super-niuma/internal/super/taskflow"
 )
 
@@ -208,5 +209,51 @@ func TestHandoffsWithoutTaskListsOnlyAcceptedOnesWithNoChild(t *testing.T) {
 	}
 	if other, err := s.ListHandoffsWithoutTask(ctx, "elsewhere", 10); err != nil || len(other) != 0 {
 		t.Fatalf("%+v %v", other, err)
+	}
+}
+
+func TestListOpenTaskScopes(t *testing.T) {
+	ctx := context.Background()
+	s, _ := openTestStore(t)
+	svc := taskService(s)
+
+	got, err := s.ListOpenTaskScopes(ctx)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("empty store: %v %v", got, err)
+	}
+
+	create := func(p control.Principal, id string) task.Task {
+		t.Helper()
+		tk, err := svc.Create(ctx, p, task.CreateInput{ID: id, Title: "title"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tk
+	}
+	// "team" holds an open task owned by someone else; "elsewhere" an open one;
+	// "gone" only a cancelled one; "later" one that is blocked.
+	create(taskBob, "open-1")
+	create(taskOther, "open-2")
+	cancelled := create(control.Principal{Scope: "gone", Owner: "alice"}, "done-1")
+	if _, err := svc.Cancel(ctx, control.Principal{Scope: "gone", Owner: "alice"}, "done-1", cancelled.Version, "no longer needed"); err != nil {
+		t.Fatal(err)
+	}
+	blockedP := control.Principal{Scope: "later", Owner: "alice"}
+	blocked := create(blockedP, "blocked-1")
+	routed, err := svc.Route(ctx, blockedP, "blocked-1", blocked.Version, decision("coder-a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	running, err := svc.Start(ctx, blockedP, "blocked-1", routed.Version, "go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Block(ctx, blockedP, "blocked-1", running.Version, "stuck"); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err = s.ListOpenTaskScopes(ctx)
+	if err != nil || !reflect.DeepEqual(got, []string{"elsewhere", "team"}) {
+		t.Fatalf("scopes %v %v", got, err)
 	}
 }

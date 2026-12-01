@@ -10,6 +10,7 @@ import (
 
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/prompt"
+	"github.com/konglong87/super-niuma/internal/super/task"
 	"github.com/konglong87/super-niuma/internal/super/taskflow"
 )
 
@@ -58,6 +59,20 @@ func (t *Team) fireRoutines(ctx context.Context) {
 func (t *Team) fireRoutine(ctx context.Context, scope string, d prompt.DueRoutine) {
 	pr := d.Prompt
 	p := control.Principal{Scope: scope, Owner: pr.Owner}
+	if pr.BotHandle != "" {
+		usable, err := t.routineBotUsable(ctx, p, pr.BotHandle)
+		if err != nil {
+			if ctx.Err() == nil {
+				t.logger.WarnContext(ctx, "Super routine bot not checked; trying again", "action", "team.routine", "scope", scope, "code", reconcileCode(err))
+			}
+			return
+		}
+		if !usable {
+			t.skipRoutineSlot(ctx, p, d)
+			t.markRoutineFired(ctx, scope, d)
+			return
+		}
+	}
 	res, err := t.Flow.Submit(ctx, p, taskflow.SubmitInput{ID: routineTaskID(pr.ID, d.Slot), Text: pr.Body, Handle: pr.BotHandle})
 	switch {
 	case err == nil:
@@ -74,9 +89,52 @@ func (t *Team) fireRoutine(ctx context.Context, scope string, d prompt.DueRoutin
 		}
 		return
 	}
-	if _, err = t.Prompts.MarkFired(ctx, pr.ID, d.Slot, pr.Version); err != nil && !errors.Is(err, control.ErrConflict) && ctx.Err() == nil {
+	t.markRoutineFired(ctx, scope, d)
+}
+
+func (t *Team) markRoutineFired(ctx context.Context, scope string, d prompt.DueRoutine) {
+	if _, err := t.Prompts.MarkFired(ctx, d.Prompt.ID, d.Slot, d.Prompt.Version); err != nil && !errors.Is(err, control.ErrConflict) && ctx.Err() == nil {
 		// A conflict means the routine changed meanwhile; it is looked at again.
 		t.logger.WarnContext(ctx, "Super routine slot not marked", "action", "team.routine", "scope", scope, "code", reconcileCode(err))
+	}
+}
+
+// routineSkipReason is the reason recorded on the task that stands for a
+// skipped routine slot.
+const routineSkipReason = "routine bot disabled or missing; slot skipped"
+
+// routineBotUsable reports whether the bot a routine is bound to still exists
+// and is enabled. A bot that is gone or disabled is an answer; any other
+// error is not, and the slot is tried again on the next pass.
+func (t *Team) routineBotUsable(ctx context.Context, p control.Principal, handle string) (bool, error) {
+	b, err := t.Bots.Get(ctx, p, handle)
+	switch {
+	case err == nil:
+		return b.Enabled, nil
+	case errors.Is(err, control.ErrNotFound), errors.Is(err, control.ErrDenied), errors.Is(err, control.ErrInvalid):
+		return false, nil
+	}
+	return false, err
+}
+
+// skipRoutineSlot leaves the audit trail of a slot that was not submitted: a
+// task with the slot's ID, created and cancelled at once, whose event says why.
+// It is never routed, so nothing waits on it. The log line carries no task
+// text. A failure here is only logged: the slot is not retried, because the
+// skip itself is the decision.
+func (t *Team) skipRoutineSlot(ctx context.Context, p control.Principal, d prompt.DueRoutine) {
+	pr := d.Prompt
+	id := routineTaskID(pr.ID, d.Slot)
+	t.logger.WarnContext(ctx, "Super routine slot skipped: bot disabled or missing", "action", "team.routine", "scope", p.Scope, "routine", pr.ID, "task", id, "code", "bot_unavailable")
+	tk, err := t.Tasks.Create(ctx, p, task.CreateInput{ID: id, Title: "Routine skipped: " + pr.Name})
+	if errors.Is(err, control.ErrConflict) {
+		tk, err = t.Tasks.Get(ctx, p, id)
+	}
+	if err == nil && tk.State == task.Recorded {
+		_, err = t.Tasks.Cancel(ctx, p, id, tk.Version, routineSkipReason)
+	}
+	if err != nil && ctx.Err() == nil {
+		t.logger.WarnContext(ctx, "Super routine skip not recorded", "action", "team.routine", "scope", p.Scope, "task", id, "code", reconcileCode(err))
 	}
 }
 

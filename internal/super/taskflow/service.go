@@ -49,6 +49,8 @@ type Config struct {
 // Service is the task flow.
 type Service struct {
 	Config
+	// locks serializes the drivers of one task inside this process.
+	locks keyedLocks
 }
 
 // New checks the wiring and returns a Service.
@@ -97,6 +99,14 @@ func (s *Service) Submit(ctx context.Context, p control.Principal, in SubmitInpu
 	if input.Validate() != nil || title == "" {
 		return SubmitResult{}, control.ErrInvalid
 	}
+	// One driver per task at a time: without it a Reconcile pass could pick the
+	// new task up between Create and the end of this call and ask the Assigner
+	// (a model call, maybe) a second time.
+	unlock, err := s.locks.lock(ctx, taskKey(p.Scope, in.ID))
+	if err != nil {
+		return SubmitResult{}, err
+	}
+	defer unlock()
 	if err := s.recordInput(ctx, p, input); err != nil {
 		return SubmitResult{}, err
 	}
@@ -168,7 +178,7 @@ func (s *Service) Reconcile(ctx context.Context, p control.Principal) (Report, e
 			break
 		}
 		rep.Examined++
-		_, moved, err := s.drive(ctx, p, t, false)
+		moved, err := s.reconcileTask(ctx, p, t)
 		rep.Moved += moved
 		if err != nil {
 			errs = append(errs, fmt.Errorf("task %s: %w", t.ID, err))
@@ -180,6 +190,25 @@ func (s *Service) Reconcile(ctx context.Context, p control.Principal) (Report, e
 		errs = append(errs, err)
 	}
 	return rep, errors.Join(errs...)
+}
+
+// reconcileTask drives one listed task unless another driver (a Submit, or
+// the previous pass still running) holds it; such a task is left for the next
+// pass instead of making this one wait behind a slow step. The task is read
+// again once the lock is held, because the listing may be stale: the driver
+// that held the lock has usually moved it already.
+func (s *Service) reconcileTask(ctx context.Context, p control.Principal, listed task.Task) (int, error) {
+	unlock, ok := s.locks.tryLock(taskKey(p.Scope, listed.ID))
+	if !ok {
+		return 0, nil
+	}
+	defer unlock()
+	t, err := s.Tasks.Get(ctx, p, listed.ID)
+	if err != nil {
+		return 0, err
+	}
+	_, moved, err := s.drive(ctx, p, t, false)
+	return moved, err
 }
 
 // stopCancelled stops the unfinished Run of every task that was cancelled from
@@ -382,6 +411,9 @@ func (s *Service) stepRecorded(ctx context.Context, p control.Principal, t task.
 		return t, false, err
 	}
 	if in.Clarify && !force {
+		if s.Now().Sub(t.UpdatedAt) > ClarifyTimeout {
+			return s.expireClarify(ctx, p, t)
+		}
 		return t, false, nil
 	}
 	a, err := s.assign(ctx, p, in, nil)
@@ -398,6 +430,15 @@ func (s *Service) stepRecorded(ctx context.Context, p control.Principal, t task.
 		return t, false, err
 	}
 	return s.apply(ctx, p, t, func() (task.Task, error) { return s.Tasks.Route(ctx, p, t.ID, t.Version, a) })
+}
+
+// expireClarify cancels a task that has waited too long for its requester. The
+// event reason says why.
+func (s *Service) expireClarify(ctx context.Context, p control.Principal, t task.Task) (task.Task, bool, error) {
+	s.Logger.InfoContext(ctx, "Super task clarification expired", "task", t.ID)
+	return s.apply(ctx, p, t, func() (task.Task, error) {
+		return s.Tasks.Cancel(ctx, p, t.ID, t.Version, ClarifyExpiredReason)
+	})
 }
 
 func (s *Service) stepRouted(ctx context.Context, p control.Principal, t task.Task) (task.Task, bool, error) {
