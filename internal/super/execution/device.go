@@ -93,7 +93,7 @@ func deviceTool(name string) bool {
 
 // attemptTool reports whether name is a tool an attempt may ever register.
 func attemptTool(name string) bool {
-	return name == ToolRead || name == ToolWrite || name == ToolArtifactRead || deviceTool(name)
+	return name == ToolRead || name == ToolWrite || name == ToolArtifactRead || name == ToolMemoryPropose || name == ToolHandoffPropose || deviceTool(name)
 }
 
 type phoneTool struct {

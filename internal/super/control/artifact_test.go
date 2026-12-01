@@ -246,3 +246,68 @@ func TestRunWithoutArtifactsNeedsNoReader(t *testing.T) {
 		t.Fatalf("job %s/%q", got.Jobs[0].Status, got.Jobs[0].SafeCode)
 	}
 }
+
+type noopProposalSink struct{}
+
+func (noopProposalSink) ProposeMemory(context.Context, string, string, execution.MemoryProposal) error {
+	return nil
+}
+func (noopProposalSink) ProposeHandoff(context.Context, string, string, execution.HandoffProposal) error {
+	return nil
+}
+
+func TestWorkerPassesProposalSinkScopeAndRunToEveryJob(t *testing.T) {
+	ctx := context.Background()
+	e := testEngine()
+	sink := noopProposalSink{}
+	e.Proposals = sink
+	g := testGrant(t)
+	g.Nodes = []Node{
+		{ID: "one", Instruction: "first", MaxTurns: 1, MaxOutputTokens: 10},
+		{ID: "two", Instruction: "second", DependsOn: []string{"one"}, MaxTurns: 1, MaxOutputTokens: 10},
+	}
+	var mu sync.Mutex
+	got := map[string]execution.Request{}
+	e.Executor = fakeExecutor{fn: func(_ context.Context, r execution.Request) (execution.Result, error) {
+		mu.Lock()
+		got[r.JobID] = r
+		mu.Unlock()
+		return execution.Result{Text: "fixture", UsageKnown: true}, nil
+	}}
+	run, _, err := e.StartWith(ctx, localPrincipal, StartInput{Key: "sink", Objective: "objective", Grant: g})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if worked, err := e.Step(ctx, "worker"); err != nil || !worked {
+			t.Fatalf("step %d: worked=%v err=%v", i, worked, err)
+		}
+	}
+	if len(got) != 2 {
+		t.Fatalf("jobs executed: %d", len(got))
+	}
+	for id, r := range got {
+		if r.Proposals != execution.ProposalSink(sink) || r.Scope != run.Scope || r.RunID != run.ID {
+			t.Errorf("job %s request: sink=%v scope=%q run=%q", id, r.Proposals, r.Scope, r.RunID)
+		}
+	}
+}
+
+func TestWorkerWithoutProposalSinkLeavesRequestsUnchanged(t *testing.T) {
+	ctx := context.Background()
+	e := testEngine()
+	var seen []execution.Request
+	e.Executor = fakeExecutor{fn: func(_ context.Context, r execution.Request) (execution.Result, error) {
+		seen = append(seen, r)
+		return execution.Result{Text: "fixture", UsageKnown: true}, nil
+	}}
+	if _, _, err := e.Start(ctx, localPrincipal, "nosink", "objective", "", testGrant(t), nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Step(ctx, "worker"); err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 1 || seen[0].Proposals != nil {
+		t.Fatalf("requests=%d proposals=%v", len(seen), seen)
+	}
+}
