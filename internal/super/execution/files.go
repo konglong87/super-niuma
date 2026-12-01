@@ -215,5 +215,6 @@ func newRegistry(fs *workspaceFS, state *attemptState) *tools.Registry {
 		registry.Register(tools.Guard(tool, permissions.Policy{Allow: []string{tool.Name()}, DefaultMode: permissions.ModeDeny}))
 	}
 	registerDeviceTools(registry, state.request.Device, state)
+	registerArtifactTool(registry, state)
 	return registry
 }

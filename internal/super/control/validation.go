@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -168,6 +169,9 @@ func ValidateRun(r Run) error {
 	if err := ValidateGrant(r.Grant); err != nil {
 		return err
 	}
+	if execution.ValidateArtifactGrants(r.Artifacts) != nil {
+		return ErrInvalid
+	}
 	switch r.Status {
 	case Queued, Running, Verifying, AwaitingApproval, DeliveryPending, Delivered, Cancelling, Cancelled, Failed, NeedsAttention:
 	default:
@@ -197,7 +201,7 @@ func ValidateRun(r Run) error {
 	return nil
 }
 func SameIntent(a, b Run) bool {
-	return a.Scope == b.Scope && a.Owner == b.Owner && a.RequestKey == b.RequestKey && a.IntakeID == b.IntakeID && a.Objective == b.Objective && a.GrantHash == b.GrantHash
+	return a.Scope == b.Scope && a.Owner == b.Owner && a.RequestKey == b.RequestKey && a.IntakeID == b.IntakeID && a.Objective == b.Objective && a.GrantHash == b.GrantHash && slices.Equal(a.Artifacts, b.Artifacts)
 }
 func CanRead(p Principal, r Run) bool { return p.Scope == r.Scope && p.Owner == r.Owner }
 func IsTerminal(s Status) bool {

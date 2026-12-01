@@ -40,7 +40,13 @@ never load configuration from the worker workspace.
   bound `os.Root` and component-wise `openat(O_NOFOLLOW)` on macOS/Linux. Symlinks,
   hardlinked files, special files, hidden paths, credential/state paths and known
   verification-fixture/policy directories fail closed. Other OSes fail preflight.
-- Only the two explicit guarded tools exist. No shell, hooks, MCP, Agent/Task,
+- `super_artifact_read` exists only when a Request lists `Artifacts` (at most 32
+  `{Ref, Path, SHA256, Bytes}`) and carries an `ArtifactReader`. It reads, by
+  `id@version` ref, only a listed snapshot, whole or not at all (up to
+  `MaxFileBytes`), and rejects content that differs from the listed hash or
+  size. Reader errors map to `execution_artifact_*` codes; their text is never
+  shown. The tool's description lists each ref, path and size.
+- Only the explicit guarded tools exist. No shell, hooks, MCP, Agent/Task,
   worktree creation, recorder, inherited telemetry sink or automatic compaction
   is enabled. A globally enabled prompt dump makes preflight fail rather than
   writing the prompt. No process-global environment/logger settings are mutated.

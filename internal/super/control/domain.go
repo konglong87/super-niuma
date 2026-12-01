@@ -61,6 +61,9 @@ const (
 	SafeAuthorityRevoked = "authority_revoked"
 	SafeIntakeCancelled  = "intake_cancelled"
 	SafeInterrupted      = "interrupted"
+	// SafeArtifactsUnavailable fails a job whose run lists artifacts the
+	// engine has no reader for. It is not retried automatically.
+	SafeArtifactsUnavailable = "artifacts_unavailable"
 )
 
 var (
@@ -191,6 +194,10 @@ type Run struct {
 	Approved              bool                 `json:"approved"`
 	CreatedAtMS           int64                `json:"created_at_ms"`
 	UpdatedAtMS           int64                `json:"updated_at_ms"`
+
+	// Artifacts are the snapshots every job of the run may read. Runs written
+	// before this field existed have none.
+	Artifacts []execution.ArtifactGrant `json:"artifacts,omitempty"`
 }
 
 // Ingress belongs to the server-authenticated Principal, never request-body

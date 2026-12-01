@@ -286,14 +286,25 @@ func (e *Engine) execute(parent context.Context, r Run, id string) error {
 			}
 		}
 	}()
-	req := execution.Request{RunID: r.ID, JobID: id, AttemptID: claim.Token, Workspace: r.Grant.Workspace, Objective: r.Objective, Instruction: j.Spec.Instruction, SystemPrompt: r.Grant.SystemPrompt, Provider: r.Grant.Provider, Model: r.Grant.Model, ReadPaths: j.Spec.ReadPaths, WritePaths: j.Spec.WritePaths, MaxTurns: j.Spec.MaxTurns, MaxOutputTokens: j.Spec.MaxOutputTokens, CheckAuthority: func(c context.Context) error { return e.check(c, claim) }, Budget: &requestBudget{engine: e, claim: claim}}
+	req := execution.Request{RunID: r.ID, JobID: id, AttemptID: claim.Token, Workspace: r.Grant.Workspace, Objective: r.Objective, Instruction: j.Spec.Instruction, SystemPrompt: r.Grant.SystemPrompt, Provider: r.Grant.Provider, Model: r.Grant.Model, ReadPaths: j.Spec.ReadPaths, WritePaths: j.Spec.WritePaths, MaxTurns: j.Spec.MaxTurns, MaxOutputTokens: j.Spec.MaxOutputTokens, Scope: r.Scope, Artifacts: r.Artifacts, ArtifactReader: e.Artifacts, CheckAuthority: func(c context.Context) error { return e.check(c, claim) }, Budget: &requestBudget{engine: e, claim: claim}}
 	for _, d := range j.Spec.DependsOn {
 		k := jobIndex(r, d)
 		req.Dependencies = append(req.Dependencies, execution.Dependency{NodeID: d, Result: r.Jobs[k].Result.Text})
 	}
 	req.VerificationFailures = verificationFindings(r.Verification)
 	e.logger().InfoContext(ctx, "Super worker started", "action", "worker.started", "run_id", r.ID, "job_id", id, "epoch", claim.Epoch)
-	result, runErr := e.Executor.Execute(ctx, req)
+	var (
+		result               execution.Result
+		runErr               error
+		artifactsUnavailable = len(r.Artifacts) > 0 && e.Artifacts == nil
+	)
+	if artifactsUnavailable {
+		// Nothing can serve the listed snapshots: fail before any model call
+		// is made or paid for.
+		runErr = execution.ErrUnavailable
+	} else {
+		result, runErr = e.Executor.Execute(ctx, req)
+	}
 	ctxErr := ctx.Err()
 	cancel()
 	<-done
@@ -364,6 +375,9 @@ func (e *Engine) execute(parent context.Context, r Run, id string) error {
 				n.Status = NeedsAttention
 			} else if parent.Err() != nil {
 				job.SafeCode = SafeInterrupted
+			}
+			if artifactsUnavailable {
+				job.SafeCode = SafeArtifactsUnavailable
 			}
 			n.SafeCode = job.SafeCode
 			return nil
