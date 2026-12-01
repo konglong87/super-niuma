@@ -4,10 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/handoff"
+	"github.com/konglong87/super-niuma/internal/super/task"
 )
 
 // Proposal kinds counted per Run.
@@ -110,6 +112,44 @@ ORDER BY h.created_at_ms, h.id LIMIT ?`, scope, string(handoff.StateAccepted), l
 			return nil, controlStorageError(ctx, err)
 		}
 		out = append(out, h)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, controlStorageError(ctx, err)
+	}
+	return out, nil
+}
+
+// maxOpenTaskScopes bounds how many scopes ListOpenTaskScopes returns.
+const maxOpenTaskScopes = 1000
+
+// openTaskStates are the states the task flow keeps driving: a task in one of
+// them still needs a Reconcile pass to move. Blocked and waiting tasks wait for
+// a person, finished ones for nothing.
+var openTaskStates = []task.State{task.Recorded, task.Routed, task.Running, task.NeedsReview, task.InReview}
+
+// ListOpenTaskScopes returns, sorted, every scope that holds at least one task
+// the task flow still has to drive, whoever owns it.
+func (s *Store) ListOpenTaskScopes(ctx context.Context) ([]string, error) {
+	args := make([]any, 0, len(openTaskStates)+1)
+	for _, st := range openTaskStates {
+		args = append(args, string(st))
+	}
+	args = append(args, maxOpenTaskScopes)
+	marks := strings.TrimSuffix(strings.Repeat("?,", len(openTaskStates)), ",")
+	rows, err := s.db.QueryContext(ctx, "SELECT DISTINCT scope FROM super_tasks WHERE state IN ("+marks+") ORDER BY scope LIMIT ?", args...)
+	if err != nil {
+		return nil, controlStorageError(ctx, err)
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var scope string
+		if err = rows.Scan(&scope); err != nil {
+			return nil, controlStorageError(ctx, err)
+		}
+		if control.ValidID(scope) {
+			out = append(out, scope)
+		}
 	}
 	if err = rows.Err(); err != nil {
 		return nil, controlStorageError(ctx, err)

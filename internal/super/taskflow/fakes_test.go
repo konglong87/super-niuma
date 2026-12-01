@@ -378,9 +378,14 @@ type fakeAssigner struct {
 	clarify  bool
 	calls    []assignCall
 	failWith error
+	// hook, when set, runs at the start of every Assign, outside the lock.
+	hook func()
 }
 
 func (a *fakeAssigner) Assign(_ context.Context, _ control.Principal, text, handle string, excluded []string) (task.Assignment, error) {
+	if a.hook != nil {
+		a.hook()
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.calls = append(a.calls, assignCall{text, handle, append([]string{}, excluded...)})

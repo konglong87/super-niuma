@@ -476,13 +476,14 @@ func (t *Team) reconcileLoop(ctx context.Context) {
 	}
 }
 
-// reconcileAll makes one Reconcile pass over every configured scope.
+// reconcileAll makes one Reconcile pass over every configured scope and every
+// scope the database holds an open task in.
 func (t *Team) reconcileAll(ctx context.Context) {
 	c, err := t.service.config.load()
 	if err != nil {
 		return
 	}
-	for _, scope := range teamScopes(c) {
+	for _, scope := range t.reconcileScopes(ctx, c) {
 		if ctx.Err() != nil {
 			return
 		}
