@@ -74,6 +74,11 @@ const (
 	CodeOutputInvalid     ErrorCode      = "execution_output_invalid"
 	CodeOutputTooLarge    ErrorCode      = "execution_output_too_large"
 	CodeOutputRefused     ErrorCode      = "execution_output_refused"
+	// Artifact reads: a ref outside the request's list, a reader or content
+	// failure, and content over MaxFileBytes.
+	CodeArtifactRefused     ErrorCode = "execution_artifact_refused"
+	CodeArtifactUnavailable ErrorCode = "execution_artifact_unavailable"
+	CodeArtifactTooLarge    ErrorCode = "execution_artifact_too_large"
 
 	MediaUnknown     MediaType = "unknown"
 	MediaMissing     MediaType = "missing"
@@ -154,7 +159,7 @@ func failureDiagnostic(err error) (Diagnostic, bool) {
 }
 func safeCode(code ErrorCode) ErrorCode {
 	switch code {
-	case CodeOK, CodeUnknown, CodeInvalidRequest, CodeUnavailable, CodeAuthorityRevoked, CodeBudgetDenied, CodeBudgetExceeded, CodeBudgetSettlement, CodeCancelled, CodeTimeout, CodeNetwork, CodeHTTPUnauthorized, CodeHTTPForbidden, CodeHTTPRateLimited, CodeHTTPFailure, CodeBodyRead, CodeBodyTooLarge, CodeMediaType, CodeJSONInvalid, CodeUsageMissing, CodeUsageInvalid, CodeOutputTruncated, CodeOutputEmpty, CodeOutputUnsupported, CodeOutputInvalid, CodeOutputTooLarge, CodeOutputRefused:
+	case CodeOK, CodeUnknown, CodeInvalidRequest, CodeUnavailable, CodeAuthorityRevoked, CodeBudgetDenied, CodeBudgetExceeded, CodeBudgetSettlement, CodeCancelled, CodeTimeout, CodeNetwork, CodeHTTPUnauthorized, CodeHTTPForbidden, CodeHTTPRateLimited, CodeHTTPFailure, CodeBodyRead, CodeBodyTooLarge, CodeMediaType, CodeJSONInvalid, CodeUsageMissing, CodeUsageInvalid, CodeOutputTruncated, CodeOutputEmpty, CodeOutputUnsupported, CodeOutputInvalid, CodeOutputTooLarge, CodeOutputRefused, CodeArtifactRefused, CodeArtifactUnavailable, CodeArtifactTooLarge:
 		return code
 	default:
 		return CodeUnknown
@@ -291,6 +296,8 @@ func stageForCode(code ErrorCode) FailureStage {
 		return StageJSON
 	case CodeUsageMissing, CodeUsageInvalid:
 		return StageUsage
+	case CodeArtifactRefused, CodeArtifactUnavailable, CodeArtifactTooLarge:
+		return StageCallback
 	case CodeOutputTruncated, CodeOutputEmpty, CodeOutputUnsupported, CodeOutputInvalid, CodeOutputTooLarge, CodeOutputRefused:
 		return StageOutput
 	default:

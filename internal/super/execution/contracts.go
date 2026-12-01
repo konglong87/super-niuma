@@ -55,11 +55,16 @@ type Request struct {
 	Workspace, Objective, Instruction, SystemPrompt string
 	Provider, Model                                 string
 	ReadPaths, WritePaths                           []string
-	Dependencies                                    []Dependency
-	VerificationFailures                            []VerificationFinding
-	MaxTurns, MaxOutputTokens                       int
-	CheckAuthority                                  func(context.Context) error
-	Budget                                          Budget
+	// Scope, Artifacts and ArtifactReader give the attempt read-only access
+	// to registered artifact snapshots; with no Artifacts there is no tool.
+	Scope                     string
+	Artifacts                 []ArtifactGrant
+	ArtifactReader            ArtifactReader
+	Dependencies              []Dependency
+	VerificationFailures      []VerificationFinding
+	MaxTurns, MaxOutputTokens int
+	CheckAuthority            func(context.Context) error
+	Budget                    Budget
 	// Device, when set, adds the phone tools and allows up to MaxDeviceTurns.
 	Device Device
 	// Retry bounds re-sending model requests after transient failures; nil

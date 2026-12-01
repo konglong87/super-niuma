@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,6 +29,10 @@ type Engine struct {
 	Workers        int
 	Lease          time.Duration
 	Now            func() time.Time
+
+	// Artifacts serves the snapshots a Run lists. Without it such a Run
+	// fails its jobs with SafeArtifactsUnavailable.
+	Artifacts execution.ArtifactReader
 
 	wake *wakeSignal // lazily created; a pointer keeps Engine copyable
 }
@@ -117,11 +123,26 @@ func (e *Engine) authorized(ctx context.Context, r Run) error {
 	}
 	return e.Authority.Current(ctx, Principal{Scope: r.Scope, Owner: r.Owner}, r.Grant)
 }
+
+// StartInput describes one Run admission. Artifacts are the snapshot
+// references every job of the run may read; they take part in the request-key
+// comparison, so the same key with a different set is ErrConflict.
+type StartInput struct {
+	Key, Objective, IntakeID string
+	Grant                    Grant
+	Ingress                  *Ingress
+	Artifacts                []execution.ArtifactGrant
+}
+
 func (e *Engine) Start(ctx context.Context, p Principal, key, objective, intakeID string, g Grant, in *Ingress) (Run, bool, error) {
+	return e.StartWith(ctx, p, StartInput{Key: key, Objective: objective, IntakeID: intakeID, Grant: g, Ingress: in})
+}
+func (e *Engine) StartWith(ctx context.Context, p Principal, in StartInput) (Run, bool, error) {
+	key, objective, intakeID, g, ingress := in.Key, in.Objective, in.IntakeID, in.Grant, in.Ingress
 	if e.Store == nil || e.Executor == nil || e.Verifier == nil || e.Sender == nil || e.Authority == nil {
 		return Run{}, false, ErrUnavailable
 	}
-	if !ValidID(p.Scope) || !ValidID(p.Owner) || !ValidID(key) || ValidateGrant(g) != nil {
+	if !ValidID(p.Scope) || !ValidID(p.Owner) || !ValidID(key) || ValidateGrant(g) != nil || execution.ValidateArtifactGrants(in.Artifacts) != nil {
 		return Run{}, false, ErrInvalid
 	}
 	root, err := filepath.EvalSymlinks(g.Workspace)
@@ -139,6 +160,10 @@ func (e *Engine) Start(ctx context.Context, p Principal, key, objective, intakeI
 		return Run{}, false, ErrDenied
 	}
 	r := Run{ID: uuid.NewString(), Scope: p.Scope, Owner: p.Owner, IntakeID: intakeID, RequestKey: key, Objective: objective, Grant: g, GrantHash: Digest(g), Version: 1, Status: AwaitingApproval, Approved: g.AutoApprove, CreatedAtMS: e.now(), UpdatedAtMS: e.now(), Jobs: []Job{}, Reservations: []Reservation{}, Notices: []Notice{}}
+	if len(in.Artifacts) > 0 {
+		// Sorted so the same set always compares and serializes the same.
+		r.Artifacts = slices.SortedFunc(slices.Values(in.Artifacts), func(a, b execution.ArtifactGrant) int { return strings.Compare(a.Ref, b.Ref) })
+	}
 	if r.Approved {
 		r.Status = Queued
 	}
@@ -148,7 +173,7 @@ func (e *Engine) Start(ctx context.Context, p Principal, key, objective, intakeI
 	if err := ValidateRun(r); err != nil {
 		return Run{}, false, err
 	}
-	saved, created, err := e.Store.CreateRun(ctx, r, in)
+	saved, created, err := e.Store.CreateRun(ctx, r, ingress)
 	if err == nil {
 		e.logger().InfoContext(ctx, "Super admission committed", "action", "super.admit", "run_id", saved.ID, "created", created, "scope", p.Scope)
 		e.Wake()

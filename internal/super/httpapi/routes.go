@@ -24,6 +24,7 @@ const (
 	routeTask
 	routeTaskEvents
 	routeTaskAssignments
+	routeTaskArtifacts
 )
 
 type route struct {

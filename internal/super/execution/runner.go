@@ -91,6 +91,7 @@ func (r *Runner) Execute(ctx context.Context, request Request) (result Result, r
 	// Copy mutable inputs before creating this attempt's isolated capabilities.
 	request.ReadPaths = append([]string(nil), request.ReadPaths...)
 	request.WritePaths = append([]string(nil), request.WritePaths...)
+	request.Artifacts = append([]ArtifactGrant(nil), request.Artifacts...)
 	runCtx, cancel := context.WithCancel(telemetry.WithEmitter(observability.WithoutLogging(ctx), telemetry.NewEmitter()))
 	defer cancel()
 	state := &attemptState{request: request, cancel: cancel, logger: rLogger(r), retry: newRetryState(request.Retry, r.sleep)}

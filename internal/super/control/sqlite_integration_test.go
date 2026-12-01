@@ -957,3 +957,43 @@ func sqliteAssertOperatorResolution(t *testing.T, old, next control.Run) {
 		t.Fatal("operator resolution altered budget reservations")
 	}
 }
+
+func TestSQLiteIntegrationArtifactRefsPersistAndGuardTheRequestKey(t *testing.T) {
+	h := newSQLiteHarness(t)
+	refs := []execution.ArtifactGrant{
+		{Ref: "art-1@1", Path: "result.txt", SHA256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", Bytes: 12},
+	}
+	g := h.grant()
+	ctx := context.Background()
+	intake, _, err := workorder.NewService(h.store, nil).Create(ctx, "refs", workorder.CreateInput{Title: "SQLite integration fixture", Objective: "fixture accepted", AcceptanceCriteria: []string{"result independently verified"}, Workspace: g.Workspace})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := control.StartInput{Key: "refs", Objective: "fixture accepted", IntakeID: intake.ID, Grant: g, Artifacts: refs}
+	run, created, err := h.engine.StartWith(ctx, h.principal, in)
+	if err != nil || !created {
+		t.Fatalf("start: created=%v err=%v", created, err)
+	}
+	h.reopen(t)
+	if got := h.get(t, run.ID); len(got.Artifacts) != 1 || got.Artifacts[0] != refs[0] {
+		t.Fatalf("refs lost across a restart: %+v", got.Artifacts)
+	}
+	if again, created, err := h.engine.StartWith(ctx, h.principal, in); err != nil || created || again.ID != run.ID {
+		t.Fatalf("replay: created=%v err=%v", created, err)
+	}
+	other := in
+	other.Artifacts = []execution.ArtifactGrant{{Ref: "art-1@2", Path: "result.txt", SHA256: refs[0].SHA256, Bytes: 12}}
+	if _, _, err := h.engine.StartWith(ctx, h.principal, other); !errors.Is(err, control.ErrConflict) {
+		t.Fatalf("different refs under one key: %v", err)
+	}
+	if _, _, err := h.engine.Start(ctx, h.principal, "refs", "fixture accepted", intake.ID, g, nil); !errors.Is(err, control.ErrConflict) {
+		t.Fatalf("Start without refs under a key with refs: %v", err)
+	}
+	// The refs are part of the stored intent: a saved run cannot change them.
+	changed := h.get(t, run.ID)
+	changed.Artifacts = nil
+	changed.Version++
+	if _, err := h.store.SaveRun(ctx, run.Version, changed); err == nil {
+		t.Fatal("a run lost its refs on save")
+	}
+}

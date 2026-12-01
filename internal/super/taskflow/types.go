@@ -16,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/konglong87/super-niuma/internal/super/artifact"
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/task"
 )
@@ -80,6 +81,14 @@ type Engine interface {
 	Get(ctx context.Context, p control.Principal, id string) (control.Run, error)
 	// Cancel stops a Run at the given version; a stale version is control.ErrConflict.
 	Cancel(ctx context.Context, p control.Principal, id string, version uint64) (control.Run, error)
+}
+
+// Artifacts registers the files a worker Run wrote as versioned artifacts.
+// *artifact.Service implements it. Register must be idempotent: registering a
+// receipt whose content is already the latest version changes nothing.
+type Artifacts interface {
+	Register(ctx context.Context, in artifact.RegisterInput) (artifact.Artifact, error)
+	List(ctx context.Context, scope, taskID string) ([]artifact.Artifact, error)
 }
 
 // Assigner picks a worker for a task. excluded lists handles that must not be
