@@ -170,6 +170,23 @@ func TestArtifactToolRefusesUnlistedRefWithoutReading(t *testing.T) {
 	}
 }
 
+// A model that copies a whole line of the ref list still reads the listed
+// artifact, but a line that starts with an ungranted ref reads nothing.
+func TestArtifactToolAcceptsWholeListLineOfGrantedRef(t *testing.T) {
+	req, reader := artifactRequest(t, "snapshot body")
+	res, err, _, seen := callArtifactTool(t, req, `{"ref":"art-1@1 path artifacts/report.md bytes 13"}`)
+	if err != nil || res.ToolCalls != 1 || !strings.Contains(seen, "snapshot body") {
+		t.Fatalf("err=%v calls=%d seen=%q", err, res.ToolCalls, seen)
+	}
+	if len(reader.calls) != 1 || reader.calls[0] != "art-1@1" {
+		t.Fatalf("reader calls %v", reader.calls)
+	}
+	_, err, _, _ = callArtifactTool(t, req, `{"ref":"art-2@1 path artifacts/report.md bytes 13"}`)
+	if FailureCode(err) != string(CodeArtifactRefused) || len(reader.calls) != 1 {
+		t.Fatalf("ungranted first word: err=%v calls=%v", err, reader.calls)
+	}
+}
+
 func TestArtifactToolRejectsMalformedInput(t *testing.T) {
 	for _, input := range []string{`{}`, `{"ref":"art-1@1","path":"x"}`, `{"ref":"art-1@1","content":"x"}`, `{"ref":1}`, `{"ref":"art-1@1"} {}`} {
 		req, reader := artifactRequest(t, "body")
