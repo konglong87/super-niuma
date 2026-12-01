@@ -8,6 +8,9 @@ import { useSuperWorkOrders } from "./useSuperWorkOrders";
 import { PlatformPanel } from "./PlatformPanel";
 import { getSuperPlatformBridge } from "./platformClient";
 import { sameRunsForStages, workOrderStages } from "./workOrderStages";
+import { TEAM_COPY } from "./team/teamCopy";
+import { TeamPanel } from "./team/TeamPanel";
+import "./team/team.css";
 import "./superWorkspace.css";
 
 type Props = { client: SuperClient | null; onBack: () => void; active?: boolean };
@@ -15,7 +18,9 @@ export function SuperWorkspace({ client, onBack, active = true }: Props): JSX.El
   const { language } = useI18n();
   const copy = SUPER_COPY[language === "zh" ? "zh" : "en"];
   const model = useSuperWorkOrders(client);
+  const teamCopy = TEAM_COPY[language === "zh" ? "zh" : "en"];
   const platformBridge = getSuperPlatformBridge();
+  const [view, setView] = useState<"orders" | "team">("orders");
   const [title, setTitle] = useState("");
   const [objective, setObjective] = useState("");
   const [criteria, setCriteria] = useState("");
@@ -32,8 +37,14 @@ export function SuperWorkspace({ client, onBack, active = true }: Props): JSX.El
   return <section className="super-workspace" aria-label={copy.title} aria-busy={model.busy}>
     <header className="super-header">
       <div><p className="super-eyebrow">SUPER NIUMA</p><h1>{copy.title}</h1><p>{copy.subtitle}</p></div>
-      <div className="super-actions"><button type="button" onClick={onBack}>{copy.back}</button><button type="button" disabled={!client || model.busy} onClick={() => void model.refresh()}><RefreshCw aria-hidden="true" size={15} />{copy.refresh}</button></div>
+      <div className="super-actions"><button type="button" onClick={onBack}>{copy.back}</button>{view === "orders" ? <button type="button" disabled={!client || model.busy} onClick={() => void model.refresh()}><RefreshCw aria-hidden="true" size={15} />{copy.refresh}</button> : null}</div>
     </header>
+    <fieldset className="super-segments" aria-label={teamCopy.segmentLabel}>
+      <button type="button" aria-pressed={view === "orders"} onClick={() => setView("orders")}>{teamCopy.segmentOrders}</button>
+      <button type="button" aria-pressed={view === "team"} onClick={() => setView("team")}>{teamCopy.segmentTeam}</button>
+    </fieldset>
+    {view === "team" ? <TeamPanel active={active} /> : null}
+    <div hidden={view !== "orders"}>
     <div className="super-scope"><ClipboardList aria-hidden="true" size={19} /><div><strong>{copy.intake}</strong><p>{copy.note}</p></div></div>
     {!client ? <p role="alert">{copy.unavailableBridge}</p> : null}
     {model.error ? <p className="super-error" role="alert">{copy[model.error]}</p> : null}
@@ -69,6 +80,7 @@ export function SuperWorkspace({ client, onBack, active = true }: Props): JSX.El
         </section>
       </div>
     </div>
-    <PlatformPanel key={platformBridge ? "platform" : "intake"} bridge={platformBridge} orders={model.orders} active={active} onRunsChange={keepRuns} />
+    <PlatformPanel key={platformBridge ? "platform" : "intake"} bridge={platformBridge} orders={model.orders} active={active && view === "orders"} onRunsChange={keepRuns} />
+    </div>
   </section>;
 }

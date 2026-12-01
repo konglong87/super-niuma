@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n";
 import { SuperWorkspace } from "./SuperWorkspace";
 import { getSuperClient, superError, type SuperClient, type WorkOrder, type WorkOrderInput } from "./client";
+import { fakeTeam } from "./team/teamFixtures.test-support";
 import { MOCK_HASH, mockBridge, mockRun, mockSnapshot } from "./platformFixtures.test-support";
 
 const input: WorkOrderInput = { title: "桌面验收", objective: "在桌面登记任务", acceptance_criteria: ["不创建会话", "不调用模型"], workspace: "" };
@@ -94,6 +95,26 @@ describe("Super Desktop workspace", () => {
     const platform = mockBridge(); window.go = { main: { app: { RestartLocalService: vi.fn(), ...platform } } };
     await render(client, false); expect(platform.GetSuperPlatform).not.toHaveBeenCalled();
     await render(client, true); expect(platform.GetSuperPlatform).toHaveBeenCalledTimes(1);
+  });
+  it("switches between work orders and the team without losing the work-order page", async () => {
+    window.go = { main: { app: fakeTeam() as never } };
+    await render();
+    const segment = (label: string) => [...host.querySelectorAll<HTMLButtonElement>(".super-segments button")].find((item) => item.textContent === label)!;
+    expect(segment("工单").getAttribute("aria-pressed")).toBe("true"); expect(host.querySelector(".super-team")).toBeNull();
+    fillForm();
+    await act(async () => segment("团队").click());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(segment("团队").getAttribute("aria-pressed")).toBe("true"); expect(host.querySelector(".super-team")?.textContent).toContain("Alice");
+    expect(host.querySelector<HTMLElement>(".super-columns")!.parentElement!.hidden).toBe(true);
+    await act(async () => segment("工单").click());
+    expect(host.querySelector(".super-team")).toBeNull(); expect(host.querySelector<HTMLElement>(".super-columns")!.parentElement!.hidden).toBe(false);
+    expect(host.querySelector<HTMLInputElement>("#super-title")?.value).toBe(input.title);
+    await submit(); expect(client.create).toHaveBeenCalledWith(expect.any(String), input);
+    expect(host.querySelector(".super-detail")?.textContent).toContain(input.title);
+  });
+  it("shows the team unavailable notice when the Desktop has no team bridge", async () => {
+    await render(); await act(async () => [...host.querySelectorAll<HTMLButtonElement>(".super-segments button")].find((item) => item.textContent === "团队")!.click());
+    expect(host.textContent).toContain("团队功能不可用");
   });
   it("classifies only known safe failures", () => {
     expect(superError("invalid work-order input")).toBe("invalid");
