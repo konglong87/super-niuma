@@ -132,6 +132,7 @@ func (s *Service) recordInput(ctx context.Context, p control.Principal, in Input
 type Report struct {
 	Examined int // open tasks looked at
 	Moved    int // task state transitions made
+	Stopped  int // Runs of cancelled tasks that were asked to stop
 }
 
 // Reconcile makes one pass over the principal's open tasks: it finishes steps
@@ -158,7 +159,65 @@ func (s *Service) Reconcile(ctx context.Context, p control.Principal) (Report, e
 			errs = append(errs, fmt.Errorf("task %s: %w", t.ID, err))
 		}
 	}
+	stopped, err := s.stopCancelled(ctx, p)
+	rep.Stopped = stopped
+	if err != nil {
+		errs = append(errs, err)
+	}
 	return rep, errors.Join(errs...)
+}
+
+// stopCancelled stops the unfinished Run of every task that was cancelled from
+// outside (by a person or another component) within CancelWindow. Cancelling a
+// task through this package's own steps never leaves a live Run, so only the
+// external case needs this. A version conflict means the Run moved on; it is
+// looked at again on the next scan.
+func (s *Service) stopCancelled(ctx context.Context, p control.Principal) (int, error) {
+	since := s.Now().Add(-CancelWindow)
+	gone, err := s.Tasks.ListUpdatedSince(ctx, p, since, MaxReconcileTasks, task.Cancelled)
+	if err != nil {
+		return 0, err
+	}
+	stopped := 0
+	var errs []error
+	for _, t := range gone {
+		if ctx.Err() != nil {
+			errs = append(errs, ctx.Err())
+			break
+		}
+		ok, err := s.stopRun(ctx, p, t)
+		if ok {
+			stopped++
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("task %s: %w", t.ID, err))
+		}
+	}
+	return stopped, errors.Join(errs...)
+}
+
+// stopRun asks the engine to cancel the newest Run linked to the task if it is
+// still live. It reports whether a Cancel was accepted.
+func (s *Service) stopRun(ctx context.Context, p control.Principal, t task.Task) (bool, error) {
+	links, err := s.Store.Links(ctx, p.Scope, t.ID)
+	if err != nil || len(links) == 0 {
+		return false, err
+	}
+	r, err := s.Engine.Get(ctx, p, links[len(links)-1].RunID)
+	if errors.Is(err, control.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if control.IsTerminal(r.Status) || r.Status == control.Cancelling {
+		return false, nil
+	}
+	_, err = s.Engine.Cancel(ctx, p, r.ID, r.Version)
+	if errors.Is(err, control.ErrConflict) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // drive applies steps until the task is waiting on something outside this
@@ -477,6 +536,9 @@ func (s *Service) stepRunning(ctx context.Context, p control.Principal, t task.T
 			return s.Tasks.SubmitForReview(ctx, p, t.ID, t.Version, "worker run "+r.ID+" delivered")
 		})
 	case failed:
+		if !botFailed(r) {
+			return s.block(ctx, p, t, interrupted(r))
+		}
 		return s.redispatch(ctx, p, t, r)
 	case cancelled:
 		return s.apply(ctx, p, t, func() (task.Task, error) {
@@ -486,6 +548,15 @@ func (s *Service) stepRunning(ctx context.Context, p control.Principal, t task.T
 		return s.block(ctx, p, t, "worker run "+r.ID+" needs attention: outcome unknown")
 	}
 	return t, false, nil
+}
+
+// interrupted is the block reason for a failure that is not the bot's.
+func interrupted(r control.Run) string {
+	reason := "worker run " + r.ID + " 执行被中断，需人工确认"
+	if r.SafeCode != "" && control.ValidID(r.SafeCode) {
+		reason += " (" + r.SafeCode + ")"
+	}
+	return reason
 }
 
 func (s *Service) reasonFor(r control.Run) string {

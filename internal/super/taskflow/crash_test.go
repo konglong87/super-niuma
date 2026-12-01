@@ -14,7 +14,7 @@ import (
 // scenario scripts a task that goes through every kind of step: the first
 // worker fails, the second is sent back by the reviewer, the third is approved.
 func scenario(h *harness) {
-	h.eng.set("task.t1.1.worker", result{status: control.Failed, safe: "execution_failed"})
+	h.eng.set("task.t1.1.worker", result{status: control.Failed, safe: workerFault})
 	h.deliver("t1", 2)
 	h.eng.set("task.t1.2.review", result{status: control.Delivered, text: `{"decision":"request_changes","findings":[{"summary":"add tests"}]}`})
 	h.deliver("t1", 3)

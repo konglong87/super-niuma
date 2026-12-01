@@ -89,12 +89,12 @@ func (m *memRepo) TaskAssignments(_ context.Context, scope, id string) ([]task.A
 	return append([]task.Assignment{}, m.assignments[key(scope, id)]...), nil
 }
 
-func (m *memRepo) ListTasksByState(_ context.Context, scope, owner string, states []task.State, limit int) ([]task.Task, error) {
+func (m *memRepo) ListTasksByState(_ context.Context, scope, owner string, states []task.State, since time.Time, limit int) ([]task.Task, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var out []task.Task
 	for _, t := range m.tasks {
-		if t.Scope != scope || t.Owner != owner {
+		if t.Scope != scope || t.Owner != owner || t.UpdatedAt.Before(since) {
 			continue
 		}
 		for _, s := range states {
@@ -199,7 +199,12 @@ func (s *memStore) Links(_ context.Context, scope, id string) ([]taskflow.Link, 
 			out = append(out, l)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Attempt < out[j].Attempt })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Attempt != out[j].Attempt {
+			return out[i].Attempt < out[j].Attempt
+		}
+		return out[i].Kind == taskflow.KindWorker && out[j].Kind == taskflow.KindReview
+	})
 	return out, nil
 }
 
@@ -233,11 +238,17 @@ type fakeEngine struct {
 	objectives map[string]string // by request key
 	profiles   map[string]string // by request key: the grant's profile
 	startCalls int
+	versions   map[string]uint64 // by request key; default 1
+	cancelErrs []error           // consumed by Cancel, one per call
+	cancels    []string          // run ids a Cancel was accepted for
 }
 
 func newFakeEngine() *fakeEngine {
-	return &fakeEngine{byKey: map[string]control.Run{}, plan: map[string]result{}, objectives: map[string]string{}, profiles: map[string]string{}}
+	return &fakeEngine{byKey: map[string]control.Run{}, plan: map[string]result{}, objectives: map[string]string{}, profiles: map[string]string{}, versions: map[string]uint64{}}
 }
+
+// workerFault is the safe code of a Failed Run that is the worker's own fault.
+const workerFault = string(execution.CodeTimeout)
 
 const approveJSON = `{"decision":"approve","findings":[]}`
 
@@ -281,7 +292,33 @@ func (e *fakeEngine) Get(_ context.Context, p control.Principal, id string) (con
 		}
 		o := e.outcome(r.RequestKey)
 		r.Status, r.SafeCode = o.status, o.safe
+		r.Version = e.versions[r.RequestKey] + 1
 		r.Jobs = []control.Job{{Spec: control.Node{ID: "n1"}, Status: control.JobSucceeded, Result: execution.Result{Text: o.text}}}
+		return r, nil
+	}
+	return control.Run{}, control.ErrNotFound
+}
+
+func (e *fakeEngine) Cancel(_ context.Context, _ control.Principal, id string, version uint64) (control.Run, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if len(e.cancelErrs) > 0 {
+		err := e.cancelErrs[0]
+		e.cancelErrs = e.cancelErrs[1:]
+		return control.Run{}, err
+	}
+	for _, r := range e.byKey {
+		if r.ID != id {
+			continue
+		}
+		if o := e.outcome(r.RequestKey); control.IsTerminal(o.status) {
+			return control.Run{}, control.ErrConflict
+		}
+		if version != e.versions[r.RequestKey]+1 {
+			return control.Run{}, control.ErrConflict
+		}
+		e.plan[r.RequestKey] = result{status: control.Cancelled, safe: "cancel_requested"}
+		e.cancels = append(e.cancels, id)
 		return r, nil
 	}
 	return control.Run{}, control.ErrNotFound
@@ -528,6 +565,7 @@ type harness struct {
 	asg    *fakeAssigner
 	roster *fakeRoster
 	crash  *crasher
+	now    time.Time // the flow's clock; zero means 09:00 on the day of the tasks
 }
 
 // newHarness builds a flow with the given worker handles, a reviewer bot, and
@@ -563,7 +601,12 @@ func (h *harness) service() *taskflow.Service {
 			return control.Grant{ProfileID: profile}, nil
 		},
 		Store: crashStore{h.store, h.crash},
-		Now:   func() time.Time { return time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC) },
+		Now: func() time.Time {
+			if !h.now.IsZero() {
+				return h.now
+			}
+			return time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+		},
 	})
 	if err != nil {
 		h.t.Fatal(err)

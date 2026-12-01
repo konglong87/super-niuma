@@ -204,6 +204,17 @@ func TestListTasksByState(t *testing.T) {
 	if got := ids(svc.ListByState(ctx, taskOther, 10, task.Recorded)); got != "" {
 		t.Fatalf("another scope: %s", got)
 	}
+	// since keeps only tasks updated at or after it: "b" was touched last.
+	bt, _ := svc.Get(ctx, taskAlice, "b")
+	if got := ids(svc.ListUpdatedSince(ctx, taskAlice, bt.UpdatedAt, 10, task.Recorded, task.Routed)); got != "b" {
+		t.Fatalf("since b: %s", got)
+	}
+	if got := ids(svc.ListUpdatedSince(ctx, taskAlice, bt.UpdatedAt.Add(time.Millisecond), 10, task.Recorded, task.Routed)); got != "" {
+		t.Fatalf("since after b: %s", got)
+	}
+	if got := ids(svc.ListUpdatedSince(ctx, taskAlice, time.Time{}, 10, task.Cancelled)); got != "d" {
+		t.Fatalf("cancelled: %s", got)
+	}
 	for _, bad := range []func() ([]task.Task, error){
 		func() ([]task.Task, error) { return svc.ListByState(ctx, taskAlice, 10) },
 		func() ([]task.Task, error) { return svc.ListByState(ctx, taskAlice, 0, task.Recorded) },
@@ -330,6 +341,10 @@ func (e *e2eEngine) Get(_ context.Context, _ control.Principal, id string) (cont
 		}
 	}
 	return control.Run{}, control.ErrNotFound
+}
+
+func (e *e2eEngine) Cancel(context.Context, control.Principal, string, uint64) (control.Run, error) {
+	return control.Run{}, control.ErrConflict
 }
 
 type e2eAssigner struct{}

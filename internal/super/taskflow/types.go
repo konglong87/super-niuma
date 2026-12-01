@@ -32,6 +32,9 @@ const (
 	MaxFeedbackBytes = 4 * 1024
 	MaxFindings      = 10
 	MaxFindingBytes  = 500
+	// CancelWindow is how long after a task was cancelled Reconcile keeps
+	// making sure its Run has been stopped.
+	CancelWindow = 24 * time.Hour
 	// MaxReconcileTasks is how many open tasks one Reconcile scan examines.
 	MaxReconcileTasks = 500
 	// IngressAccount names the Run ingress domain used for task-driven Runs.
@@ -58,6 +61,7 @@ type Tasks interface {
 	Events(ctx context.Context, p control.Principal, id string) ([]task.Event, error)
 	Assignments(ctx context.Context, p control.Principal, id string) ([]task.Assignment, error)
 	ListByState(ctx context.Context, p control.Principal, limit int, states ...task.State) ([]task.Task, error)
+	ListUpdatedSince(ctx context.Context, p control.Principal, since time.Time, limit int, states ...task.State) ([]task.Task, error)
 	Route(ctx context.Context, p control.Principal, id string, version uint64, a task.Assignment) (task.Task, error)
 	Start(ctx context.Context, p control.Principal, id string, version uint64, reason string) (task.Task, error)
 	SubmitForReview(ctx context.Context, p control.Principal, id string, version uint64, reason string) (task.Task, error)
@@ -74,6 +78,8 @@ type Tasks interface {
 type Engine interface {
 	Start(ctx context.Context, p control.Principal, key, objective, intakeID string, g control.Grant, in *control.Ingress) (control.Run, bool, error)
 	Get(ctx context.Context, p control.Principal, id string) (control.Run, error)
+	// Cancel stops a Run at the given version; a stale version is control.ErrConflict.
+	Cancel(ctx context.Context, p control.Principal, id string, version uint64) (control.Run, error)
 }
 
 // Assigner picks a worker for a task. excluded lists handles that must not be

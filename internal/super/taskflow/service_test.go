@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/task"
@@ -88,7 +89,7 @@ func TestNoWorkerAtSubmitWaitsToo(t *testing.T) {
 func TestFailureRedispatchesExcludingEveryFailedAssignee(t *testing.T) {
 	h := newHarness(t, "alpha", "beta", "gamma")
 	h.submit("t1", "build it")
-	h.eng.set("task.t1.1.worker", result{status: control.Failed, safe: "execution_failed"})
+	h.eng.set("task.t1.1.worker", result{status: control.Failed, safe: workerFault})
 	h.reconcile()
 	tk := h.get("t1")
 	if tk.State != task.Running || tk.Attempt != 2 || tk.Assignee != "beta" || tk.Failures != 1 {
@@ -97,7 +98,7 @@ func TestFailureRedispatchesExcludingEveryFailedAssignee(t *testing.T) {
 	if got := h.asg.last().excluded; !reflect.DeepEqual(got, []string{"alpha"}) {
 		t.Fatalf("excluded %v", got)
 	}
-	h.eng.set("task.t1.2.worker", result{status: control.Failed})
+	h.eng.set("task.t1.2.worker", result{status: control.Failed, safe: workerFault})
 	h.reconcile()
 	tk = h.get("t1")
 	if tk.State != task.Running || tk.Attempt != 3 || tk.Assignee != "gamma" {
@@ -131,7 +132,7 @@ func TestRetriesExhaustedBlocks(t *testing.T) {
 	h := newHarness(t, "alpha", "beta", "gamma", "delta")
 	h.submit("t1", "build it")
 	for i := 1; i <= task.MaxAttempts; i++ {
-		h.eng.set("task.t1."+string(rune('0'+i))+".worker", result{status: control.Failed})
+		h.eng.set("task.t1."+string(rune('0'+i))+".worker", result{status: control.Failed, safe: workerFault})
 	}
 	h.settle()
 	tk := h.get("t1")
@@ -151,7 +152,7 @@ func TestFailedHistorySurvivesBudgetBlockAndUnblock(t *testing.T) {
 	h := newHarness(t, "alpha", "beta", "gamma", "delta")
 	h.submit("t1", "build it")
 	for _, k := range []string{"1", "2", "3", "4"} {
-		h.eng.set("task.t1."+k+".worker", result{status: control.Failed})
+		h.eng.set("task.t1."+k+".worker", result{status: control.Failed, safe: workerFault})
 	}
 	h.settle()
 	if h.get("t1").State != task.Blocked {
@@ -180,7 +181,7 @@ func TestExplicitHandleIsDroppedOnceItHasFailed(t *testing.T) {
 	if got := h.asg.last().handle; got != "alpha" {
 		t.Fatalf("handle %q", got)
 	}
-	h.eng.set("task.t1.1.worker", result{status: control.Failed})
+	h.eng.set("task.t1.1.worker", result{status: control.Failed, safe: workerFault})
 	h.reconcile()
 	if c := h.asg.last(); c.handle != "" || !reflect.DeepEqual(c.excluded, []string{"alpha"}) || h.get("t1").Assignee != "beta" {
 		t.Fatalf("redispatch call %+v assignee %s", c, h.get("t1").Assignee)
@@ -190,7 +191,7 @@ func TestExplicitHandleIsDroppedOnceItHasFailed(t *testing.T) {
 func TestFailureWithNobodyLeftBlocksInsteadOfFailing(t *testing.T) {
 	h := newHarness(t, "alpha")
 	h.submit("t1", "x")
-	h.eng.set("task.t1.1.worker", result{status: control.Failed})
+	h.eng.set("task.t1.1.worker", result{status: control.Failed, safe: workerFault})
 	h.reconcile()
 	tk := h.get("t1")
 	if tk.State != task.Blocked || tk.Failures != 0 || !strings.Contains(h.lastReason("t1"), "no other worker") {
@@ -286,7 +287,7 @@ func TestReviewChangesCarryFeedbackIntoNextWorkerRun(t *testing.T) {
 		t.Fatalf("stored findings: %d", stored)
 	}
 	// A failed second attempt keeps the findings for the third.
-	h.eng.set("task.t1.2.worker", result{status: control.Failed})
+	h.eng.set("task.t1.2.worker", result{status: control.Failed, safe: workerFault})
 	h.reconcile()
 	if !strings.Contains(h.eng.objective("task.t1.3.worker"), "1. "+long) || h.get("t1").Assignee != "beta" {
 		t.Fatalf("findings lost after a failure: %+v", h.get("t1"))
@@ -498,6 +499,159 @@ func TestRefusedTransitionIsReportedNotSwallowed(t *testing.T) {
 	h.submit("t2", "y")
 	rep, err := s.Reconcile(context.Background(), h.p)
 	if !errors.Is(err, control.ErrConflict) || rep.Examined != 2 {
+		t.Fatalf("%+v %v", rep, err)
+	}
+}
+
+func TestFailureNotAttributableToTheBotBlocksWithoutRedispatch(t *testing.T) {
+	for _, code := range []string{control.SafeInterrupted, "lease_lost", "execution_network_failed", "execution_http_rate_limited", "", "something_new"} {
+		h := newHarness(t, "alpha", "beta")
+		h.submit("t1", "x")
+		calls := h.asg.callCount()
+		h.eng.set("task.t1.1.worker", result{status: control.Failed, safe: code})
+		h.settle()
+		tk := h.get("t1")
+		if tk.State != task.Blocked || tk.Failures != 0 || h.asg.callCount() != calls || len(h.eng.keys()) != 1 {
+			t.Fatalf("%q: %+v calls %d keys %v", code, tk, h.asg.callCount(), h.eng.keys())
+		}
+		if r := h.lastReason("t1"); !strings.Contains(r, "执行被中断，需人工确认") {
+			t.Fatalf("%q: reason %q", code, r)
+		}
+		// The bot is not held against: a person can send the task straight back to it.
+		as := h.assignments("t1")
+		if len(as) != 1 || len(as[0].Excluded) != 0 {
+			t.Fatalf("%q: assignments %+v", code, as)
+		}
+	}
+}
+
+func TestBotFailuresAfterAnInterruptionStillExcludeOnlyThoseBots(t *testing.T) {
+	h := newHarness(t, "alpha", "beta", "gamma")
+	h.submit("t1", "x")
+	h.eng.set("task.t1.1.worker", result{status: control.Failed, safe: workerFault})
+	h.reconcile() // alpha failed on its own: beta takes over
+	h.eng.set("task.t1.2.worker", result{status: control.Failed, safe: control.SafeInterrupted})
+	h.settle()
+	tk := h.get("t1")
+	if tk.State != task.Blocked || tk.Failures != 1 {
+		t.Fatalf("%+v", tk)
+	}
+	tk, _ = h.tasks.Get(context.Background(), h.p, "t1")
+	if _, err := h.tasks.Unblock(context.Background(), h.p, "t1", tk.Version, "operator", task.Assignment{Assignee: "beta", Candidates: []string{"beta"}, Excluded: []string{"alpha"}, Basis: task.BasisExplicit}); err != nil {
+		t.Fatal(err)
+	}
+	h.eng.set("task.t1.3.worker", result{status: control.Failed, safe: workerFault})
+	h.settle()
+	if got := h.asg.last().excluded; !reflect.DeepEqual(got, []string{"alpha", "beta"}) {
+		t.Fatalf("excluded %v: the interrupted run must not have excluded anyone extra", got)
+	}
+}
+
+func (h *harness) cancelExternally(id string) {
+	h.t.Helper()
+	tk := h.get(id)
+	if _, err := h.tasks.Cancel(context.Background(), h.p, id, tk.Version, "operator cancelled"); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func TestExternalCancelStopsTheLiveRunAndIsReentrant(t *testing.T) {
+	h := newHarness(t, "alpha")
+	h.submit("t1", "x")
+	h.cancelExternally("t1")
+	rep := h.reconcile()
+	if rep.Stopped != 1 || !reflect.DeepEqual(h.eng.cancels, []string{"run-1"}) {
+		t.Fatalf("%+v cancels %v", rep, h.eng.cancels)
+	}
+	// The Run is stopped now; further scans do nothing.
+	for i := 0; i < 3; i++ {
+		if rep = h.reconcile(); rep.Stopped != 0 || len(h.eng.cancels) != 1 {
+			t.Fatalf("scan %d: %+v cancels %v", i, rep, h.eng.cancels)
+		}
+	}
+	if h.get("t1").State != task.Cancelled {
+		t.Fatal("task left cancelled")
+	}
+}
+
+func TestExternalCancelRetriesAfterAVersionConflict(t *testing.T) {
+	h := newHarness(t, "alpha")
+	h.submit("t1", "x")
+	h.cancelExternally("t1")
+	h.eng.cancelErrs = []error{control.ErrConflict}
+	if rep := h.reconcile(); rep.Stopped != 0 || len(h.eng.cancels) != 0 {
+		t.Fatalf("conflict counted: %+v", rep)
+	}
+	if rep := h.reconcile(); rep.Stopped != 1 || len(h.eng.cancels) != 1 {
+		t.Fatalf("not retried: %+v", rep)
+	}
+	// A Run whose version moved between Get and Cancel is the same case.
+	h2 := newHarness(t, "alpha")
+	h2.submit("t1", "x")
+	h2.cancelExternally("t1")
+	h2.eng.versions["task.t1.1.worker"] = 7
+	if rep := h2.reconcile(); rep.Stopped != 1 {
+		t.Fatalf("fresh version not used: %+v", rep)
+	}
+}
+
+func TestExternalCancelOfAnotherFailureIsReported(t *testing.T) {
+	h := newHarness(t, "alpha")
+	h.submit("t1", "x")
+	h.cancelExternally("t1")
+	h.eng.cancelErrs = []error{errors.New("engine down")}
+	if _, err := h.service().Reconcile(context.Background(), h.p); err == nil {
+		t.Fatal("engine failure hidden")
+	}
+	if rep := h.reconcile(); rep.Stopped != 1 {
+		t.Fatalf("not retried: %+v", rep)
+	}
+}
+
+func TestExternalCancelTargetsTheNewestRunOnly(t *testing.T) {
+	h := newHarness(t, "alpha")
+	h.submit("t1", "x")
+	h.deliver("t1", 1)
+	h.eng.set("task.t1.1.review", result{status: control.Running})
+	h.reconcile() // in review, worker run delivered, review run live
+	h.cancelExternally("t1")
+	rep := h.reconcile()
+	if rep.Stopped != 1 || !reflect.DeepEqual(h.eng.cancels, []string{"run-2"}) {
+		t.Fatalf("%+v cancels %v", rep, h.eng.cancels)
+	}
+}
+
+func TestExternalCancelLeavesFinishedRunsAndOldTasksAlone(t *testing.T) {
+	for name, st := range map[string]control.Status{"delivered": control.Delivered, "failed": control.Failed, "cancelled": control.Cancelled, "attention": control.NeedsAttention, "stopping": control.Cancelling} {
+		h := newHarness(t, "alpha")
+		h.submit("t1", "x")
+		h.cancelExternally("t1")
+		h.eng.set("task.t1.1.worker", result{status: st})
+		if rep := h.reconcile(); rep.Stopped != 0 || len(h.eng.cancels) != 0 {
+			t.Fatalf("%s: %+v", name, rep)
+		}
+	}
+	h := newHarness(t, "alpha")
+	h.submit("t1", "x")
+	h.cancelExternally("t1")
+	h.now = time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC) // two days later
+	if rep := h.reconcile(); rep.Stopped != 0 || len(h.eng.cancels) != 0 {
+		t.Fatalf("cancelled long ago: %+v", rep)
+	}
+	// A task cancelled before any Run existed has nothing to stop.
+	h3 := newHarness(t, "alpha")
+	h3.asg.clarify = true
+	h3.submit("t2", "y")
+	h3.cancelExternally("t2")
+	if rep := h3.reconcile(); rep.Stopped != 0 {
+		t.Fatalf("%+v", rep)
+	}
+	// Another scope's tasks are not this principal's business.
+	h4 := newHarness(t, "alpha")
+	h4.submit("t1", "x")
+	h4.cancelExternally("t1")
+	rep, err := h4.service().Reconcile(context.Background(), control.Principal{Scope: "elsewhere", Owner: "alice"})
+	if err != nil || rep.Stopped != 0 || len(h4.eng.cancels) != 0 {
 		t.Fatalf("%+v %v", rep, err)
 	}
 }

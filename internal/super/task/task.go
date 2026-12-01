@@ -141,8 +141,9 @@ type Repository interface {
 	TaskEvents(ctx context.Context, scope, id string) ([]Event, error)
 	TaskAssignments(ctx context.Context, scope, id string) ([]Assignment, error)
 	// ListTasksByState returns up to limit of the owner's tasks in any of the
-	// states, least recently updated first.
-	ListTasksByState(ctx context.Context, scope, owner string, states []State, limit int) ([]Task, error)
+	// states, least recently updated first. A non-zero since keeps only tasks
+	// updated at or after it.
+	ListTasksByState(ctx context.Context, scope, owner string, states []State, since time.Time, limit int) ([]Task, error)
 }
 
 func ValidReason(s string) bool { return len(s) <= MaxReasonBytes && utf8.ValidString(s) }

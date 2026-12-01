@@ -537,6 +537,9 @@ func TestListByStateFiltersByOwnerStateAndLimit(t *testing.T) {
 	if got := ids(1, task.Recorded, task.Running); strings.Join(got, ",") != "a" {
 		t.Fatalf("limit: %v", got)
 	}
+	if list, err := s.ListUpdatedSince(ctx, alice, time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), 10, task.Recorded, task.Running); err != nil || len(list) != 0 {
+		t.Fatalf("since in the future: %v %v", list, err)
+	}
 	if got := ids(10, task.Done); len(got) != 0 {
 		t.Fatalf("done: %v", got)
 	}

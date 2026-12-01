@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 	"sync"
+	"time"
 
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/task"
@@ -79,12 +80,12 @@ func (m *memRepo) TaskAssignments(_ context.Context, scope, id string) ([]task.A
 	return append([]task.Assignment{}, m.assignments[key(scope, id)]...), nil
 }
 
-func (m *memRepo) ListTasksByState(_ context.Context, scope, owner string, states []task.State, limit int) ([]task.Task, error) {
+func (m *memRepo) ListTasksByState(_ context.Context, scope, owner string, states []task.State, since time.Time, limit int) ([]task.Task, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := []task.Task{}
 	for _, t := range m.tasks {
-		if t.Scope != scope || t.Owner != owner {
+		if t.Scope != scope || t.Owner != owner || t.UpdatedAt.Before(since) {
 			continue
 		}
 		for _, s := range states {
