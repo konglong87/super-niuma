@@ -13,52 +13,62 @@ export type AuditKind = "task_event" | "assignment" | "handoff" | "memory";
 export type BotCurrent = { task_id: string; title: string; state: TaskState };
 export type BotView = {
   handle: string; display_name: string; responsibility: string; profile_id: string; role: BotRole;
-  enabled: boolean; version: number; current: BotCurrent | null; activity: BotActivity;
+  enabled: boolean; version: number; created_at: string; updated_at: string; current: BotCurrent | null; activity: BotActivity;
 };
 export type BotInput = { handle: string; display_name: string; responsibility: string; profile_id: string; role: BotRole };
 
+export type TeamInbox = { memory_candidates: number; blocked: number; clarify: number };
 export type TeamSnapshot = {
   ready: boolean;
   bots: BotView[];
   counts: Record<string, number>;
-  inbox: { memory_candidates: number; blocked: number; clarify: number };
+  inbox: TeamInbox;
 };
 
+// Strings the bridge leaves empty (assignee, model, reason, from ...) arrive as "", never as null or missing.
 export type TaskView = {
-  id: string; title: string; state: TaskState; version: number; attempt: number;
-  assignee?: string; created_at: string; updated_at: string;
+  id: string; title: string; state: TaskState; version: number; attempt: number; failures: number; review_cycles: number;
+  assignee: string; created_at: string; updated_at: string;
 };
 export type AssignmentView = {
-  attempt: number; assignee: string; candidates: string[]; excluded: string[];
-  basis: AssignmentBasis; model?: string; reason?: string; decided_at: string;
+  task_id: string; attempt: number; assignee: string; candidates: string[]; excluded: string[];
+  basis: AssignmentBasis; model: string; reason: string; decided_at: string;
 };
-export type TaskEventView = { seq: number; from?: TaskState; to: TaskState; attempt: number; actor: string; reason?: string; at: string };
-export type ArtifactView = { id: string; path: string; version: number; bytes: number };
-export type HandoffView = { id: string; parent_task: string; child_task: string; from: string; to: string; state: "accepted" | "rejected"; reason?: string; text?: string };
+export type TaskEventView = { task_id: string; seq: number; from: TaskState | ""; to: TaskState; attempt: number; actor: string; reason: string; at: string };
+export type ArtifactView = {
+  id: string; version: number; ref: string; path: string; sha256: string; attempt: number; producer: string; bytes: number; created_at: string;
+};
+export type HandoffView = {
+  id: string; parent_task: string; child_task: string; seq: number; from: string; to: string; text: string; refs: string[];
+  state: "accepted" | "rejected"; reason: string; depth: number; created_at: string;
+};
+// text is cut to 2 KiB; when text_truncated is true it must not be submitted again as the whole request.
 export type TaskDetail = {
   task: TaskView;
   text: string;
+  text_truncated: boolean;
   assignments: AssignmentView[];
   events: TaskEventView[];
   artifacts: ArtifactView[];
   handoffs_out: HandoffView[];
-  handoff_in: HandoffView[];
-  clarify: { candidates?: string[]; reason?: string } | null;
+  handoff_in: HandoffView | null;
+  clarify: boolean;
 };
-export type SubmitResult = { task: TaskView; clarify: boolean; used_llm: boolean };
+export type TaskSubmission = { task: TaskView; clarify: boolean; used_llm: boolean };
 
 export type PromptView = {
-  id: string; name: string; bot_handle?: string; kind: PromptKind; body: string;
-  schedule?: string; enabled: boolean; version: number; last_slot?: string;
+  id: string; name: string; kind: PromptKind; bot_handle: string; body: string; schedule: string; enabled: boolean; version: number;
+  last_slot: string; created_at: string; updated_at: string;
 };
-export type PromptInput = { name: string; bot_handle: string; kind: PromptKind; body: string; schedule: string };
+export type PromptInput = { name: string; kind: PromptKind; bot_handle: string; body: string; schedule: string };
 
 export type MemoryView = {
   id: string; layer: MemoryLayer; key: string; text: string; state: MemoryState;
-  source?: string; version: number; created_at: string; updated_at: string;
+  source: string; version: number; created_at: string; updated_at: string;
 };
+export type MemoryInput = { layer: MemoryLayer; key: string; text: string; active: boolean };
 
-export type AuditItem = { at: string; kind: AuditKind; task_id?: string; actor?: string; summary: string; detail?: string };
+export type AuditItem = { at: string; kind: AuditKind; task_id: string; actor: string; summary: string; detail: string };
 export type AuditPage = { items: AuditItem[]; next: string };
 
 export const TASK_STATES: readonly TaskState[] = ["recorded", "waiting", "routed", "running", "needs_review", "in_review", "done", "blocked", "cancelled"];

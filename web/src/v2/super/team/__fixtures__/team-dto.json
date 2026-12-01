@@ -1,0 +1,521 @@
+{
+  "audit": {
+    "items": [
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "detail": "[global] answer in short sentences",
+        "kind": "memory",
+        "summary": "created",
+        "task_id": ""
+      },
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "detail": "",
+        "kind": "task_event",
+        "summary": "-\u003erecorded",
+        "task_id": "desktop-c52eb868816583ec81e6cbf1506fbef628b41ddc"
+      },
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "detail": "[bot] prefers small commits",
+        "kind": "memory",
+        "summary": "created",
+        "task_id": "t-1"
+      },
+      {
+        "actor": "writer",
+        "at": "2026-12-01T00:00:00.000Z",
+        "detail": "fixture",
+        "kind": "assignment",
+        "summary": "rule",
+        "task_id": "task-2d38b92784ceaccdf55fc3cbb16b2d1e"
+      },
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "detail": "fixture",
+        "kind": "task_event",
+        "summary": "recorded-\u003erouted",
+        "task_id": "task-2d38b92784ceaccdf55fc3cbb16b2d1e"
+      }
+    ],
+    "next": "random-3"
+  },
+  "detail": {
+    "artifacts": [
+      {
+        "attempt": 1,
+        "bytes": 5,
+        "created_at": "2026-12-01T00:00:00.000Z",
+        "id": "art-3d9b563a08a341fa4f76d2b6a1fe8526",
+        "path": "out.txt",
+        "producer": "coder",
+        "ref": "art-3d9b563a08a341fa4f76d2b6a1fe8526@1",
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "version": 1
+      }
+    ],
+    "assignments": [
+      {
+        "assignee": "coder",
+        "attempt": 1,
+        "basis": "rule",
+        "candidates": [
+          "coder"
+        ],
+        "decided_at": "2026-12-01T00:00:00.000Z",
+        "excluded": [],
+        "model": "",
+        "reason": "fixture",
+        "task_id": "t-1"
+      }
+    ],
+    "clarify": false,
+    "events": [
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "attempt": 0,
+        "from": "",
+        "reason": "",
+        "seq": 1,
+        "task_id": "t-1",
+        "to": "recorded"
+      },
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "attempt": 1,
+        "from": "recorded",
+        "reason": "fixture",
+        "seq": 2,
+        "task_id": "t-1",
+        "to": "routed"
+      },
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "attempt": 1,
+        "from": "routed",
+        "reason": "start",
+        "seq": 3,
+        "task_id": "t-1",
+        "to": "running"
+      }
+    ],
+    "handoff_in": null,
+    "handoffs_out": [
+      {
+        "child_task": "task-2d38b92784ceaccdf55fc3cbb16b2d1e",
+        "created_at": "2026-12-01T00:00:00.000Z",
+        "depth": 1,
+        "from": "coder",
+        "id": "hof-c8b1acc18496fde8e7fe493838b520ce",
+        "parent_task": "t-1",
+        "reason": "",
+        "refs": [],
+        "seq": 1,
+        "state": "accepted",
+        "text": "please document",
+        "to": "writer"
+      }
+    ],
+    "task": {
+      "assignee": "coder",
+      "attempt": 1,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "t-1",
+      "review_cycles": 0,
+      "state": "running",
+      "title": "title of t-1",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 3
+    },
+    "text": "fix the login bug",
+    "text_truncated": false
+  },
+  "detail_child": {
+    "artifacts": [],
+    "assignments": [
+      {
+        "assignee": "writer",
+        "attempt": 1,
+        "basis": "rule",
+        "candidates": [
+          "writer"
+        ],
+        "decided_at": "2026-12-01T00:00:00.000Z",
+        "excluded": [],
+        "model": "",
+        "reason": "fixture",
+        "task_id": "task-2d38b92784ceaccdf55fc3cbb16b2d1e"
+      }
+    ],
+    "clarify": false,
+    "events": [
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "attempt": 0,
+        "from": "",
+        "reason": "",
+        "seq": 1,
+        "task_id": "task-2d38b92784ceaccdf55fc3cbb16b2d1e",
+        "to": "recorded"
+      },
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "attempt": 1,
+        "from": "recorded",
+        "reason": "fixture",
+        "seq": 2,
+        "task_id": "task-2d38b92784ceaccdf55fc3cbb16b2d1e",
+        "to": "routed"
+      }
+    ],
+    "handoff_in": {
+      "child_task": "task-2d38b92784ceaccdf55fc3cbb16b2d1e",
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "depth": 1,
+      "from": "coder",
+      "id": "hof-c8b1acc18496fde8e7fe493838b520ce",
+      "parent_task": "t-1",
+      "reason": "",
+      "refs": [],
+      "seq": 1,
+      "state": "accepted",
+      "text": "please document",
+      "to": "writer"
+    },
+    "handoffs_out": [],
+    "task": {
+      "assignee": "writer",
+      "attempt": 1,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "task-2d38b92784ceaccdf55fc3cbb16b2d1e",
+      "review_cycles": 0,
+      "state": "routed",
+      "title": "title of task-2d38b92784ceaccdf55fc3cbb16b2d1e",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 2
+    },
+    "text": "child request",
+    "text_truncated": false
+  },
+  "detail_clarify": {
+    "artifacts": [],
+    "assignments": [],
+    "clarify": true,
+    "events": [
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "attempt": 0,
+        "from": "",
+        "reason": "",
+        "seq": 1,
+        "task_id": "t-clarify",
+        "to": "recorded"
+      }
+    ],
+    "handoff_in": null,
+    "handoffs_out": [],
+    "task": {
+      "assignee": "",
+      "attempt": 0,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "t-clarify",
+      "review_cycles": 0,
+      "state": "recorded",
+      "title": "title of t-clarify",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 1
+    },
+    "text": "tidy up",
+    "text_truncated": false
+  },
+  "detail_cut": {
+    "artifacts": [],
+    "assignments": [
+      {
+        "assignee": "writer",
+        "attempt": 1,
+        "basis": "rule",
+        "candidates": [
+          "writer"
+        ],
+        "decided_at": "2026-12-01T00:00:00.000Z",
+        "excluded": [],
+        "model": "",
+        "reason": "fixture",
+        "task_id": "t-long"
+      }
+    ],
+    "clarify": false,
+    "events": [
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "attempt": 0,
+        "from": "",
+        "reason": "",
+        "seq": 1,
+        "task_id": "t-long",
+        "to": "recorded"
+      },
+      {
+        "actor": "local",
+        "at": "2026-12-01T00:00:00.000Z",
+        "attempt": 1,
+        "from": "recorded",
+        "reason": "fixture",
+        "seq": 2,
+        "task_id": "t-long",
+        "to": "routed"
+      }
+    ],
+    "handoff_in": null,
+    "handoffs_out": [],
+    "task": {
+      "assignee": "writer",
+      "attempt": 1,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "t-long",
+      "review_cycles": 0,
+      "state": "routed",
+      "title": "title of t-long",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 2
+    },
+    "text": "界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界",
+    "text_truncated": true
+  },
+  "inputs": {
+    "bot": {
+      "display_name": "Coder",
+      "handle": "coder",
+      "profile_id": "worker",
+      "responsibility": "Fixes bugs.",
+      "role": "worker"
+    },
+    "memory": {
+      "active": true,
+      "key": "",
+      "layer": "global",
+      "text": "answer in short sentences"
+    },
+    "prompt": {
+      "body": "Check the build.",
+      "bot_handle": "coder",
+      "kind": "routine",
+      "name": "daily-check",
+      "schedule": "0 9 * * *"
+    }
+  },
+  "memories": [
+    {
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "id": "mem-7843194616764c3a45ae33501afd9f9b",
+      "key": "coder",
+      "layer": "bot",
+      "source": "t-1",
+      "state": "candidate",
+      "text": "prefers small commits",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "id": "mem-c44878441ec1bfc0649ba7d6411c6a37",
+      "key": "",
+      "layer": "global",
+      "source": "",
+      "state": "active",
+      "text": "answer in short sentences",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 1
+    }
+  ],
+  "prompts": [
+    {
+      "body": "Check the build.",
+      "bot_handle": "coder",
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "enabled": true,
+      "id": "random-2",
+      "kind": "routine",
+      "last_slot": "",
+      "name": "daily-check",
+      "schedule": "0 9 * * *",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 1
+    },
+    {
+      "body": "Polish this carefully.",
+      "bot_handle": "",
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "enabled": false,
+      "id": "random-1",
+      "kind": "skill",
+      "last_slot": "",
+      "name": "polish",
+      "schedule": "",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 2
+    }
+  ],
+  "snapshot": {
+    "bots": [
+      {
+        "activity": "working",
+        "created_at": "2026-12-01T00:00:00.000Z",
+        "current": {
+          "state": "running",
+          "task_id": "t-1",
+          "title": "title of t-1"
+        },
+        "display_name": "CODER",
+        "enabled": true,
+        "handle": "coder",
+        "profile_id": "worker",
+        "responsibility": "Works on coder things.",
+        "role": "worker",
+        "updated_at": "2026-12-01T00:00:00.000Z",
+        "version": 1
+      },
+      {
+        "activity": "idle",
+        "created_at": "2026-12-01T00:00:00.000Z",
+        "current": null,
+        "display_name": "TESTER",
+        "enabled": true,
+        "handle": "tester",
+        "profile_id": "worker",
+        "responsibility": "Works on tester things.",
+        "role": "worker",
+        "updated_at": "2026-12-01T00:00:00.000Z",
+        "version": 1
+      },
+      {
+        "activity": "waiting",
+        "created_at": "2026-12-01T00:00:00.000Z",
+        "current": {
+          "state": "routed",
+          "task_id": "task-2d38b92784ceaccdf55fc3cbb16b2d1e",
+          "title": "title of task-2d38b92784ceaccdf55fc3cbb16b2d1e"
+        },
+        "display_name": "WRITER",
+        "enabled": true,
+        "handle": "writer",
+        "profile_id": "worker",
+        "responsibility": "Works on writer things.",
+        "role": "worker",
+        "updated_at": "2026-12-01T00:00:00.000Z",
+        "version": 1
+      }
+    ],
+    "counts": {
+      "blocked": 1,
+      "cancelled": 0,
+      "done": 0,
+      "in_review": 0,
+      "needs_review": 0,
+      "recorded": 1,
+      "routed": 2,
+      "running": 1,
+      "waiting": 0
+    },
+    "inbox": {
+      "blocked": 1,
+      "clarify": 1,
+      "memory_candidates": 1
+    },
+    "ready": true
+  },
+  "submission": {
+    "clarify": true,
+    "task": {
+      "assignee": "",
+      "attempt": 0,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "desktop-c52eb868816583ec81e6cbf1506fbef628b41ddc",
+      "review_cycles": 0,
+      "state": "recorded",
+      "title": "tidy up the readme",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 1
+    },
+    "used_llm": false
+  },
+  "tasks": [
+    {
+      "assignee": "writer",
+      "attempt": 1,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "task-2d38b92784ceaccdf55fc3cbb16b2d1e",
+      "review_cycles": 0,
+      "state": "routed",
+      "title": "title of task-2d38b92784ceaccdf55fc3cbb16b2d1e",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 2
+    },
+    {
+      "assignee": "",
+      "attempt": 0,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "t-clarify",
+      "review_cycles": 0,
+      "state": "recorded",
+      "title": "title of t-clarify",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 1
+    },
+    {
+      "assignee": "writer",
+      "attempt": 1,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "t-long",
+      "review_cycles": 0,
+      "state": "routed",
+      "title": "title of t-long",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 2
+    },
+    {
+      "assignee": "coder",
+      "attempt": 1,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "t-1",
+      "review_cycles": 0,
+      "state": "running",
+      "title": "title of t-1",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 3
+    },
+    {
+      "assignee": "writer",
+      "attempt": 1,
+      "created_at": "2026-12-01T00:00:00.000Z",
+      "failures": 0,
+      "id": "t-blocked",
+      "review_cycles": 0,
+      "state": "blocked",
+      "title": "title of t-blocked",
+      "updated_at": "2026-12-01T00:00:00.000Z",
+      "version": 3
+    }
+  ]
+}

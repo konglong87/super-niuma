@@ -7,13 +7,14 @@ export type TeamData = {
   tasks: TaskView[];
   pendingTasks: TaskView[];
   waitingTexts: Record<string, string>;
+  waitingTruncated: Record<string, boolean>;
   memories: MemoryView[];
   prompts: PromptView[];
   audit: AuditItem[];
   auditNext: string;
   detail: TaskDetail | null;
 };
-const EMPTY: TeamData = { snapshot: null, tasks: [], pendingTasks: [], waitingTexts: {}, memories: [], prompts: [], audit: [], auditNext: "", detail: null };
+const EMPTY: TeamData = { snapshot: null, tasks: [], pendingTasks: [], waitingTexts: {}, waitingTruncated: {}, memories: [], prompts: [], audit: [], auditNext: "", detail: null };
 type Session = { active: boolean; mutating: boolean; revision: number; refresh: () => void; pause: () => void };
 
 const auditKey = (item: AuditItem) => `${item.at}|${item.kind}|${item.task_id ?? ""}|${item.actor ?? ""}|${item.summary}`;
@@ -86,9 +87,10 @@ export function useSuperTeam(bridge: TeamBridge | null, active = true) {
       if (!live()) return;
       const waiting = list<TaskView>(pending.status === "fulfilled" ? pending.value : []).filter((task) => task.state === "waiting").slice(0, TEAM_LIMITS.waitingDetails);
       const texts: Record<string, string> = {};
+      const truncated: Record<string, boolean> = {};
       if (bridge.GetSuperTask) {
         await Promise.all(waiting.map(async (task) => {
-          try { texts[task.id] = (await bridge.GetSuperTask!(task.id)).text; } catch { /* the card still shows the title */ }
+          try { const found = await bridge.GetSuperTask!(task.id); texts[task.id] = found.text; truncated[task.id] = found.text_truncated === true; } catch { /* the card still shows the title */ }
         }));
       }
       if (!live() || current.mutating || revision !== current.revision) return;
@@ -98,7 +100,7 @@ export function useSuperTeam(bridge: TeamBridge | null, active = true) {
         const next = { ...previous };
         if (team.status === "fulfilled" && team.value && typeof team.value.ready === "boolean") next.snapshot = { ...team.value, bots: list(team.value.bots) };
         if (tasks.status === "fulfilled") next.tasks = list(tasks.value);
-        if (pending.status === "fulfilled") { next.pendingTasks = list(pending.value); next.waitingTexts = texts; }
+        if (pending.status === "fulfilled") { next.pendingTasks = list(pending.value); next.waitingTexts = texts; next.waitingTruncated = truncated; }
         if (memories.status === "fulfilled") next.memories = list(memories.value);
         if (prompts.status === "fulfilled") next.prompts = list(prompts.value);
         if (audit.status === "fulfilled" && audit.value) {

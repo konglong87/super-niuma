@@ -1,5 +1,5 @@
 import type {
-  AuditPage, BotInput, BotView, MemoryState, MemoryView, PromptInput, PromptView, SubmitResult, TaskDetail, TaskView, TeamSnapshot,
+  AuditPage, BotInput, BotView, MemoryInput, MemoryState, MemoryView, PromptInput, PromptView, TaskDetail, TaskSubmission, TaskView, TeamSnapshot,
 } from "./teamTypes";
 
 // Methods bound on the Desktop app by the team bridge. Any of them may be missing
@@ -11,7 +11,7 @@ export type TeamBridge = Partial<{
   SetSuperBotEnabled(handle: string, version: number, enabled: boolean): Promise<BotView>;
   ListSuperTasks(states: string[], limit: number): Promise<TaskView[]>;
   GetSuperTask(id: string): Promise<TaskDetail>;
-  SubmitSuperTask(key: string, text: string, handle: string, skill: string): Promise<SubmitResult>;
+  SubmitSuperTask(key: string, text: string, handle: string, skill: string): Promise<TaskSubmission>;
   CancelSuperTask(id: string, version: number): Promise<TaskView>;
   UnblockSuperTask(id: string, version: number): Promise<TaskView>;
   ListSuperPrompts(): Promise<PromptView[]>;
@@ -19,7 +19,7 @@ export type TeamBridge = Partial<{
   UpdateSuperPrompt(id: string, version: number, input: PromptInput): Promise<PromptView>;
   SetSuperPromptEnabled(id: string, version: number, enabled: boolean): Promise<PromptView>;
   ListSuperMemories(state: MemoryState | ""): Promise<MemoryView[]>;
-  AddSuperMemory(input: { layer: string; key: string; text: string }): Promise<MemoryView>;
+  AddSuperMemory(input: MemoryInput): Promise<MemoryView>;
   ApproveSuperMemory(id: string, version: number): Promise<MemoryView>;
   RejectSuperMemory(id: string, version: number): Promise<MemoryView>;
   ArchiveSuperMemory(id: string, version: number): Promise<MemoryView>;
@@ -36,18 +36,28 @@ export function getTeamBridge(): TeamBridge | null {
   return typeof app?.GetSuperTeam === "function" ? app : null;
 }
 
-export type TeamError = "unknown" | "conflict" | "capacity" | "invalid" | "unavailable";
+export type TeamError = "unknown" | "conflict" | "capacity" | "invalid" | "unavailable" | "no_eligible_bot";
 
 // Fixed-message map. Raw backend errors may carry paths or secrets, so only exact
 // matches are classified and every other message becomes "unavailable".
-// Existing platform messages come first; the team-specific Go messages are added below.
+// The keys are the fixed texts of desktop-v2/super_team.go and super_platform.go.
 export const TEAM_ERROR_MESSAGES: Readonly<Record<string, TeamError>> = {
+  // Team errors.
+  "Super team item not found": "unknown",
+  "Super team revision conflict": "conflict",
+  "Super team capacity exhausted": "capacity",
+  "invalid Super team request": "invalid",
+  "Super team unavailable": "unavailable",
+  "Super team has no eligible bot": "no_eligible_bot",
+  // Platform errors that pass through a team call unchanged.
+  "Super authority denied": "unavailable",
+  "Super workspace occupied": "unavailable",
+  "context canceled": "unavailable",
+  "context deadline exceeded": "unavailable",
+  // Platform texts of the work-order bridge, kept for the shared error path.
   "invalid Super control request": "invalid",
   "Super state revision conflict": "conflict",
   "Super capacity exhausted": "capacity",
-  "Super authority denied": "unavailable",
-  "Super workspace occupied": "unavailable",
-  // Team-specific entries (unknown / conflict / capacity / invalid / unavailable) go here.
 };
 
 export function teamError(error: unknown): TeamError {

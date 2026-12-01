@@ -11,7 +11,7 @@ function Handoffs({ title, items }: { title: string; items: HandoffView[] }): JS
 
 function Detail({ detail: raw, copy, language }: { detail: TaskDetail; copy: SectionProps["copy"]; language: "zh" | "en" }): JSX.Element {
   // Empty Go slices may arrive as null.
-  const detail = { ...raw, assignments: raw.assignments ?? [], events: raw.events ?? [], artifacts: raw.artifacts ?? [], handoffs_out: raw.handoffs_out ?? [], handoff_in: raw.handoff_in ?? [] };
+  const detail = { ...raw, assignments: raw.assignments ?? [], events: raw.events ?? [], artifacts: raw.artifacts ?? [], handoffs_out: raw.handoffs_out ?? [], handoff_in: raw.handoff_in ?? null };
   // The timeline stays folded until asked for; long audit trails are noise by default.
   const [showEvents, setShowEvents] = useState(false);
   const t = copy.tasks;
@@ -27,8 +27,8 @@ function Detail({ detail: raw, copy, language }: { detail: TaskDetail; copy: Sec
     </li>)}</ul>}
     <h5>{t.artifacts}</h5>
     {detail.artifacts.length === 0 ? <small>{t.noArtifacts}</small> : <ul>{detail.artifacts.map((item) => <li key={item.id}><code>{item.path}</code> · v{item.version} · {formatBytes(item.bytes)}</li>)}</ul>}
-    {detail.handoffs_out.length + detail.handoff_in.length === 0 ? <><h5>{t.handoffs}</h5><small>{t.noHandoffs}</small></> : <>
-      <Handoffs title={t.handoffOut} items={detail.handoffs_out} /><Handoffs title={t.handoffIn} items={detail.handoff_in} /></>}
+    {detail.handoffs_out.length + (detail.handoff_in ? 1 : 0) === 0 ? <><h5>{t.handoffs}</h5><small>{t.noHandoffs}</small></> : <>
+      <Handoffs title={t.handoffOut} items={detail.handoffs_out} /><Handoffs title={t.handoffIn} items={detail.handoff_in ? [detail.handoff_in] : []} /></>}
     <button type="button" aria-expanded={showEvents} onClick={() => setShowEvents((value) => !value)}>{showEvents ? t.hideTimeline : t.showTimeline} ({detail.events.length})</button>
     {showEvents ? (detail.events.length === 0 ? <p><small>{t.noEvents}</small></p> : <ol className="super-team-timeline" aria-label={t.timeline}>{detail.events.map((event) => <li key={event.seq}>
       <time dateTime={event.at}>{formatTime(event.at, language)}</time>

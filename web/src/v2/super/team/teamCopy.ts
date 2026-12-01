@@ -4,7 +4,7 @@ const zh = {
   unavailable: "团队功能不可用", loading: "正在加载团队…", refresh: "刷新团队", pollError: "团队数据读取失败，将自动重试。",
   notReady: "团队尚未就绪，请先在平台配置中启用团队。",
   errors: {
-    unknown: "该条目已不存在，已刷新", conflict: "已被修改，已刷新", capacity: "已达到数量上限", invalid: "输入无效，请检查后重试", unavailable: "团队功能暂时不可用",
+    unknown: "该条目已不存在，已刷新", conflict: "已被修改，已刷新", capacity: "已达到数量上限", invalid: "输入无效，请检查后重试", unavailable: "团队功能暂时不可用", no_eligible_bot: "没有可分派的 Bot",
   },
   roster: {
     title: "名册", empty: "还没有 Bot。新建一个，给它职责和工具授权。", create: "新建 Bot", edit: "编辑", enable: "启用", disable: "停用", disabled: "已停用",
@@ -16,7 +16,7 @@ const zh = {
   inbox: {
     title: "待处理", empty: "没有需要你处理的事项。", memories: "记忆候选", blocked: "阻塞的任务", clarify: "等待澄清",
     approve: "批准", reject: "拒绝记忆", confirmReject: "确认拒绝", cancel: "取消任务", confirmCancel: "确认取消", back: "返回", unblock: "解除阻塞",
-    pickBot: "指定 Bot", resubmit: "重新提交", noBot: "没有可选的执行 Bot", original: "原文", layer: "层级",
+    pickBot: "指定 Bot", resubmit: "重新提交", noBot: "没有可选的执行 Bot", original: "原文", layer: "层级", truncated: "原文过长，已被截断，无法重新提交。请在任务详情里查看，并重新创建任务。",
   },
   tasks: {
     title: "任务", empty: "没有任务。", filter: "按状态筛选", all: "全部状态", open: "查看详情", close: "收起", attempt: "第 {n} 次尝试",
@@ -50,7 +50,7 @@ const en: TeamCopy = {
   unavailable: "Team features are unavailable", loading: "Loading the team…", refresh: "Refresh team", pollError: "Team data could not be read. Retrying automatically.",
   notReady: "The team is not ready. Enable the team in the platform configuration first.",
   errors: {
-    unknown: "That item no longer exists. Refreshed.", conflict: "Changed elsewhere. Refreshed.", capacity: "The limit has been reached", invalid: "Invalid input. Check it and retry.", unavailable: "Team features are temporarily unavailable",
+    unknown: "That item no longer exists. Refreshed.", conflict: "Changed elsewhere. Refreshed.", capacity: "The limit has been reached", invalid: "Invalid input. Check it and retry.", unavailable: "Team features are temporarily unavailable", no_eligible_bot: "No bot is available to take the task",
   },
   roster: {
     title: "Roster", empty: "No bots yet. Create one and give it a responsibility and tool grants.", create: "New bot", edit: "Edit", enable: "Enable", disable: "Disable", disabled: "Disabled",
@@ -62,7 +62,7 @@ const en: TeamCopy = {
   inbox: {
     title: "Pending", empty: "Nothing needs your attention.", memories: "Memory candidates", blocked: "Blocked tasks", clarify: "Waiting for clarification",
     approve: "Approve", reject: "Reject memory", confirmReject: "Confirm reject", cancel: "Cancel task", confirmCancel: "Confirm cancel", back: "Back", unblock: "Unblock",
-    pickBot: "Assign to bot", resubmit: "Resubmit", noBot: "No worker bot available", original: "Original text", layer: "Layer",
+    pickBot: "Assign to bot", resubmit: "Resubmit", noBot: "No worker bot available", original: "Original text", layer: "Layer", truncated: "The original text was too long and has been cut, so it cannot be resubmitted. Create the task again instead.",
   },
   tasks: {
     title: "Tasks", empty: "No tasks.", filter: "Filter by state", all: "All states", open: "Details", close: "Collapse", attempt: "Attempt {n}",

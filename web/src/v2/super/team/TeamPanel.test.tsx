@@ -2,7 +2,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../../lib/i18n";
-import { getTeamBridge, teamError } from "./teamClient";
+import { getTeamBridge, TEAM_ERROR_MESSAGES, teamError } from "./teamClient";
+import { TEAM_COPY } from "./teamCopy";
 import { avatarHue, validateBot, validatePrompt } from "./teamFormat";
 import { TeamPanel } from "./TeamPanel";
 import { fakeTeam, type Fake } from "./teamFixtures.test-support";
@@ -136,6 +137,40 @@ describe("TeamPanel (fake bridge)", () => {
     expect(teamError("Super state revision conflict")).toBe("conflict"); expect(teamError(new Error("Super capacity exhausted"))).toBe("capacity");
     expect(teamError("invalid Super control request")).toBe("invalid"); expect(teamError("anything else")).toBe("unavailable");
     expect(teamError({ secret: 1 })).toBe("unavailable"); expect(teamError("toString")).toBe("unavailable");
+  });
+
+  // The left side is the exact text of desktop-v2/super_team.go and the platform errors it passes through.
+  it.each([
+    ["Super team item not found", "unknown"], ["Super team revision conflict", "conflict"], ["Super team capacity exhausted", "capacity"],
+    ["invalid Super team request", "invalid"], ["Super team unavailable", "unavailable"], ["Super team has no eligible bot", "no_eligible_bot"],
+    ["Super authority denied", "unavailable"], ["Super workspace occupied", "unavailable"],
+    ["context canceled", "unavailable"], ["context deadline exceeded", "unavailable"],
+  ])("maps the Go text %s to %s", (text, expected) => {
+    expect(teamError(text)).toBe(expected); expect(teamError(new Error(text))).toBe(expected);
+  });
+
+  it("has a zh and en message for every error kind", () => {
+    for (const kind of new Set(Object.values(TEAM_ERROR_MESSAGES))) {
+      expect(TEAM_COPY.zh.errors[kind]).toBeTruthy(); expect(TEAM_COPY.en.errors[kind]).toBeTruthy();
+    }
+    expect(TEAM_COPY.zh.errors.no_eligible_bot).toBe("没有可分派的 Bot");
+  });
+
+  it("tells the person when a task has no bot to take it", async () => {
+    fake.UnblockSuperTask.mockRejectedValueOnce(new Error("Super team has no eligible bot"));
+    await render();
+    await click(button(inbox(), "解除阻塞"));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("没有可分派的 Bot");
+  });
+
+  it("does not resubmit a request whose text was cut", async () => {
+    fake.state.cutWaiting = true;
+    await render();
+    const resubmit = button(inbox(), "重新提交")!;
+    expect(resubmit.disabled).toBe(true);
+    expect(inbox().textContent).toContain("原文过长，已被截断");
+    await click(resubmit);
+    expect(fake.SubmitSuperTask).not.toHaveBeenCalled(); expect(fake.CancelSuperTask).not.toHaveBeenCalled();
   });
 
   it("expands task details and keeps the event timeline folded until asked", async () => {

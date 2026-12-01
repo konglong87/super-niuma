@@ -8,6 +8,8 @@ function ResubmitRow({ task, bridge, model, copy }: Props & { task: TaskView }):
   const workers = (model.data.snapshot?.bots ?? []).filter((bot) => bot.enabled && bot.role === "worker");
   const [handle, setHandle] = useState("");
   const text = model.data.waitingTexts[task.id] ?? "";
+  // A cut text is not the whole request; submitting it again would change what the task asks for.
+  const truncated = model.data.waitingTruncated[task.id] === true;
   const chosen = handle || workers[0]?.handle || "";
   async function resubmit() {
     const { key, settle } = model.submitKey(JSON.stringify([task.id, text, chosen]));
@@ -19,11 +21,11 @@ function ResubmitRow({ task, bridge, model, copy }: Props & { task: TaskView }):
     if (ok) settle();
   }
   return <li className="super-team-item">
-    <div><strong>{task.title}</strong><p className="super-team-text"><small>{copy.inbox.original}</small><br />{text}</p></div>
+    <div><strong>{task.title}</strong><p className="super-team-text"><small>{copy.inbox.original}</small><br />{text}</p>{truncated ? <p className="super-team-notice" role="note">{copy.inbox.truncated}</p> : null}</div>
     {workers.length === 0 ? <small>{copy.inbox.noBot}</small> : <div className="super-team-row-actions">
       <label>{copy.inbox.pickBot}
         <select value={chosen} onChange={(event) => setHandle(event.target.value)}>{workers.map((bot) => <option key={bot.handle} value={bot.handle}>{bot.display_name} (@{bot.handle})</option>)}</select></label>
-      <button type="button" disabled={model.busy || !chosen || !text} onClick={() => void resubmit()}>{copy.inbox.resubmit}</button>
+      <button type="button" disabled={model.busy || !chosen || !text || truncated} onClick={() => void resubmit()}>{copy.inbox.resubmit}</button>
     </div>}
   </li>;
 }
