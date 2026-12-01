@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/konglong87/super-niuma/internal/super/control"
+	"github.com/konglong87/super-niuma/internal/super/execution"
 	"github.com/konglong87/super-niuma/internal/super/task"
 )
 
@@ -427,12 +428,22 @@ func (s *Service) startWorker(ctx context.Context, p control.Principal, t task.T
 	if err != nil {
 		return Link{}, "", err
 	}
-	return s.startRun(ctx, p, t, KindWorker, profile, workerObjective(in.Text, latestFindings(links, t.Attempt)))
+	review := latestReview(links, t.Attempt)
+	var findings []Finding
+	var refs refSet
+	if review != nil {
+		findings = review.Findings
+		// A reworked attempt gets the files of the result the review judged.
+		if refs, err = s.attemptRefs(ctx, p, t.ID, review.Attempt); err != nil {
+			return Link{}, "", err
+		}
+	}
+	return s.startRun(ctx, p, t, KindWorker, profile, workerObjective(in.Text, findings, refs), refs.Grants)
 }
 
-// latestFindings is the newest change request of a reviewer made before the
+// latestReview is the newest change request of a reviewer made before the
 // given attempt; it stays in force until a later review replaces it.
-func latestFindings(links []Link, before int) []Finding {
+func latestReview(links []Link, before int) *Link {
 	var best *Link
 	for i := range links {
 		l := &links[i]
@@ -440,15 +451,12 @@ func latestFindings(links []Link, before int) []Finding {
 			best = l
 		}
 	}
-	if best == nil {
-		return nil
-	}
-	return best.Findings
+	return best
 }
 
 // startRun starts (or finds, by request key) the Run of one attempt and kind
 // and records the link. It is the only place Runs are created.
-func (s *Service) startRun(ctx context.Context, p control.Principal, t task.Task, kind Kind, profile, objective string) (Link, string, error) {
+func (s *Service) startRun(ctx context.Context, p control.Principal, t task.Task, kind Kind, profile, objective string, artifacts []execution.ArtifactGrant) (Link, string, error) {
 	g, err := s.Grants(ctx, p, profile)
 	if permanent(err) {
 		return Link{}, "grant refused for the profile", nil
@@ -457,7 +465,7 @@ func (s *Service) startRun(ctx context.Context, p control.Principal, t task.Task
 		return Link{}, "", err
 	}
 	key := "task." + t.ID + "." + strconv.Itoa(t.Attempt) + "." + string(kind)
-	run, _, err := s.Engine.Start(ctx, p, key, objective, "", g, ingress(p.Scope, key, objective))
+	run, _, err := s.Engine.StartWith(ctx, p, control.StartInput{Key: key, Objective: objective, Grant: g, Ingress: ingress(p.Scope, key, objective), Artifacts: artifacts})
 	if permanent(err) {
 		return Link{}, "run refused to start", nil
 	}
@@ -668,7 +676,11 @@ func (s *Service) startReview(ctx context.Context, p control.Principal, t task.T
 	if err != nil {
 		return t, false, err
 	}
-	_, blocked, err := s.startRun(ctx, p, t, KindReview, rv.ProfileID, reviewObjective(in.Text, workerResult(wr)))
+	refs, err := s.runRefs(ctx, p, t.ID, wr)
+	if err != nil {
+		return t, false, err
+	}
+	_, blocked, err := s.startRun(ctx, p, t, KindReview, rv.ProfileID, reviewObjective(in.Text, workerResult(wr), refs), refs.Grants)
 	if blocked != "" {
 		return s.block(ctx, p, t, "review "+blocked)
 	}

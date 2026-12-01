@@ -316,7 +316,8 @@ type e2eEngine struct {
 	runs map[string]control.Run
 }
 
-func (e *e2eEngine) Start(_ context.Context, p control.Principal, key, objective, _ string, _ control.Grant, _ *control.Ingress) (control.Run, bool, error) {
+func (e *e2eEngine) StartWith(_ context.Context, p control.Principal, in control.StartInput) (control.Run, bool, error) {
+	key, objective := in.Key, in.Objective
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if r, ok := e.runs[key]; ok {

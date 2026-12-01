@@ -70,3 +70,59 @@ func (s *Service) registerArtifacts(ctx context.Context, p control.Principal, t 
 	}
 	return "", nil
 }
+
+// attemptRefs is the artifact references of the files the worker Run of one
+// attempt delivered.
+func (s *Service) attemptRefs(ctx context.Context, p control.Principal, taskID string, attempt int) (refSet, error) {
+	if s.Artifacts == nil {
+		return refSet{}, nil
+	}
+	l, err := s.Store.GetLink(ctx, p.Scope, taskID, attempt, KindWorker)
+	if errors.Is(err, control.ErrNotFound) {
+		return refSet{}, nil
+	}
+	if err != nil {
+		return refSet{}, err
+	}
+	r, err := s.run(ctx, p, l)
+	if errors.Is(err, control.ErrNotFound) {
+		return refSet{}, nil
+	}
+	if err != nil {
+		return refSet{}, err
+	}
+	return s.runRefs(ctx, p, taskID, r)
+}
+
+// runRefs turns the newest registered version of every file the delivered
+// worker Run wrote into references a later Run may read. The set is ordered by
+// path and cut to execution.MaxArtifacts; a file the engine would not accept
+// as a reference is left out. Both count as omitted. The result depends only
+// on registered versions, so a replayed Start sees the same set.
+func (s *Service) runRefs(ctx context.Context, p control.Principal, taskID string, r control.Run) (refSet, error) {
+	written := map[string]bool{}
+	for _, w := range receipts(r) {
+		written[w.Path] = true
+	}
+	if s.Artifacts == nil || len(written) == 0 {
+		return refSet{}, nil
+	}
+	list, err := s.Artifacts.List(ctx, p.Scope, taskID)
+	if err != nil {
+		return refSet{}, err
+	}
+	sort.Slice(list, func(i, k int) bool { return list[i].Path < list[k].Path })
+	var out refSet
+	for _, a := range list {
+		if !written[a.Path] {
+			continue
+		}
+		g := execution.ArtifactGrant{Ref: a.Ref.String(), Path: a.Path, SHA256: a.Ref.SHA256, Bytes: a.Bytes}
+		if len(out.Grants) >= execution.MaxArtifacts || execution.ValidateArtifactGrants([]execution.ArtifactGrant{g}) != nil {
+			out.Omitted++
+			continue
+		}
+		out.Grants = append(out.Grants, g)
+	}
+	return out, nil
+}

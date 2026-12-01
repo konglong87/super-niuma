@@ -42,6 +42,31 @@ type teamExecutor struct {
 	verdicts  map[string][]string // task marker -> queued review answers
 	classify  int
 	workerObj []string
+	seen      []seenRequest // worker and review requests, in order
+}
+
+// seenRequest is what a worker or review Run was handed: its objective, the
+// artifact references it may read and what reading each of them returned.
+type seenRequest struct {
+	review    bool
+	objective string
+	scope     string
+	grants    []execution.ArtifactGrant
+	read      map[string]string // ref -> content read through the request's reader
+	readErr   error
+}
+
+func (x *teamExecutor) record(ctx context.Context, r execution.Request, review bool) {
+	s := seenRequest{review: review, objective: r.Objective, scope: r.Scope, grants: r.Artifacts, read: map[string]string{}}
+	for _, g := range r.Artifacts {
+		data, err := r.ArtifactReader.ReadArtifact(ctx, r.Scope, g.Ref)
+		if err != nil {
+			s.readErr = err
+			continue
+		}
+		s.read[g.Ref] = string(data)
+	}
+	x.seen = append(x.seen, s)
 }
 
 func (x *teamExecutor) Execute(ctx context.Context, r execution.Request) (execution.Result, error) {
@@ -59,6 +84,7 @@ func (x *teamExecutor) Execute(ctx context.Context, r execution.Request) (execut
 		out, _ := json.Marshal(map[string]string{"handle": x.pick, "reason": "fits the responsibility"})
 		return execution.Result{Text: string(out), UsageKnown: true}, nil
 	case strings.HasPrefix(r.Objective, "Review the result"):
+		x.record(ctx, r, true)
 		if err := writeResult(r); err != nil {
 			return execution.Result{}, err
 		}
@@ -71,6 +97,7 @@ func (x *teamExecutor) Execute(ctx context.Context, r execution.Request) (execut
 		return execution.Result{Text: verdict, UsageKnown: true, Writes: receipts(r)}, nil
 	case strings.HasPrefix(r.Objective, "Task:"):
 		x.workerObj = append(x.workerObj, r.Objective)
+		x.record(ctx, r, false)
 		if err := writeResult(r); err != nil {
 			return execution.Result{}, err
 		}

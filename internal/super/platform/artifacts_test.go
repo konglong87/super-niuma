@@ -20,6 +20,7 @@ import (
 	"github.com/konglong87/super-niuma/internal/super/execution"
 	"github.com/konglong87/super-niuma/internal/super/httpapi"
 	"github.com/konglong87/super-niuma/internal/super/task"
+	"github.com/konglong87/super-niuma/internal/super/taskflow"
 	"github.com/konglong87/super-niuma/internal/super/verification"
 	"github.com/konglong87/super-niuma/internal/super/workorder"
 )
@@ -193,4 +194,76 @@ func teamWorkspace(t *testing.T, h *teamHarness) string {
 	}
 	t.Fatal("no worker profile")
 	return ""
+}
+
+// TestReviewAndReworkRunsReceiveTheFilesByReference follows a task through one
+// rejection: the review Run and the rework Run are both started with
+// references to the files the worker wrote, the snapshot bytes read through
+// the Request's reader are the written bytes, and the task still ends done.
+func TestReviewAndReworkRunsReceiveTheFilesByReference(t *testing.T) {
+	h := readyTeam(t)
+	h.exec.verdicts["marker-rework"] = []string{`{"decision":"request_changes","findings":[{"summary":"add a regression test"}]}`}
+	ctx := context.Background()
+	d := h.say(t, "m-rework", "fix the bug marker-rework")
+	h.waitState(t, d.TaskID, task.Done)
+
+	arts, err := h.svc.team.Artifacts.List(ctx, teamScope, d.TaskID)
+	if err != nil || len(arts) != 1 {
+		t.Fatalf("artifacts %+v %v", arts, err)
+	}
+	want := arts[0]
+	h.exec.mu.Lock()
+	seen := append([]seenRequest(nil), h.exec.seen...)
+	h.exec.mu.Unlock()
+	// worker 1, review 1 (rejects), worker 2, review 2 (approves)
+	var kinds []string
+	for _, s := range seen {
+		if s.review {
+			kinds = append(kinds, "review")
+		} else {
+			kinds = append(kinds, "worker")
+		}
+	}
+	if got := strings.Join(kinds, ","); got != "worker,review,worker,review" {
+		t.Fatalf("requests %s", got)
+	}
+	if len(seen[0].grants) != 0 {
+		t.Fatalf("first worker run got references: %+v", seen[0].grants)
+	}
+	for i, s := range seen[1:] {
+		if s.readErr != nil || len(s.grants) != 1 || s.scope != teamScope {
+			t.Fatalf("request %d: grants %+v scope %q read error %v", i+1, s.grants, s.scope, s.readErr)
+		}
+		g := s.grants[0]
+		if g.Ref != want.Ref.String() || g.Path != resultFile || g.SHA256 != want.Ref.SHA256 || g.Bytes != int64(len(resultText)) {
+			t.Fatalf("request %d: grant %+v, artifact %+v", i+1, g, want)
+		}
+		if s.read[g.Ref] != resultText {
+			t.Fatalf("request %d: read %q through the request's reader", i+1, s.read[g.Ref])
+		}
+		if !strings.Contains(s.objective, "- ref "+g.Ref+" path "+resultFile) || !strings.Contains(s.objective, execution.ToolArtifactRead) {
+			t.Fatalf("request %d: objective lacks the reference list: %s", i+1, s.objective)
+		}
+	}
+	if !seen[2].review && !strings.Contains(seen[2].objective, "add a regression test") {
+		t.Fatalf("rework objective lacks the findings: %s", seen[2].objective)
+	}
+	// The engine kept the references with the Run, in its own order.
+	links, err := h.store.Links(ctx, teamScope, d.TaskID)
+	if err != nil || len(links) != 4 {
+		t.Fatalf("links %+v %v", links, err)
+	}
+	for _, l := range links {
+		run, err := h.svc.Engine.Get(ctx, h.p, l.RunID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantRefs := 1
+		if l.Kind == taskflow.KindWorker && l.Attempt == 1 {
+			wantRefs = 0
+		}
+		if len(run.Artifacts) != wantRefs {
+			t.Fatalf("run %s (%s, attempt %d) has %d references", run.ID, l.Kind, l.Attempt, len(run.Artifacts))
+		}
+	}
 }
