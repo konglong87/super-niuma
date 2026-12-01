@@ -110,6 +110,8 @@ open desktop-v2/build/bin/niuma.app
 
 详细说明见 [Super 使用指南](docs/usage/super-niuma.md)。优先使用临时测试目录、小预算和 Desktop 本地交付目标。
 
+需要多个 Bot 分工协作时，可以开启 Bot 团队：任务按规则或模型分派给 Bot，经审查后完成，还支持技能、定时例程、记忆和交接。见 [Bot 团队使用指南](docs/usage/super-bot-team.md)。
+
 <details>
 <summary><strong>需要 CLI 或 Web 调试入口？</strong></summary>
 

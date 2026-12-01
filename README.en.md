@@ -110,6 +110,8 @@ The bundle is currently still named `niuma.app`. Open **Super Niuma** in its sid
 
 See the [Super guide](docs/usage/super-niuma.md) for details. Begin with a disposable workspace, a small budget and a local Desktop delivery target. Most detailed guides are currently in Chinese; documentation and translation contributions are welcome.
 
+To split work among several bots, turn on the bot team: tasks are assigned to bots by rules or a model, reviewed, and can use skills, scheduled routines, memory and handoffs. See the [Bot team guide](docs/usage/super-bot-team.md) (Chinese).
+
 <details>
 <summary><strong>Looking for CLI or Web debugging?</strong></summary>
 
