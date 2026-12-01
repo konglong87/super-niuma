@@ -120,10 +120,10 @@ func TestObjectivesStayInsideTheRunLimit(t *testing.T) {
 	for i := 0; i < MaxFindings; i++ {
 		findings = append(findings, Finding{strings.Repeat("f", MaxFindingBytes)})
 	}
-	if n := len(workerObjective(text, findings)); n > control.MaxObjectiveBytes {
+	if n := len(workerObjective(text, findings, refSet{})); n > control.MaxObjectiveBytes {
 		t.Fatalf("worker objective %d bytes", n)
 	}
-	if n := len(reviewObjective(text, strings.Repeat("r", MaxResultBytes))); n > control.MaxObjectiveBytes {
+	if n := len(reviewObjective(text, strings.Repeat("r", MaxResultBytes), refSet{})); n > control.MaxObjectiveBytes {
 		t.Fatalf("review objective %d bytes", n)
 	}
 }

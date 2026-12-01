@@ -31,8 +31,13 @@ const (
 	MaxResultBytes = 8 * 1024
 	// MaxFeedbackBytes bounds the review feedback carried into a worker Run.
 	MaxFeedbackBytes = 4 * 1024
-	MaxFindings      = 10
-	MaxFindingBytes  = 500
+	// MaxSummaryBytes bounds the worker summary shown to the reviewer when the
+	// worker's files are handed over by reference.
+	MaxSummaryBytes = 2 * 1024
+	// MaxRefListBytes bounds the artifact list written into a Run objective.
+	MaxRefListBytes = 8 * 1024
+	MaxFindings     = 10
+	MaxFindingBytes = 500
 	// CancelWindow is how long after a task was cancelled Reconcile keeps
 	// making sure its Run has been stopped.
 	CancelWindow = 24 * time.Hour
@@ -75,9 +80,10 @@ type Tasks interface {
 }
 
 // Engine is the part of the Run engine the task flow uses. *control.Engine
-// implements it. Start must be idempotent for a repeated request key.
+// implements it. StartWith must be idempotent for a repeated request key; the
+// same key with a different objective, grant or artifact set is control.ErrConflict.
 type Engine interface {
-	Start(ctx context.Context, p control.Principal, key, objective, intakeID string, g control.Grant, in *control.Ingress) (control.Run, bool, error)
+	StartWith(ctx context.Context, p control.Principal, in control.StartInput) (control.Run, bool, error)
 	Get(ctx context.Context, p control.Principal, id string) (control.Run, error)
 	// Cancel stops a Run at the given version; a stale version is control.ErrConflict.
 	Cancel(ctx context.Context, p control.Principal, id string, version uint64) (control.Run, error)

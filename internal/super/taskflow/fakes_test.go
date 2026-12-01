@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -263,21 +264,26 @@ func (e *fakeEngine) outcome(key string) result {
 	return result{status: control.Running}
 }
 
-func (e *fakeEngine) Start(_ context.Context, p control.Principal, key, objective, _ string, g control.Grant, in *control.Ingress) (control.Run, bool, error) {
+func (e *fakeEngine) StartWith(_ context.Context, p control.Principal, si control.StartInput) (control.Run, bool, error) {
+	key, objective, g, in := si.Key, si.Objective, si.Grant, si.Ingress
+	arts := slices.SortedFunc(slices.Values(si.Artifacts), func(a, b execution.ArtifactGrant) int { return strings.Compare(a.Ref, b.Ref) })
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.startCalls++
+	if execution.ValidateArtifactGrants(arts) != nil {
+		return control.Run{}, false, control.ErrInvalid
+	}
 	if in == nil || in.Account != taskflow.IngressAccount || len(in.ContentHash) != 64 {
 		return control.Run{}, false, control.ErrInvalid
 	}
 	if old, ok := e.byKey[key]; ok {
-		if old.Objective != objective {
+		if old.Objective != objective || !slices.Equal(old.Artifacts, arts) {
 			return control.Run{}, false, control.ErrConflict
 		}
 		return old, false, nil
 	}
 	e.n++
-	r := control.Run{ID: fmt.Sprintf("run-%d", e.n), Scope: p.Scope, Owner: p.Owner, RequestKey: key, Objective: objective, Status: control.Queued}
+	r := control.Run{ID: fmt.Sprintf("run-%d", e.n), Scope: p.Scope, Owner: p.Owner, RequestKey: key, Objective: objective, Artifacts: arts, Status: control.Queued}
 	e.byKey[key] = r
 	e.objectives[key] = objective
 	e.profiles[key] = g.ProfileID
@@ -344,6 +350,13 @@ func (e *fakeEngine) objective(key string) string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.objectives[key]
+}
+
+// artifacts returns the references a Run was started with, in the engine's order.
+func (e *fakeEngine) artifacts(key string) []execution.ArtifactGrant {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.byKey[key].Artifacts
 }
 
 func (e *fakeEngine) set(key string, r result) {
@@ -549,8 +562,8 @@ type crashEngine struct {
 	c *crasher
 }
 
-func (e crashEngine) Start(ctx context.Context, p control.Principal, key, obj, intake string, g control.Grant, in *control.Ingress) (control.Run, bool, error) {
-	r, created, err := e.Engine.Start(ctx, p, key, obj, intake, g, in)
+func (e crashEngine) StartWith(ctx context.Context, p control.Principal, in control.StartInput) (control.Run, bool, error) {
+	r, created, err := e.Engine.StartWith(ctx, p, in)
 	if err == nil {
 		err = e.c.hit()
 	}

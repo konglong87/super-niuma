@@ -68,6 +68,7 @@ func newTeam(s *Service, store teamStore, executor execution.Executor, stateDir 
 	if arts, err := artifact.NewService(store, filepath.Join(stateDir, artifactDirectory)); err == nil {
 		t.Artifacts = arts
 		cfg.Artifacts = arts
+		s.Engine.Artifacts = ArtifactReader{Service: arts}
 	} else {
 		s.logger.Warn("Super artifact store unavailable; task files will not be registered", "action", "team.artifacts", "code", "artifacts_unavailable")
 	}
