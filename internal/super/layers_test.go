@@ -49,6 +49,9 @@ var packageLayers = map[string]layer{
 	"router":        layerFeature,
 	"channelbridge": layerFeature,
 	"freemodels":    layerFeature,
+	"bot":           layerFeature,
+	"dispatch":      layerFeature,
+	"taskflow":      layerFeature,
 
 	"app":      layerAssembly,
 	"httpapi":  layerAssembly,

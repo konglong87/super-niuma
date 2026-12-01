@@ -249,7 +249,7 @@ func TestMigrationV3UpgradesToV4KeepingOldData(t *testing.T) {
 	}
 	defer upgraded.Close()
 	var version int
-	if err = upgraded.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion || schemaVersion != 4 {
+	if err = upgraded.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion || schemaVersion < 4 {
 		t.Fatalf("version %d err %v", version, err)
 	}
 	if got, err := upgraded.GetRun(ctx, run.Scope, run.ID); err != nil || got.ID != run.ID || got.Version != run.Version {
