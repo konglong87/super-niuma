@@ -523,7 +523,7 @@ func TestSuperWorkOrderBridgeNoPhantomExecutionOrSensitiveLogs(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(tables, []string{"super_dead_letters", "super_events", "super_ingress", "super_resources", "super_router_receipts", "super_runs", "super_subscriptions", "work_order_events", "work_orders"}) {
+	if !reflect.DeepEqual(tables, []string{"super_artifact_versions", "super_artifacts", "super_bots", "super_dead_letters", "super_events", "super_handoffs", "super_ingress", "super_memories", "super_prompts", "super_proposal_counts", "super_resources", "super_router_receipts", "super_runs", "super_subscriptions", "super_task_assignments", "super_task_events", "super_task_inputs", "super_task_recalls", "super_task_runs", "super_tasks", "work_order_events", "work_orders"}) {
 		t.Fatalf("unexpected legacy/session schema: %v", tables)
 	}
 	rows.Close()

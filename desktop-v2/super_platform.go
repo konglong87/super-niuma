@@ -183,7 +183,7 @@ func safeSuperPlatformError(err error) (error, string, bool) {
 	for _, v := range []struct {
 		err  error
 		code string
-	}{{control.ErrInvalid, "invalid_configuration"}, {control.ErrNotFound, "run_not_found"}, {control.ErrConflict, "revision_conflict"}, {control.ErrDenied, "authority_denied"}, {control.ErrCapacity, "capacity_exhausted"}, {control.ErrResourceBusy, "workspace_busy"}, {control.ErrUnavailable, "runtime_unconfigured"}} {
+	}{{errTeamUnknown, "team_not_found"}, {errTeamConflict, "team_conflict"}, {errTeamCapacity, "team_capacity"}, {errTeamInvalid, "team_invalid"}, {errTeamNoBot, "team_no_bot"}, {errTeamUnavailable, "team_unavailable"}, {control.ErrInvalid, "invalid_configuration"}, {control.ErrNotFound, "run_not_found"}, {control.ErrConflict, "revision_conflict"}, {control.ErrDenied, "authority_denied"}, {control.ErrCapacity, "capacity_exhausted"}, {control.ErrResourceBusy, "workspace_busy"}, {control.ErrUnavailable, "runtime_unconfigured"}} {
 		if errors.Is(err, v.err) {
 			return v.err, v.code, true
 		}
