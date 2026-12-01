@@ -12,12 +12,14 @@ const (
 	ActionRun           = "run"
 	ActionStatus        = "status"
 	ActionCancel        = "cancel"
+	ActionTask          = "task"
 	ActionClarification = "clarification"
 	ActionRejected      = "rejected"
 	ActionIgnored       = "ignored"
 	CodeAccepted        = "accepted"
 	CodeCancelled       = "cancelled"
 	CodeClarification   = "clarification_required"
+	CodeHandleRequired  = "handle_required"
 	CodeInvalid         = "invalid_request"
 	CodeUnauthenticated = "unauthenticated"
 	CodeUnbound         = "binding_denied"
@@ -60,9 +62,27 @@ func (*Envelope) UnmarshalJSON([]byte) error {
 type Decision struct {
 	Code    string `json:"code"`
 	RunID   string `json:"run_id,omitempty"`
+	TaskID  string `json:"task_id,omitempty"`
 	Action  string `json:"action"`
 	UsedLLM bool   `json:"used_llm"`
 }
+
+// Team takes free text from a bound chat as a bot-team task. Ready reports
+// whether the scope can take one at all (the team is configured and at least
+// one worker bot is enabled). SubmitTask is idempotent for a task ID.
+type Team interface {
+	Ready(ctx context.Context, p control.Principal) (bool, error)
+	SubmitTask(ctx context.Context, p control.Principal, id, text string) (TaskReceipt, error)
+}
+
+// TaskReceipt is how far a submitted task got. Clarify means no bot could be
+// chosen and the requester should name one with @handle. UsedLLM means a model
+// chose the bot.
+type TaskReceipt struct {
+	Clarify bool
+	UsedLLM bool
+}
+
 type GrantResolver func(context.Context, control.Principal, string) (control.Grant, error)
 type CommandRequest struct {
 	Principal       control.Principal
@@ -85,8 +105,14 @@ type CommandReceipts interface {
 	FinishCommand(context.Context, CommandReceipt, Decision) error
 }
 
+// ValidDecision checks a decision a router may hand back. Only a task
+// decision may say a model was used: dispatch may ask one to pick the bot.
+// Run commands never involve a model.
 func ValidDecision(d Decision) bool {
-	if d.UsedLLM || !control.ValidID(d.RunID) {
+	if d.Action == ActionTask {
+		return d.Code == CodeAccepted && d.RunID == "" && control.ValidID(d.TaskID)
+	}
+	if d.UsedLLM || d.TaskID != "" || !control.ValidID(d.RunID) {
 		return false
 	}
 	switch d.Action {
