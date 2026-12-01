@@ -508,3 +508,50 @@ func TestConcurrentRouteHasOneWinner(t *testing.T) {
 		t.Fatalf("%d assignments recorded", len(as))
 	}
 }
+
+func TestListByStateFiltersByOwnerStateAndLimit(t *testing.T) {
+	s := newService()
+	reach(t, s, "a", task.Recorded)
+	reach(t, s, "b", task.Running)
+	reach(t, s, "c", task.Recorded)
+	if _, err := s.Create(ctx, bob, task.CreateInput{ID: "bobs", Title: "t"}); err != nil {
+		t.Fatal(err)
+	}
+	ids := func(limit int, states ...task.State) []string {
+		list, err := s.ListByState(ctx, alice, limit, states...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := []string{}
+		for _, tk := range list {
+			out = append(out, tk.ID)
+		}
+		return out
+	}
+	if got := ids(10, task.Recorded); strings.Join(got, ",") != "a,c" {
+		t.Fatalf("recorded: %v", got)
+	}
+	if got := ids(10, task.Running, task.Recorded); strings.Join(got, ",") != "a,b,c" { // least recently updated first
+		t.Fatalf("running+recorded: %v", got)
+	}
+	if got := ids(1, task.Recorded, task.Running); strings.Join(got, ",") != "a" {
+		t.Fatalf("limit: %v", got)
+	}
+	if list, err := s.ListUpdatedSince(ctx, alice, time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC), 10, task.Recorded, task.Running); err != nil || len(list) != 0 {
+		t.Fatalf("since in the future: %v %v", list, err)
+	}
+	if got := ids(10, task.Done); len(got) != 0 {
+		t.Fatalf("done: %v", got)
+	}
+	for _, bad := range []func() error{
+		func() error { _, err := s.ListByState(ctx, alice, 10); return err },
+		func() error { _, err := s.ListByState(ctx, alice, 0, task.Recorded); return err },
+		func() error { _, err := s.ListByState(ctx, alice, task.MaxListTasks+1, task.Recorded); return err },
+		func() error { _, err := s.ListByState(ctx, alice, 10, task.State("x")); return err },
+		func() error { _, err := s.ListByState(ctx, control.Principal{}, 10, task.Recorded); return err },
+	} {
+		if err := bad(); !errors.Is(err, control.ErrInvalid) {
+			t.Fatalf("bad list accepted: %v", err)
+		}
+	}
+}

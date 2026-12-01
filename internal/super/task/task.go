@@ -40,6 +40,7 @@ const (
 	MaxReasonBytes  = 1000
 	MaxModelBytes   = 128
 	MaxHandles      = 32 // candidates and exclusions per assignment
+	MaxListTasks    = 500
 )
 
 // transitions is the whole state machine. Done and Cancelled have no entry:
@@ -139,6 +140,10 @@ type Repository interface {
 	SaveTask(ctx context.Context, expected uint64, next Task, ev Event, a *Assignment) (Task, error)
 	TaskEvents(ctx context.Context, scope, id string) ([]Event, error)
 	TaskAssignments(ctx context.Context, scope, id string) ([]Assignment, error)
+	// ListTasksByState returns up to limit of the owner's tasks in any of the
+	// states, least recently updated first. A non-zero since keeps only tasks
+	// updated at or after it.
+	ListTasksByState(ctx context.Context, scope, owner string, states []State, since time.Time, limit int) ([]Task, error)
 }
 
 func ValidReason(s string) bool { return len(s) <= MaxReasonBytes && utf8.ValidString(s) }

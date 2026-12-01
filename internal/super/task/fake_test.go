@@ -2,7 +2,9 @@ package task_test
 
 import (
 	"context"
+	"sort"
 	"sync"
+	"time"
 
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/task"
@@ -76,4 +78,31 @@ func (m *memRepo) TaskAssignments(_ context.Context, scope, id string) ([]task.A
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return append([]task.Assignment{}, m.assignments[key(scope, id)]...), nil
+}
+
+func (m *memRepo) ListTasksByState(_ context.Context, scope, owner string, states []task.State, since time.Time, limit int) ([]task.Task, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []task.Task{}
+	for _, t := range m.tasks {
+		if t.Scope != scope || t.Owner != owner || t.UpdatedAt.Before(since) {
+			continue
+		}
+		for _, s := range states {
+			if t.State == s {
+				out = append(out, t)
+				break
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].UpdatedAt.Equal(out[j].UpdatedAt) {
+			return out[i].UpdatedAt.Before(out[j].UpdatedAt)
+		}
+		return out[i].ID < out[j].ID
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
 }

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/konglong87/super-niuma/internal/super/control"
@@ -207,6 +208,43 @@ func (s *Store) TaskAssignments(ctx context.Context, scope, id string) ([]task.A
 			return nil, control.ErrUnavailable
 		}
 		out = append(out, a)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, controlStorageError(ctx, err)
+	}
+	return out, nil
+}
+
+// ListTasksByState returns the owner's tasks in any of the states, least
+// recently updated first, optionally only those updated at or after since.
+func (s *Store) ListTasksByState(ctx context.Context, scope, owner string, states []task.State, since time.Time, limit int) ([]task.Task, error) {
+	if !control.ValidID(scope) || !control.ValidID(owner) || len(states) == 0 || len(states) > len(task.States()) || limit < 1 || limit > task.MaxListTasks {
+		return nil, control.ErrInvalid
+	}
+	args := []any{scope, owner}
+	for _, st := range states {
+		if !task.ValidState(st) {
+			return nil, control.ErrInvalid
+		}
+		args = append(args, string(st))
+	}
+	args = append(args, since.UnixMilli(), limit)
+	marks := strings.TrimSuffix(strings.Repeat("?,", len(states)), ",")
+	rows, err := s.db.QueryContext(ctx, "SELECT "+taskColumns+" FROM super_tasks WHERE scope=? AND owner=? AND state IN ("+marks+") AND updated_at_ms>=? ORDER BY updated_at_ms, id LIMIT ?", args...)
+	if err != nil {
+		return nil, controlStorageError(ctx, err)
+	}
+	defer rows.Close()
+	out := []task.Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			if errors.Is(err, control.ErrUnavailable) {
+				return nil, err
+			}
+			return nil, controlStorageError(ctx, err)
+		}
+		out = append(out, t)
 	}
 	if err = rows.Err(); err != nil {
 		return nil, controlStorageError(ctx, err)
