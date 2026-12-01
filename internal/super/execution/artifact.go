@@ -140,7 +140,7 @@ func (t *artifactTool) Run(ctx context.Context, raw json.RawMessage, _ tools.Con
 	if len(raw) > maxResponseBytes || !utf8.Valid(raw) || decoder.Decode(&input) != nil || decoder.Decode(new(any)) != io.EOF {
 		return fail(ErrInvalid)
 	}
-	grant, ok := t.grants[input.Ref]
+	grant, ok := t.grant(input.Ref)
 	if !ok {
 		return fail(codedFailure(CodeArtifactRefused))
 	}
@@ -172,6 +172,21 @@ func (t *artifactTool) Run(ctx context.Context, raw json.RawMessage, _ tools.Con
 	}
 	t.state.log(actionToolEnd, codeOK)
 	return tools.Result{Content: content}
+}
+
+// grant finds the granted artifact a ref names. Models often copy a whole line
+// of the list ("art-1@1 path report.md bytes 13") instead of the ref alone, so
+// when the exact text is not granted its first word is tried. Only a word that
+// is itself a granted ref is accepted; nothing else becomes readable.
+func (t *artifactTool) grant(ref string) (ArtifactGrant, bool) {
+	if g, ok := t.grants[ref]; ok {
+		return g, true
+	}
+	if fields := strings.Fields(ref); len(fields) > 1 {
+		g, ok := t.grants[fields[0]]
+		return g, ok
+	}
+	return ArtifactGrant{}, false
 }
 
 // binaryArtifactResult labels non-UTF-8 content: the media type is sniffed from
