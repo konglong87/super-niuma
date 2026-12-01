@@ -25,19 +25,16 @@ const (
 	layerStorage  layer = "storage"  // must not import the assembly layer
 	layerFeature  layer = "feature"  // must not import the assembly layer
 	layerAssembly layer = "assembly" // may import anything
-	// layerRoot is the internal/super package itself (state.go). Today it
-	// imports no Super package at all, and the kernel is allowed to depend on
-	// nothing but kernel packages, so the root is held to the strictest rule:
-	// it may import kernel packages only. It is a shared, side-effect-free
-	// helper, so it must not grow a dependency on features or assembly.
-	layerRoot layer = "root"
 )
 
 // rootPackage is the key used for internal/super itself.
 const rootPackage = "."
 
 var packageLayers = map[string]layer{
-	rootPackage: layerRoot,
+	// The root package (state.go) holds stdlib-only state directory helpers
+	// that execution and verification use to protect Super state, so it is a
+	// kernel leaf.
+	rootPackage: layerKernel,
 
 	"control":      layerKernel,
 	"eventbus":     layerKernel,
@@ -59,13 +56,8 @@ var packageLayers = map[string]layer{
 }
 
 // layerExemptions lists tolerated violations as "importer -> imported".
-// Every entry needs a reason. Entries are temporary: the supervisor decides
-// whether to move the helpers out of the root package or to let the kernel
-// depend on the root package, and then these entries are removed.
-var layerExemptions = map[string]string{
-	"internal/super/execution -> internal/super":    "files.go calls StateDirectory() to protect the Super state directory from agent writes; pending a layering decision for the root package",
-	"internal/super/verification -> internal/super": "policy.go uses StateDirectoryName and DatabaseName to protect Super state files; pending a layering decision for the root package",
-}
+// Every entry needs a reason; there are none today.
+var layerExemptions = map[string]string{}
 
 // checkLayers inspects every package under root (the internal/super
 // directory) and returns one message per violation.
@@ -152,7 +144,7 @@ func layerViolation(from, to layer, known bool, dep string) string {
 		return "imported package is not classified into a layer (新包先归层)"
 	}
 	switch from {
-	case layerKernel, layerRoot:
+	case layerKernel:
 		if to != layerKernel {
 			return string(from) + " packages may import kernel packages only, but this is a " + string(to) + " package"
 		}
@@ -242,7 +234,7 @@ func TestCheckLayersReportsViolations(t *testing.T) {
 		"package internal/super/eventbus (kernel layer) imports internal/super/router",
 		"package internal/super/sqlitestore (storage layer) imports internal/super/app",
 		"package internal/super/router (feature layer) imports internal/super/platform",
-		"package internal/super (root layer) imports internal/super/app",
+		"package internal/super (kernel layer) imports internal/super/app",
 		"package internal/super/newpkg is not classified",
 		"package internal/super/app/ui is not classified",
 		"package internal/super/docsonly is not classified",
