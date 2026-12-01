@@ -585,6 +585,8 @@ type harness struct {
 	crash  *crasher
 	arts   *fakeArtifacts // nil unless a test wants artifact registration
 	now    time.Time      // the flow's clock; zero means 09:00 on the day of the tasks
+	refs   taskflow.RefResolver
+	memory taskflow.Memory
 }
 
 // newHarness builds a flow with the given worker handles, a reviewer bot, and
@@ -617,6 +619,8 @@ func (h *harness) service() *taskflow.Service {
 	}
 	s, err := taskflow.New(taskflow.Config{
 		Artifacts: arts,
+		Refs:      h.refs,
+		Memory:    h.memory,
 		Tasks:     crashTasks{h.tasks, h.crash},
 		Engine:    crashEngine{h.eng, h.crash},
 		Assigner:  h.asg,

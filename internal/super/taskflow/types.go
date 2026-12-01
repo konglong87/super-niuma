@@ -13,11 +13,14 @@ package taskflow
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/konglong87/super-niuma/internal/super/artifact"
 	"github.com/konglong87/super-niuma/internal/super/control"
+	"github.com/konglong87/super-niuma/internal/super/execution"
 	"github.com/konglong87/super-niuma/internal/super/task"
 )
 
@@ -36,6 +39,10 @@ const (
 	MaxSummaryBytes = 2 * 1024
 	// MaxRefListBytes bounds the artifact list written into a Run objective.
 	MaxRefListBytes = 8 * 1024
+	// MaxMemoryBytes bounds the reviewed-memory section of a worker objective.
+	MaxMemoryBytes = 3 * 1024
+	// MaxOriginBytes bounds the chat and user identifiers of an Origin.
+	MaxOriginBytes  = 256
 	MaxFindings     = 10
 	MaxFindingBytes = 500
 	// CancelWindow is how long after a task was cancelled Reconcile keeps
@@ -125,6 +132,21 @@ type Roster interface {
 // is a conflict and blocks the task.
 type GrantResolver func(ctx context.Context, p control.Principal, profileID string) (control.Grant, error)
 
+// RefResolver turns artifact references into the grants a Run may read. It
+// returns control.ErrNotFound (or ErrInvalid) for a reference that does not
+// exist in the principal's scope, and must give the same grant for the same
+// reference every time, since a replayed Start with a different grant is a
+// conflict.
+type RefResolver func(ctx context.Context, p control.Principal, refs []string) ([]execution.ArtifactGrant, error)
+
+// Memory supplies the reviewed-memory text of a worker attempt. For one task
+// and attempt it must return the same text on every call, even if memories
+// changed in between: a replayed Start with another objective is a conflict.
+// An empty text means there is nothing to remind the worker of.
+type Memory interface {
+	Recall(ctx context.Context, p control.Principal, taskID string, attempt int, assignee string, origin Origin) (string, error)
+}
+
 // Kind says which Run of an attempt a link refers to.
 type Kind string
 
@@ -151,14 +173,45 @@ type Link struct {
 	CreatedAt time.Time
 }
 
+// Origin says where a task came from: the chat and the person in it. Both are
+// optional; they only select which memories a worker is reminded of.
+type Origin struct {
+	Chat string
+	User string
+}
+
+// Valid reports whether both identifiers are empty or plain text within
+// MaxOriginBytes.
+func (o Origin) Valid() bool { return validOriginField(o.Chat) && validOriginField(o.User) }
+
+func validOriginField(s string) bool {
+	if len(s) > MaxOriginBytes || !utf8.ValidString(s) {
+		return false
+	}
+	for _, r := range s {
+		if unicode.IsControl(r) || unicode.Is(unicode.Zl, r) || unicode.Is(unicode.Zp, r) {
+			return false
+		}
+	}
+	return true
+}
+
 // Input is what the requester asked for, kept so every later step can be
 // rebuilt after a crash. Clarify marks a task waiting for the requester to
-// say more; Reconcile leaves such tasks alone.
+// say more; Reconcile leaves such tasks alone. Refs are artifact references
+// (id@version) handed to the worker with the task.
 type Input struct {
 	TaskID  string
 	Text    string
 	Handle  string
+	Origin  Origin
+	Refs    []string
 	Clarify bool
+}
+
+// sameRequest reports whether two inputs ask for the same thing.
+func (i Input) sameRequest(o Input) bool {
+	return i.Text == o.Text && i.Handle == o.Handle && i.Origin == o.Origin && slices.Equal(i.Refs, o.Refs)
 }
 
 // Store is the durable port for inputs and run links. Rows are scoped; the
@@ -192,8 +245,18 @@ func (l Link) Validate() error {
 
 // Validate checks an input's own fields.
 func (i Input) Validate() error {
-	if !control.ValidID(i.TaskID) || !validText(i.Text, MaxTextBytes) || (i.Handle != "" && !control.ValidID(i.Handle)) {
+	if !control.ValidID(i.TaskID) || !validText(i.Text, MaxTextBytes) || (i.Handle != "" && !control.ValidID(i.Handle)) || !i.Origin.Valid() {
 		return control.ErrInvalid
+	}
+	if len(i.Refs) > execution.MaxArtifacts {
+		return control.ErrInvalid
+	}
+	seen := make(map[string]bool, len(i.Refs))
+	for _, r := range i.Refs {
+		if !execution.ValidArtifactRef(r) || seen[r] {
+			return control.ErrInvalid
+		}
+		seen[r] = true
 	}
 	return nil
 }

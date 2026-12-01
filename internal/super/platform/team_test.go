@@ -43,6 +43,10 @@ type teamExecutor struct {
 	classify  int
 	workerObj []string
 	seen      []seenRequest // worker and review requests, in order
+	// workerHook and reviewHook, when set, run inside the matching Run the way
+	// the model's tool calls would, and may use the request's proposal sink.
+	workerHook func(ctx context.Context, r execution.Request)
+	reviewHook func(ctx context.Context, r execution.Request)
 }
 
 // seenRequest is what a worker or review Run was handed: its objective, the
@@ -85,6 +89,9 @@ func (x *teamExecutor) Execute(ctx context.Context, r execution.Request) (execut
 		return execution.Result{Text: string(out), UsageKnown: true}, nil
 	case strings.HasPrefix(r.Objective, "Review the result"):
 		x.record(ctx, r, true)
+		if x.reviewHook != nil {
+			x.reviewHook(ctx, r)
+		}
 		if err := writeResult(r); err != nil {
 			return execution.Result{}, err
 		}
@@ -98,6 +105,9 @@ func (x *teamExecutor) Execute(ctx context.Context, r execution.Request) (execut
 	case strings.HasPrefix(r.Objective, "Task:"):
 		x.workerObj = append(x.workerObj, r.Objective)
 		x.record(ctx, r, false)
+		if x.workerHook != nil {
+			x.workerHook(ctx, r)
+		}
 		if err := writeResult(r); err != nil {
 			return execution.Result{}, err
 		}
@@ -144,12 +154,15 @@ func (b *lockedBuffer) String() string {
 }
 
 type teamHarness struct {
-	logs   *lockedBuffer
-	svc    *Service
-	store  *sqlitestore.Store
-	exec   *teamExecutor
-	router *router.Service
-	p      control.Principal
+	logs      *lockedBuffer
+	svc       *Service
+	store     *sqlitestore.Store
+	exec      *teamExecutor
+	router    *router.Service
+	p         control.Principal
+	root      string
+	configDir string
+	clock     func() time.Time // the team's clock when a test fixes it; nil is the real one
 }
 
 func teamGrantFixture(workspace, profile string) control.Grant {
@@ -184,6 +197,13 @@ func teamConfigJSON(t *testing.T, root string, team *TeamConfig) string {
 // starts it: engine workers, notice delivery and the reconcile loop.
 func newTeamHarness(t *testing.T, team *TeamConfig) *teamHarness {
 	t.Helper()
+	return newTeamHarnessAt(t, team, nil)
+}
+
+// newTeamHarnessAt is newTeamHarness with the team's clock fixed to clock; nil
+// keeps the real one.
+func newTeamHarnessAt(t *testing.T, team *TeamConfig, clock func() time.Time) *teamHarness {
+	t.Helper()
 	ctx := context.Background()
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -198,17 +218,48 @@ func newTeamHarness(t *testing.T, team *TeamConfig) *teamHarness {
 	if err := os.Mkdir(configDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	logs := &lockedBuffer{}
-	svc := New(store, configDir, slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	h := &teamHarness{store: store, root: root, configDir: configDir, clock: clock, exec: &teamExecutor{verdicts: map[string][]string{}}, p: control.Principal{Scope: teamScope, Owner: teamScope}}
+	h.boot(t)
+	if _, err := h.svc.config.save(teamConfigJSON(t, root, team)); err != nil {
+		t.Fatal(err)
+	}
+	h.svc.start(1)
+	return h
+}
+
+// boot starts a platform service over the harness's store and configuration the
+// way a process start does, with the fake model in place of the real one. Called
+// again it is a restart: the old service is closed and the durable state stays.
+func (h *teamHarness) boot(t *testing.T) {
+	t.Helper()
+	if h.svc != nil {
+		h.svc.Close()
+	}
+	// New starts its workers as soon as it finds a configuration, which would
+	// let them run with the real executor before the fake is in place; hide the
+	// file until it is.
+	cfgPath := filepath.Join(h.configDir, ConfigFileName)
+	hidden := cfgPath + ".hidden"
+	restart := false
+	if _, err := os.Stat(cfgPath); err == nil {
+		restart = true
+		if err := os.Rename(cfgPath, hidden); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.logs = &lockedBuffer{}
+	svc := New(h.store, h.configDir, slog.New(slog.NewTextHandler(h.logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	t.Cleanup(svc.Close)
 	if svc.Team() == nil {
 		t.Fatal("SQLite store must yield a team")
 	}
-	x := &teamExecutor{verdicts: map[string][]string{}}
-	svc.Engine.Executor = x
+	svc.Engine.Executor = h.exec
 	svc.Engine.Authority = allowAuthority{}
-	svc.team.executor = x
+	svc.team.executor = h.exec
 	svc.team.interval = 20 * time.Millisecond
+	if h.clock != nil {
+		svc.team.now = h.clock
+	}
 	// The real resolver preflights a live model route; this one returns the
 	// configured grant unchanged, which is what the platform resolver does
 	// after a successful preflight.
@@ -224,10 +275,7 @@ func newTeamHarness(t *testing.T, team *TeamConfig) *teamHarness {
 		}
 		return control.Grant{}, control.ErrNotFound
 	}
-	if _, err := svc.config.save(teamConfigJSON(t, root, team)); err != nil {
-		t.Fatal(err)
-	}
-	h := &teamHarness{logs: logs, svc: svc, store: store, exec: x, p: control.Principal{Scope: teamScope, Owner: teamScope}}
+	h.svc = svc
 	h.router = router.New(svc.Engine, func() []router.Binding {
 		c, err := svc.config.load()
 		if err != nil {
@@ -235,8 +283,12 @@ func newTeamHarness(t *testing.T, team *TeamConfig) *teamHarness {
 		}
 		return c.Bindings
 	}, svc.Grant, svc.logger, svc.routerOptions()...)
-	svc.start(1)
-	return h
+	if restart {
+		if err := os.Rename(hidden, cfgPath); err != nil {
+			t.Fatal(err)
+		}
+		svc.start(1)
+	}
 }
 
 func (h *teamHarness) addBot(t *testing.T, handle string, role bot.Role, duty string) {

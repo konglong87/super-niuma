@@ -13,10 +13,13 @@ import (
 
 	"github.com/konglong87/super-niuma/internal/super/artifact"
 	"github.com/konglong87/super-niuma/internal/super/bot"
+	"github.com/konglong87/super-niuma/internal/super/botmemory"
 	"github.com/konglong87/super-niuma/internal/super/control"
 	"github.com/konglong87/super-niuma/internal/super/dispatch"
 	"github.com/konglong87/super-niuma/internal/super/execution"
+	"github.com/konglong87/super-niuma/internal/super/handoff"
 	"github.com/konglong87/super-niuma/internal/super/httpapi"
+	"github.com/konglong87/super-niuma/internal/super/prompt"
 	"github.com/konglong87/super-niuma/internal/super/router"
 	"github.com/konglong87/super-niuma/internal/super/task"
 	"github.com/konglong87/super-niuma/internal/super/taskflow"
@@ -33,6 +36,28 @@ type teamStore interface {
 	bot.Repository
 	task.Repository
 	taskflow.Store
+	prompt.Repository
+	botmemory.Repository
+	handoff.Repository
+	handoff.Lineage
+	teamExtras
+}
+
+// teamExtras is what wiring the proposal tools, memory recall and handoffs
+// needs beyond the repositories of the feature packages.
+type teamExtras interface {
+	// GetLinkByRun finds the task attempt a Run belongs to.
+	GetLinkByRun(ctx context.Context, scope, runID string) (taskflow.Link, error)
+	// GetRecall and StoreRecall keep the memory section of a worker attempt;
+	// the first stored text wins.
+	GetRecall(ctx context.Context, scope, taskID string, attempt int) (string, bool, error)
+	StoreRecall(ctx context.Context, scope, taskID string, attempt int, text string, at time.Time) (string, error)
+	// BumpProposal counts one proposal of a Run and reports whether it is
+	// within max.
+	BumpProposal(ctx context.Context, scope, runID, kind string, max int) (bool, error)
+	// ListHandoffsWithoutTask returns accepted handoffs whose child task was
+	// never created.
+	ListHandoffsWithoutTask(ctx context.Context, scope string, limit int) ([]handoff.Handoff, error)
 }
 
 // Team wires the bot roster, dispatch and the task flow onto the platform.
@@ -45,11 +70,20 @@ type Team struct {
 	// Artifacts holds the versioned files tasks produced; nil when its
 	// snapshot directory could not be prepared.
 	Artifacts *artifact.Service
+	// Prompts holds skills and routines, Memory the bot memories awaiting or
+	// past review, Handoffs the audit of bot-proposed handoffs.
+	Prompts  *prompt.Service
+	Memory   *botmemory.Service
+	Handoffs *handoff.Service
 
 	service  *Service
+	store    teamStore
 	logger   *slog.Logger
 	executor execution.Executor // runs the classifier's single model turn
 	interval time.Duration      // pause between reconcile passes
+	now      func() time.Time   // the clock routines and memories use
+
+	handoffMu sync.Mutex // serializes handoff proposals so sequence numbers are unique
 
 	mu         sync.Mutex
 	workspace  string // empty directory the classifier runs in
@@ -61,13 +95,19 @@ type Team struct {
 const artifactDirectory = "artifacts"
 
 func newTeam(s *Service, store teamStore, executor execution.Executor, stateDir string) *Team {
-	t := &Team{service: s, logger: s.logger, executor: executor, interval: reconcileInterval}
+	t := &Team{service: s, store: store, logger: s.logger, executor: executor, interval: reconcileInterval, now: time.Now}
+	clock := func() time.Time { return t.now() }
 	t.Bots = bot.NewService(store, nil, bot.WithProfileCheck(s.profileExists))
 	t.Tasks = task.NewService(store, nil)
-	cfg := taskflow.Config{Tasks: t.Tasks, Engine: s.Engine, Assigner: t, Roster: t, Grants: s.teamGrant, Store: store, Logger: s.logger}
+	t.Prompts = prompt.NewService(store, clock, prompt.WithBotCheck(t.checkWorker))
+	t.Memory = botmemory.NewService(store, clock)
+	t.Handoffs = handoff.NewService(store, handoffRoster{t}, store, clock)
+	s.Engine.Proposals = t
+	cfg := taskflow.Config{Tasks: t.Tasks, Engine: s.Engine, Assigner: t, Roster: t, Grants: s.teamGrant, Store: store, Memory: t, Logger: s.logger}
 	if arts, err := artifact.NewService(store, filepath.Join(stateDir, artifactDirectory)); err == nil {
 		t.Artifacts = arts
 		cfg.Artifacts = arts
+		cfg.Refs = t.resolveRefs
 		s.Engine.Artifacts = ArtifactReader{Service: arts}
 	} else {
 		s.logger.Warn("Super artifact store unavailable; task files will not be registered", "action", "team.artifacts", "code", "artifacts_unavailable")
@@ -280,7 +320,8 @@ type Submission = httpapi.Submission
 
 // API is the team as the HTTP API serves it.
 func (t *Team) API() *httpapi.Team {
-	api := &httpapi.Team{Bots: t.Bots, Tasks: t.Tasks, Submit: t.Submit}
+	api := &httpapi.Team{Bots: t.Bots, Tasks: t.Tasks, Submit: t.Submit, SubmitSkill: t.submitSkillHTTP,
+		Prompts: t.Prompts, Memories: t.Memory, Handoffs: t.Handoffs}
 	if t.Artifacts != nil {
 		api.Artifacts = t.Artifacts
 	}
@@ -289,10 +330,14 @@ func (t *Team) API() *httpapi.Team {
 
 // Submit records a task and starts it. It refuses while the team is off.
 func (t *Team) Submit(ctx context.Context, p control.Principal, id, text, handle string) (Submission, error) {
+	return t.submit(ctx, p, taskflow.SubmitInput{ID: id, Text: text, Handle: handle})
+}
+
+func (t *Team) submit(ctx context.Context, p control.Principal, in taskflow.SubmitInput) (Submission, error) {
 	if _, ok := t.settings(); !ok {
 		return Submission{}, control.ErrUnavailable
 	}
-	res, err := t.Flow.Submit(ctx, p, taskflow.SubmitInput{ID: id, Text: text, Handle: handle})
+	res, err := t.Flow.Submit(ctx, p, in)
 	out := Submission{Task: res.Task, Clarify: res.Clarify}
 	if err != nil {
 		return out, err
@@ -325,8 +370,16 @@ func (r routerTeam) Ready(ctx context.Context, p control.Principal) (bool, error
 	return r.team.Ready(ctx, p)
 }
 
-func (r routerTeam) SubmitTask(ctx context.Context, p control.Principal, id, text string) (router.TaskReceipt, error) {
-	s, err := r.team.Submit(ctx, p, id, text, "")
+func (r routerTeam) SubmitTask(ctx context.Context, p control.Principal, id, text string, o router.Origin) (router.TaskReceipt, error) {
+	s, err := r.team.submit(ctx, p, taskflow.SubmitInput{ID: id, Text: text, Origin: taskflow.Origin{Chat: o.Chat, User: o.User}})
+	if err != nil {
+		return router.TaskReceipt{}, err
+	}
+	return router.TaskReceipt{Clarify: s.Clarify, UsedLLM: s.UsedLLM}, nil
+}
+
+func (r routerTeam) SubmitSkill(ctx context.Context, p control.Principal, id, name, text string, o router.Origin) (router.TaskReceipt, error) {
+	s, err := r.team.submitSkill(ctx, p, id, name, text, "", taskflow.Origin{Chat: o.Chat, User: o.User})
 	if err != nil {
 		return router.TaskReceipt{}, err
 	}
@@ -417,6 +470,8 @@ func (t *Team) reconcileLoop(ctx context.Context) {
 		case <-timer.C:
 		}
 		t.reconcileAll(ctx)
+		t.fireRoutines(ctx)
+		t.repairHandoffs(ctx)
 		timer.Reset(t.interval)
 	}
 }

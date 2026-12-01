@@ -2,6 +2,8 @@ package platform
 
 import (
 	"strings"
+	"time"
+	_ "time/tzdata" // zone names must resolve on machines without a zone database
 	"unicode"
 	"unicode/utf8"
 
@@ -16,6 +18,7 @@ const (
 	maxRuleKeywords   = 32
 	maxKeywordBytes   = 64
 	maxClassifierName = task.MaxModelBytes
+	maxTimezoneBytes  = 64
 )
 
 // TeamConfig is the optional bot-team section of platform.json. Bots live in
@@ -29,6 +32,17 @@ type TeamConfig struct {
 	// Classifier is the model that breaks ties. Absent or with an empty model,
 	// no model is ever asked.
 	Classifier *TeamClassifier `json:"classifier,omitempty"`
+	// Timezone is the IANA zone name (for example "Asia/Shanghai") routine
+	// schedules are read in. Empty means the machine's local zone.
+	Timezone string `json:"timezone,omitempty"`
+}
+
+// location is the zone routine schedules are read in.
+func (c TeamConfig) location() (*time.Location, error) {
+	if c.Timezone == "" {
+		return time.Local, nil
+	}
+	return time.LoadLocation(c.Timezone)
 }
 
 type TeamRule struct {
@@ -57,6 +71,14 @@ func (c TeamConfig) usesModel() bool { return c.Classifier != nil && c.Classifie
 func validateTeam(t *TeamConfig) error {
 	if t == nil {
 		return nil
+	}
+	if t.Timezone != "" {
+		if len(t.Timezone) > maxTimezoneBytes || t.Timezone == "Local" || !plainText(t.Timezone, maxTimezoneBytes) {
+			return control.ErrInvalid
+		}
+		if _, err := time.LoadLocation(t.Timezone); err != nil {
+			return control.ErrInvalid
+		}
 	}
 	if len(t.Rules) > maxTeamRules || (t.DefaultHandle != "" && !bot.ValidHandle(t.DefaultHandle)) {
 		return control.ErrInvalid

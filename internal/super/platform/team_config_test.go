@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestConfigWithoutTeamStillLoads(t *testing.T) {
@@ -40,6 +41,9 @@ func TestConfigTeamSection(t *testing.T) {
 		`{"classifier":{"model":"small-model"}}`,
 		`{"classifier":{"provider":"route-a","model":"small-model"}}`,
 		`{"classifier":{}}`,
+		`{"timezone":"Asia/Shanghai"}`,
+		`{"timezone":"UTC"}`,
+		`{"timezone":""}`,
 	}
 	for _, g := range good {
 		if err := withTeam(t, g); err != nil {
@@ -58,6 +62,10 @@ func TestConfigTeamSection(t *testing.T) {
 		`{"classifier":{"model":"` + strings.Repeat("m", maxClassifierName+1) + `"}}`,
 		`{"unknown":true}`,
 		`{"rules":[{"handle":"coder","keywords":["bug"],"extra":1}]}`,
+		`{"timezone":"Mars/Olympus"}`,
+		`{"timezone":"Local"}`,
+		`{"timezone":"../etc/localtime"}`,
+		`{"timezone":"` + strings.Repeat("Z", maxTimezoneBytes+1) + `"}`,
 	}
 	for _, b := range bad {
 		if err := withTeam(t, b); err == nil {
@@ -70,5 +78,15 @@ func TestConfigTeamSection(t *testing.T) {
 	}
 	if err := withTeam(t, `{"rules":[`+strings.Join(rules, ",")+`]}`); err == nil {
 		t.Error("too many rules accepted")
+	}
+}
+
+func TestTeamTimezoneDefaultsToTheLocalZone(t *testing.T) {
+	if loc, err := (TeamConfig{}).location(); err != nil || loc != time.Local {
+		t.Fatalf("%v %v", loc, err)
+	}
+	loc, err := (TeamConfig{Timezone: "Asia/Shanghai"}).location()
+	if err != nil || loc.String() != "Asia/Shanghai" {
+		t.Fatalf("%v %v", loc, err)
 	}
 }

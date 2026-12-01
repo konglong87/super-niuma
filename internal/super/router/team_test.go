@@ -14,6 +14,19 @@ type fakeTeam struct {
 	err      error
 	calls    []string // "id|text"
 	scopes   []control.Principal
+	origins  []Origin
+}
+
+// skillTeam is a fakeTeam that also takes /skill.
+type skillTeam struct {
+	fakeTeam
+	skillCalls []string // "id|name|text"
+}
+
+func (f *skillTeam) SubmitSkill(_ context.Context, p control.Principal, id, name, text string, o Origin) (TaskReceipt, error) {
+	f.skillCalls = append(f.skillCalls, id+"|"+name+"|"+text)
+	f.origins = append(f.origins, o)
+	return f.receipt, f.err
 }
 
 func (f *fakeTeam) Ready(_ context.Context, p control.Principal) (bool, error) {
@@ -21,8 +34,9 @@ func (f *fakeTeam) Ready(_ context.Context, p control.Principal) (bool, error) {
 	return f.ready, f.readyErr
 }
 
-func (f *fakeTeam) SubmitTask(_ context.Context, p control.Principal, id, text string) (TaskReceipt, error) {
+func (f *fakeTeam) SubmitTask(_ context.Context, p control.Principal, id, text string, o Origin) (TaskReceipt, error) {
 	f.calls = append(f.calls, id+"|"+text)
+	f.origins = append(f.origins, o)
 	return f.receipt, f.err
 }
 
@@ -83,6 +97,67 @@ func TestFreeTextClarifiesWithoutTeam(t *testing.T) {
 				t.Fatal("submitted without a worker")
 			}
 		})
+	}
+}
+
+func TestFreeTextCarriesTheOrigin(t *testing.T) {
+	team := &fakeTeam{ready: true}
+	s, _, e := teamFixture(t, team)
+	if _, err := s.Handle(context.Background(), e); err != nil {
+		t.Fatal(err)
+	}
+	if len(team.origins) != 1 || team.origins[0] != (Origin{Chat: e.Chat, User: e.Sender}) {
+		t.Fatalf("origin %+v", team.origins)
+	}
+}
+
+func TestSkillCommandSubmitsThroughTheTeam(t *testing.T) {
+	team := &skillTeam{fakeTeam: fakeTeam{ready: true, receipt: TaskReceipt{}}}
+	s, m, _, e := fixture(t)
+	WithTeam(team)(s)
+	e.Text = "/skill weekly-report\n  summarize the week \n"
+	d, err := s.Handle(context.Background(), e)
+	want := TaskID(e.Provider, e.Account, e.MessageID)
+	if err != nil || d.Action != ActionTask || d.Code != CodeAccepted || d.TaskID != want || d.UsedLLM || !ValidDecision(d) {
+		t.Fatalf("%+v %v", d, err)
+	}
+	if len(team.skillCalls) != 1 || team.skillCalls[0] != want+"|weekly-report|summarize the week" || len(team.calls) != 0 || m.creates != 0 {
+		t.Fatalf("calls %v %v", team.skillCalls, team.calls)
+	}
+	if team.origins[0] != (Origin{Chat: e.Chat, User: e.Sender}) {
+		t.Fatalf("origin %+v", team.origins)
+	}
+}
+
+func TestSkillCommandRefusals(t *testing.T) {
+	for _, tc := range []struct {
+		name, text string
+		team       Team
+		code       string
+		action     string
+		wantErr    bool
+	}{
+		{"no text", "/skill only-name", &skillTeam{fakeTeam: fakeTeam{ready: true}}, CodeInvalid, ActionRejected, true},
+		{"no name", "/skill", &skillTeam{fakeTeam: fakeTeam{ready: true}}, CodeInvalid, ActionRejected, true},
+		{"team without skills", "/skill a-skill hello", &fakeTeam{ready: true}, CodeCommand, ActionRejected, true},
+		{"team not ready", "/skill a-skill hello", &skillTeam{}, CodeClarification, ActionClarification, false},
+		{"unknown skill", "/skill a-skill hello", &skillTeam{fakeTeam: fakeTeam{ready: true, err: control.ErrNotFound}}, CodeDenied, ActionRejected, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _, _, e := fixture(t)
+			WithTeam(tc.team)(s)
+			e.Text = tc.text
+			d, err := s.Handle(context.Background(), e)
+			if (err != nil) != tc.wantErr || d.Action != tc.action || d.Code != tc.code || d.TaskID != "" {
+				t.Fatalf("%+v %v", d, err)
+			}
+		})
+	}
+	// Without a team at all the command is unsupported, like any unknown one.
+	s, _, _, e := fixture(t)
+	e.Text = "/skill a-skill hello"
+	if d, err := s.Handle(context.Background(), e); err == nil || d.Code != CodeCommand {
+		t.Fatalf("%+v %v", d, err)
 	}
 }
 
