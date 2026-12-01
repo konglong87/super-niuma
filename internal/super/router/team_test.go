@@ -86,6 +86,16 @@ func TestFreeTextClarifiesWithoutTeam(t *testing.T) {
 	}
 }
 
+func TestEmptyFreeTextNeverReachesTeam(t *testing.T) {
+	team := &fakeTeam{ready: true}
+	s, _, e := teamFixture(t, team)
+	e.Text = "   "
+	d, err := s.Handle(context.Background(), e)
+	if err != nil || d.Action != ActionClarification || d.Code != CodeClarification || len(team.calls) != 0 || len(team.scopes) != 0 {
+		t.Fatalf("%+v %v calls=%v", d, err, team.calls)
+	}
+}
+
 func TestFreeTextAsksForHandleWhenDispatchCannotChoose(t *testing.T) {
 	team := &fakeTeam{ready: true, receipt: TaskReceipt{Clarify: true}}
 	s, _, e := teamFixture(t, team)

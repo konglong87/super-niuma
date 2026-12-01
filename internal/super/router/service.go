@@ -120,7 +120,8 @@ func (s *Service) Handle(ctx context.Context, e Envelope) (decision Decision, er
 // same task instead of creating another.
 func (s *Service) freeText(ctx context.Context, p control.Principal, e Envelope, text string) (Decision, error) {
 	clarify := Decision{Action: ActionClarification, Code: CodeClarification}
-	if s.team == nil {
+	// A message that was only a mention of the bot says nothing to do.
+	if s.team == nil || text == "" {
 		return clarify, nil
 	}
 	ready, err := s.team.Ready(ctx, p)
