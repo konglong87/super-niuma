@@ -25,6 +25,17 @@ const (
 	routeTaskEvents
 	routeTaskAssignments
 	routeTaskArtifacts
+	routeTaskHandoffs
+	routeTaskHandoff
+	routePrompts
+	routePrompt
+	routePromptEnable
+	routePromptDisable
+	routeMemories
+	routeMemory
+	routeMemoryApprove
+	routeMemoryReject
+	routeMemoryArchive
 )
 
 type route struct {

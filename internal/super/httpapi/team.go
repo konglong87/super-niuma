@@ -13,7 +13,10 @@ import (
 
 	"github.com/konglong87/super-niuma/internal/super/artifact"
 	"github.com/konglong87/super-niuma/internal/super/bot"
+	"github.com/konglong87/super-niuma/internal/super/botmemory"
 	"github.com/konglong87/super-niuma/internal/super/control"
+	"github.com/konglong87/super-niuma/internal/super/handoff"
+	"github.com/konglong87/super-niuma/internal/super/prompt"
 	"github.com/konglong87/super-niuma/internal/super/task"
 )
 
@@ -30,6 +33,15 @@ type Team struct {
 	Submit func(ctx context.Context, p control.Principal, id, text, handle string) (Submission, error)
 	// Artifacts lists a task's artifacts; without it that route answers 503.
 	Artifacts ArtifactLister
+	// SubmitSkill submits a task written as a skill name and the user's text;
+	// without it a task submitted with a skill answers 503. handle, when not
+	// empty, overrides the skill's own bot.
+	SubmitSkill func(ctx context.Context, p control.Principal, id, skill, text, handle string) (Submission, error)
+	// Prompts, Memories and Handoffs serve the skill and routine, memory review
+	// and handoff routes; without one its routes answer 503.
+	Prompts  *prompt.Service
+	Memories *botmemory.Service
+	Handoffs *handoff.Service
 }
 
 // ArtifactLister is the part of the artifact service the API reads.
@@ -103,6 +115,28 @@ func matchTeamRoute(rest string) route {
 		return route{kind: routeTaskAssignments, scope: scope, id: parts[1], allow: http.MethodGet}
 	case parts[0] == "tasks" && len(parts) == 3 && parts[2] == "artifacts":
 		return route{kind: routeTaskArtifacts, scope: scope, id: parts[1], allow: http.MethodGet}
+	case parts[0] == "tasks" && len(parts) == 3 && parts[2] == "handoffs":
+		return route{kind: routeTaskHandoffs, scope: scope, id: parts[1], allow: http.MethodGet}
+	case parts[0] == "tasks" && len(parts) == 3 && parts[2] == "handoff":
+		return route{kind: routeTaskHandoff, scope: scope, id: parts[1], allow: http.MethodGet}
+	case parts[0] == "prompts" && len(parts) == 1:
+		return route{kind: routePrompts, scope: scope, allow: "GET, POST"}
+	case parts[0] == "prompts" && len(parts) == 2:
+		return route{kind: routePrompt, scope: scope, id: parts[1], allow: "GET, POST"}
+	case parts[0] == "prompts" && len(parts) == 3 && parts[2] == "enable":
+		return route{kind: routePromptEnable, scope: scope, id: parts[1], allow: http.MethodPost}
+	case parts[0] == "prompts" && len(parts) == 3 && parts[2] == "disable":
+		return route{kind: routePromptDisable, scope: scope, id: parts[1], allow: http.MethodPost}
+	case parts[0] == "memories" && len(parts) == 1:
+		return route{kind: routeMemories, scope: scope, allow: "GET, POST"}
+	case parts[0] == "memories" && len(parts) == 2:
+		return route{kind: routeMemory, scope: scope, id: parts[1], allow: http.MethodGet}
+	case parts[0] == "memories" && len(parts) == 3 && parts[2] == "approve":
+		return route{kind: routeMemoryApprove, scope: scope, id: parts[1], allow: http.MethodPost}
+	case parts[0] == "memories" && len(parts) == 3 && parts[2] == "reject":
+		return route{kind: routeMemoryReject, scope: scope, id: parts[1], allow: http.MethodPost}
+	case parts[0] == "memories" && len(parts) == 3 && parts[2] == "archive":
+		return route{kind: routeMemoryArchive, scope: scope, id: parts[1], allow: http.MethodPost}
 	}
 	return route{}
 }
@@ -114,7 +148,16 @@ func (h *handler) team(w http.ResponseWriter, r *http.Request, rt route) respons
 	if h.teamSvc == nil || h.teamSvc.Bots == nil || h.teamSvc.Tasks == nil || h.teamSvc.Submit == nil {
 		return failure(codeUnavailable)
 	}
-	states, ok := taskStates(r, rt)
+	if !h.m3Ready(rt.kind) {
+		return failure(codeUnavailable)
+	}
+	var q teamQuery
+	var ok bool
+	if rt.kind == routeMemories && r.Method == http.MethodGet {
+		q.memory, ok = memoryState(r)
+	} else {
+		q.states, ok = taskStates(r, rt)
+	}
 	if !ok {
 		return failure(codeInvalidRequest)
 	}
@@ -128,7 +171,7 @@ func (h *handler) team(w http.ResponseWriter, r *http.Request, rt route) respons
 		if len(body) != 0 {
 			return failure(codeInvalidRequest)
 		}
-		return h.teamRead(ctx, p, rt, states)
+		return h.teamRead(ctx, p, rt, q)
 	}
 	if !jsonContentType(r) {
 		return failure(codeMedia)
@@ -144,7 +187,13 @@ func (h *handler) team(w http.ResponseWriter, r *http.Request, rt route) respons
 	return h.teamWrite(r, p, rt, fields)
 }
 
-func (h *handler) teamRead(ctx context.Context, p control.Principal, rt route, states []task.State) response {
+// teamQuery is what a read route's query string asked for.
+type teamQuery struct {
+	states []task.State
+	memory botmemory.State
+}
+
+func (h *handler) teamRead(ctx context.Context, p control.Principal, rt route, q teamQuery) response {
 	var out any
 	var err error
 	switch rt.kind {
@@ -153,7 +202,7 @@ func (h *handler) teamRead(ctx context.Context, p control.Principal, rt route, s
 	case routeBot:
 		out, err = h.teamSvc.Bots.Get(ctx, p, rt.id)
 	case routeTasks:
-		out, err = items(h.teamSvc.Tasks.ListByState(ctx, p, task.MaxListTasks, states...))
+		out, err = items(h.teamSvc.Tasks.ListByState(ctx, p, task.MaxListTasks, q.states...))
 	case routeTask:
 		out, err = h.teamSvc.Tasks.Get(ctx, p, rt.id)
 	case routeTaskEvents:
@@ -163,7 +212,10 @@ func (h *handler) teamRead(ctx context.Context, p control.Principal, rt route, s
 	case routeTaskArtifacts:
 		out, err = h.taskArtifacts(ctx, p, rt.id)
 	default:
-		return failure(codeNotFound)
+		out, err = h.teamReadM3(ctx, p, rt, q)
+		if errors.Is(err, errNoRoute) {
+			return failure(codeNotFound)
+		}
 	}
 	if err != nil {
 		return teamFailure(err)
@@ -227,17 +279,27 @@ func (h *handler) teamWrite(r *http.Request, p control.Principal, rt route, fiel
 		}
 		out, err = h.teamSvc.Bots.SetEnabled(ctx, p, rt.id, version, rt.kind == routeBotEnable)
 	case routeTasks:
-		var text, handle string
-		if !decodeFields(fields, map[string]any{"text": &text, "handle": &handle}) {
+		var text, handle, skill string
+		if !decodeFields(fields, map[string]any{"text": &text, "handle": &handle, "skill": &skill}) {
 			return failure(codeInvalidRequest)
 		}
 		key, ok := singleHeader(r, IdempotencyHeader)
 		if !ok || !control.ValidID(key) {
 			return failure(codeTeamInvalid)
 		}
-		out, err = h.teamSvc.Submit(ctx, p, taskID(key), text, handle)
+		if skill == "" {
+			out, err = h.teamSvc.Submit(ctx, p, taskID(key), text, handle)
+		} else if h.teamSvc.SubmitSkill == nil {
+			return failure(codeUnavailable)
+		} else {
+			out, err = h.teamSvc.SubmitSkill(ctx, p, taskID(key), skill, text, handle)
+		}
 	default:
-		return failure(codeNotFound)
+		var ok bool
+		out, status, ok, err = h.teamWriteM3(ctx, p, rt, fields)
+		if !ok {
+			return failure(codeInvalidRequest)
+		}
 	}
 	if err != nil {
 		return teamFailure(err)

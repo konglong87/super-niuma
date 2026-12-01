@@ -72,7 +72,22 @@ type Decision struct {
 // one worker bot is enabled). SubmitTask is idempotent for a task ID.
 type Team interface {
 	Ready(ctx context.Context, p control.Principal) (bool, error)
-	SubmitTask(ctx context.Context, p control.Principal, id, text string) (TaskReceipt, error)
+	SubmitTask(ctx context.Context, p control.Principal, id, text string, origin Origin) (TaskReceipt, error)
+}
+
+// Origin says which chat and which person a task came from. The team uses it
+// to pick the memories a bot is reminded of.
+type Origin struct {
+	Chat string
+	User string
+}
+
+// Skills is implemented by a Team that also takes "/skill <name> <text>": it
+// expands the named skill around the text and submits the result as a task,
+// with the skill's bot (if it has one) as the explicit handle. It does not ask
+// a model to read the command.
+type Skills interface {
+	SubmitSkill(ctx context.Context, p control.Principal, id, name, text string, origin Origin) (TaskReceipt, error)
 }
 
 // TaskReceipt is how far a submitted task got. Clarify means no bot could be

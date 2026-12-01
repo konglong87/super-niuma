@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -36,8 +37,13 @@ type Config struct {
 	Store    Store
 	// Artifacts, when set, registers every file a delivered worker Run wrote.
 	Artifacts Artifacts
-	Logger    *slog.Logger
-	Now       func() time.Time
+	// Refs resolves the artifact references a task was submitted with. A task
+	// carrying references while Refs is nil is blocked.
+	Refs RefResolver
+	// Memory, when set, adds reviewed memories to every worker objective.
+	Memory Memory
+	Logger *slog.Logger
+	Now    func() time.Time
 }
 
 // Service is the task flow.
@@ -59,11 +65,15 @@ func New(c Config) (*Service, error) {
 	return &Service{Config: c}, nil
 }
 
-// SubmitInput describes a new task. Handle optionally names the worker.
+// SubmitInput describes a new task. Handle optionally names the worker, Origin
+// the chat and person it came from, and Refs the artifact references
+// (id@version) the worker may read.
 type SubmitInput struct {
 	ID     string
 	Text   string
 	Handle string
+	Origin Origin
+	Refs   []string
 }
 
 // SubmitResult is the task after Submit has driven it as far as it can go.
@@ -82,7 +92,7 @@ func (s *Service) Submit(ctx context.Context, p control.Principal, in SubmitInpu
 	if !control.ValidID(p.Scope) || !control.ValidID(p.Owner) || !control.ValidID(in.ID) || len(in.ID) > MaxIDBytes {
 		return SubmitResult{}, control.ErrInvalid
 	}
-	input := Input{TaskID: in.ID, Text: in.Text, Handle: in.Handle}
+	input := Input{TaskID: in.ID, Text: in.Text, Handle: in.Handle, Origin: in.Origin, Refs: slices.Clone(in.Refs)}
 	title := titleOf(in.Text)
 	if input.Validate() != nil || title == "" {
 		return SubmitResult{}, control.ErrInvalid
@@ -119,7 +129,7 @@ func (s *Service) recordInput(ctx context.Context, p control.Principal, in Input
 	if err != nil {
 		return err
 	}
-	if stored.Text == in.Text && stored.Handle == in.Handle {
+	if stored.sameRequest(in) {
 		return nil
 	}
 	t, err := s.Tasks.Get(ctx, p, in.TaskID)
@@ -430,15 +440,65 @@ func (s *Service) startWorker(ctx context.Context, p control.Principal, t task.T
 	}
 	review := latestReview(links, t.Attempt)
 	var findings []Finding
-	var refs refSet
+	var previous refSet
 	if review != nil {
 		findings = review.Findings
 		// A reworked attempt gets the files of the result the review judged.
-		if refs, err = s.attemptRefs(ctx, p, t.ID, review.Attempt); err != nil {
+		if previous, err = s.attemptRefs(ctx, p, t.ID, review.Attempt); err != nil {
 			return Link{}, "", err
 		}
 	}
-	return s.startRun(ctx, p, t, KindWorker, profile, workerObjective(in.Text, findings, refs), refs.Grants)
+	given, blocked, err := s.givenRefs(ctx, p, in)
+	if blocked != "" || err != nil {
+		return Link{}, blocked, err
+	}
+	memory, err := s.recall(ctx, p, t, in)
+	if err != nil {
+		return Link{}, "", err
+	}
+	refs := mergeRefs(given, previous)
+	return s.startRun(ctx, p, t, KindWorker, profile, workerObjective(in.Text, findings, refs, memory), refs.Grants)
+}
+
+// givenRefs resolves the references the task was submitted with. A non-empty
+// blocked is the reason the task cannot be started at all.
+func (s *Service) givenRefs(ctx context.Context, p control.Principal, in Input) (refSet, string, error) {
+	if len(in.Refs) == 0 {
+		return refSet{}, "", nil
+	}
+	if s.Refs == nil {
+		return refSet{}, "task files are unavailable", nil
+	}
+	grants, err := s.Refs(ctx, p, in.Refs)
+	if permanent(err) {
+		return refSet{}, "task files not found", nil
+	}
+	if err != nil {
+		return refSet{}, "", err
+	}
+	if len(grants) != len(in.Refs) || execution.ValidateArtifactGrants(grants) != nil {
+		return refSet{}, "task files not found", nil
+	}
+	for i, g := range grants {
+		if g.Ref != in.Refs[i] {
+			return refSet{}, "task files not found", nil
+		}
+	}
+	return refSet{Grants: grants, Handed: true}, "", nil
+}
+
+// recall is the reviewed-memory text of the current attempt, empty when no
+// Memory is configured or it has nothing for this task.
+func (s *Service) recall(ctx context.Context, p control.Principal, t task.Task, in Input) (string, error) {
+	if s.Memory == nil {
+		return "", nil
+	}
+	text, err := s.Memory.Recall(ctx, p, t.ID, t.Attempt, t.Assignee, in.Origin)
+	if permanent(err) {
+		s.Logger.WarnContext(ctx, "Super memory recall skipped", "task", t.ID, "attempt", t.Attempt)
+		return "", nil
+	}
+	return clean(text), err
 }
 
 // latestReview is the newest change request of a reviewer made before the

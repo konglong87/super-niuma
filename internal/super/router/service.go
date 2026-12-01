@@ -101,6 +101,8 @@ func (s *Service) Handle(ctx context.Context, e Envelope) (decision Decision, er
 			return rejected(errorCode(startErr)), startErr
 		}
 		return Decision{Action: ActionRun, Code: CodeAccepted, RunID: run.ID}, nil
+	case "/skill":
+		return s.skill(ctx, p, e, arg)
 	case "/status", "/cancel":
 		if len(fields) != 2 || !control.ValidID(arg) {
 			return decision, control.ErrInvalid
@@ -132,7 +134,12 @@ func (s *Service) freeText(ctx context.Context, p control.Principal, e Envelope,
 		return clarify, nil
 	}
 	id := TaskID(e.Provider, e.Account, e.MessageID)
-	receipt, err := s.team.SubmitTask(ctx, p, id, text)
+	receipt, err := s.team.SubmitTask(ctx, p, id, text, Origin{Chat: e.Chat, User: e.Sender})
+	return taskDecision(id, receipt, err)
+}
+
+// taskDecision turns the team's answer to a submitted task into a decision.
+func taskDecision(id string, receipt TaskReceipt, err error) (Decision, error) {
 	if err != nil {
 		return rejected(errorCode(err)), err
 	}
@@ -212,4 +219,30 @@ func errorCode(err error) string {
 	default:
 		return CodeUnavailable
 	}
+}
+
+// skill takes "/skill <name> <text>". The text is passed on as typed; only the
+// team knows what the skill adds to it.
+func (s *Service) skill(ctx context.Context, p control.Principal, e Envelope, arg string) (Decision, error) {
+	skills, ok := s.team.(Skills)
+	if !ok {
+		return rejected(CodeCommand), control.ErrDenied
+	}
+	name, text := arg, ""
+	if i := strings.IndexFunc(arg, unicode.IsSpace); i >= 0 {
+		name, text = arg[:i], strings.TrimSpace(arg[i:])
+	}
+	if name == "" || text == "" {
+		return Decision{Action: ActionRejected, Code: CodeInvalid}, control.ErrInvalid
+	}
+	ready, err := s.team.Ready(ctx, p)
+	if err != nil {
+		return rejected(errorCode(err)), err
+	}
+	if !ready {
+		return Decision{Action: ActionClarification, Code: CodeClarification}, nil
+	}
+	id := TaskID(e.Provider, e.Account, e.MessageID)
+	receipt, err := skills.SubmitSkill(ctx, p, id, name, text, Origin{Chat: e.Chat, User: e.Sender})
+	return taskDecision(id, receipt, err)
 }
