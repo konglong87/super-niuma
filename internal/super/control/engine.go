@@ -33,6 +33,9 @@ type Engine struct {
 	// Artifacts serves the snapshots a Run lists. Without it such a Run
 	// fails its jobs with SafeArtifactsUnavailable.
 	Artifacts execution.ArtifactReader
+	// Proposals receives the memory and handoff proposals jobs submit. Nil
+	// means jobs get no proposal tools.
+	Proposals execution.ProposalSink
 
 	wake *wakeSignal // lazily created; a pointer keeps Engine copyable
 }

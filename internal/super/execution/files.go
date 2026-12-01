@@ -216,5 +216,6 @@ func newRegistry(fs *workspaceFS, state *attemptState) *tools.Registry {
 	}
 	registerDeviceTools(registry, state.request.Device, state)
 	registerArtifactTool(registry, state)
+	registerProposalTools(registry, state)
 	return registry
 }

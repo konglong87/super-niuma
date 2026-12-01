@@ -46,6 +46,17 @@ never load configuration from the worker workspace.
   `MaxFileBytes`), and rejects content that differs from the listed hash or
   size. Reader errors map to `execution_artifact_*` codes; their text is never
   shown. The tool's description lists each ref, path and size.
+- `super_memory_propose` and `super_handoff_propose` exist only when a Request
+  carries a `ProposalSink` (and a valid `Scope`). Each call only submits a
+  proposal for review and says so; nothing is applied. Per attempt, at most 5
+  calls of each kind reach the sink. Memory input is `{layer: global|bot|chat|user,
+  text}` (text up to 1000 bytes); handoff input is `{handle, text, refs}` (bot
+  handle rules, text up to 4 KiB, refs unique and among the Request's
+  `Artifacts`). Text must be non-empty UTF-8 without control characters other
+  than newline. Invalid input, the call limit and sink errors return a safe code
+  (`proposal_invalid`, `proposal_limit`, `proposal_unavailable`) to the model and
+  the attempt continues; the sink's error text is never shown. Calls count as
+  tool calls and model turns like any other tool.
 - Only the explicit guarded tools exist. No shell, hooks, MCP, Agent/Task,
   worktree creation, recorder, inherited telemetry sink or automatic compaction
   is enabled. A globally enabled prompt dump makes preflight fail rather than

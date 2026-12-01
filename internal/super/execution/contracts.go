@@ -57,9 +57,12 @@ type Request struct {
 	ReadPaths, WritePaths                           []string
 	// Scope, Artifacts and ArtifactReader give the attempt read-only access
 	// to registered artifact snapshots; with no Artifacts there is no tool.
-	Scope                     string
-	Artifacts                 []ArtifactGrant
-	ArtifactReader            ArtifactReader
+	Scope          string
+	Artifacts      []ArtifactGrant
+	ArtifactReader ArtifactReader
+	// Proposals, when set, adds the memory and handoff proposal tools. Their
+	// calls only submit proposals; see ProposalSink.
+	Proposals                 ProposalSink
 	Dependencies              []Dependency
 	VerificationFailures      []VerificationFinding
 	MaxTurns, MaxOutputTokens int

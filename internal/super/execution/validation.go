@@ -52,6 +52,9 @@ func validateRequest(r Request) (string, string, error) {
 	if len(r.Artifacts) > 0 && (r.ArtifactReader == nil || !validID(r.Scope) || ValidateArtifactGrants(r.Artifacts) != nil) {
 		return "", "", ErrInvalid
 	}
+	if r.Proposals != nil && !validID(r.Scope) {
+		return "", "", ErrInvalid
+	}
 	total := len(platformPrelude)
 	for _, s := range []string{r.Objective, r.Instruction, r.SystemPrompt} {
 		if !utf8.ValidString(s) || strings.ContainsRune(s, 0) || len(s) > MaxInputBytes {
