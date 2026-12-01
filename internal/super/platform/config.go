@@ -40,6 +40,7 @@ type Config struct {
 	Version        int                     `json:"version"`
 	Workers        int                     `json:"workers"`
 	Profiles       []Profile               `json:"profiles"`
+	Team           *TeamConfig             `json:"team,omitempty"`
 }
 
 type configStore struct {
@@ -97,6 +98,9 @@ func decodeConfig(data []byte) (Config, error) {
 		if err != nil || e != nil || n < 0 || n > 65535 || (host != "127.0.0.1" && host != "::1") {
 			return Config{}, control.ErrInvalid
 		}
+	}
+	if err := validateTeam(c.Team); err != nil {
+		return Config{}, err
 	}
 	if len(c.Accounts) > channelbridge.MaxAccounts || len(c.Bindings) > router.MaxBindings {
 		return Config{}, control.ErrInvalid
