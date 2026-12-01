@@ -44,7 +44,10 @@ never load configuration from the worker workspace.
   `{Ref, Path, SHA256, Bytes}`) and carries an `ArtifactReader`. It reads, by
   `id@version` ref, only a listed snapshot, whole or not at all (up to
   `MaxFileBytes`), and rejects content that differs from the listed hash or
-  size. Reader errors map to `execution_artifact_*` codes; their text is never
+  size. UTF-8 content is returned unchanged. Other content is returned as
+  `encoding: base64` and `media_type: <net/http.DetectContentType>` lines, a
+  blank line, then the standard base64 body; the whole result must fit
+  `MaxResultBytes`, otherwise `execution_artifact_too_large`. Reader errors map to `execution_artifact_*` codes; their text is never
   shown. The tool's description lists each ref, path and size.
 - `super_memory_propose` and `super_handoff_propose` exist only when a Request
   carries a `ProposalSink` (and a valid `Scope`). Each call only submits a

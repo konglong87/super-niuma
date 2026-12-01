@@ -3,8 +3,10 @@
 package execution
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -245,12 +247,7 @@ func TestArtifactToolRejectsContentThatDiffersFromTheGrant(t *testing.T) {
 	for name, mutate := range map[string]func(*Request, *fakeArtifactReader){
 		"other bytes":  func(_ *Request, r *fakeArtifactReader) { r.data["art-1@1"] = []byte("snapshot BODY") },
 		"other length": func(_ *Request, r *fakeArtifactReader) { r.data["art-1@1"] = []byte("short") },
-		"not utf8": func(req *Request, r *fakeArtifactReader) {
-			bad := []byte{0xff, 0xfe}
-			r.data["art-1@1"] = bad
-			req.Artifacts = []ArtifactGrant{grantFor("art-1@1", "artifacts/report.md", bad)}
-		},
-		"missing": func(_ *Request, r *fakeArtifactReader) { delete(r.data, "art-1@1") },
+		"missing":      func(_ *Request, r *fakeArtifactReader) { delete(r.data, "art-1@1") },
 	} {
 		t.Run(name, func(t *testing.T) {
 			req, reader := artifactRequest(t, "snapshot body")
@@ -258,6 +255,82 @@ func TestArtifactToolRejectsContentThatDiffersFromTheGrant(t *testing.T) {
 			_, err, _, _ := callArtifactTool(t, req, `{"ref":"art-1@1"}`)
 			if FailureCode(err) != string(CodeArtifactUnavailable) {
 				t.Fatalf("code=%q err=%v", FailureCode(err), err)
+			}
+		})
+	}
+}
+
+// pngBytes starts with the PNG signature; the 0x89 lead byte is not valid UTF-8.
+func pngBytes(n int) []byte {
+	b := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
+	return append(b, bytes.Repeat([]byte{'a'}, n-len(b))...)
+}
+
+func TestArtifactToolReturnsBinaryAsBase64WithMediaType(t *testing.T) {
+	png := pngBytes(64)
+	req, _ := artifactRequest(t, string(png))
+	_, err, _, seen := callArtifactTool(t, req, `{"ref":"art-1@1"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	header, body, ok := strings.Cut(seen, "\n\n")
+	if !ok || header != "encoding: base64\nmedia_type: image/png" {
+		t.Fatalf("header %q ok=%v", header, ok)
+	}
+	got, err := base64.StdEncoding.DecodeString(body)
+	if err != nil || !bytes.Equal(got, png) {
+		t.Fatalf("decoded body differs: err=%v", err)
+	}
+}
+
+func TestArtifactToolKeepsUTF8AboveBinaryLimitAsText(t *testing.T) {
+	text := strings.Repeat("é", MaxResultBytes)
+	req, _ := artifactRequest(t, text)
+	_, err, _, seen := callArtifactTool(t, req, `{"ref":"art-1@1"}`)
+	if err != nil || seen != text {
+		t.Fatalf("err=%v seen=%d bytes, want the text unchanged", err, len(seen))
+	}
+}
+
+// The image/png framing ("encoding: base64\nmedia_type: image/png\n\n") is 40
+// bytes, so the largest PNG whose whole result fits MaxResultBytes is 12258 raw
+// bytes; MaxFileBytes is not the binding bound here.
+func TestArtifactToolBinaryLimitIsTheSmallerBound(t *testing.T) {
+	const limit = 12258
+	if got := len("encoding: base64\nmedia_type: image/png\n\n") + base64.StdEncoding.EncodedLen(limit); got != MaxResultBytes {
+		t.Fatalf("framing arithmetic: result of %d bytes, want %d", got, MaxResultBytes)
+	}
+	t.Run("exactly the limit is returned as base64", func(t *testing.T) {
+		req, _ := artifactRequest(t, string(pngBytes(limit)))
+		_, err, _, seen := callArtifactTool(t, req, `{"ref":"art-1@1"}`)
+		_, body, _ := strings.Cut(seen, "\n\n")
+		if err != nil || len(seen) > MaxResultBytes {
+			t.Fatalf("err=%v seen=%d bytes", err, len(seen))
+		}
+		if got, err := base64.StdEncoding.DecodeString(body); err != nil || len(got) != limit {
+			t.Fatalf("decoded %d bytes, err=%v", len(got), err)
+		}
+	})
+	t.Run("one byte over the limit is too large", func(t *testing.T) {
+		req, _ := artifactRequest(t, string(pngBytes(limit+1)))
+		_, err, _, seen := callArtifactTool(t, req, `{"ref":"art-1@1"}`)
+		if FailureCode(err) != string(CodeArtifactTooLarge) || seen != "" {
+			t.Fatalf("err=%v seen=%d bytes", err, len(seen))
+		}
+	})
+}
+
+func TestArtifactToolBinaryHashMismatchStillFails(t *testing.T) {
+	png := pngBytes(64)
+	flipped := append([]byte(nil), png...)
+	flipped[len(flipped)-1] ^= 0xff
+	for name, served := range map[string][]byte{"other bytes": flipped, "other length": png[:len(png)-1]} {
+		t.Run(name, func(t *testing.T) {
+			req, reader := artifactRequest(t, string(png))
+			reader.data["art-1@1"] = served
+			_, err, _, seen := callArtifactTool(t, req, `{"ref":"art-1@1"}`)
+			if FailureCode(err) != string(CodeArtifactUnavailable) || seen != "" {
+				t.Fatalf("code=%q seen=%d bytes", FailureCode(err), len(seen))
 			}
 		})
 	}

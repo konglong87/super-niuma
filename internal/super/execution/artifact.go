@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -103,7 +105,7 @@ func newArtifactTool(state *attemptState) *artifactTool {
 	r := state.request
 	grants := make(map[string]ArtifactGrant, len(r.Artifacts))
 	var b strings.Builder
-	b.WriteString("Read one registered artifact snapshot (read-only, UTF-8, whole content or an error) by its ref. Only these refs may be read:")
+	b.WriteString("Read one registered artifact snapshot (read-only, whole content or an error) by its ref. UTF-8 content is returned as is; other content is returned as base64 with encoding and media_type lines. Only these refs may be read:")
 	for _, g := range r.Artifacts {
 		grants[g.Ref] = g
 		fmt.Fprintf(&b, "\n- ref %s path %s bytes %d", g.Ref, g.Path, g.Bytes)
@@ -153,14 +155,29 @@ func (t *artifactTool) Run(ctx context.Context, raw json.RawMessage, _ tools.Con
 		return fail(codedFailure(CodeArtifactTooLarge))
 	}
 	digest := sha256.Sum256(data)
-	if int64(len(data)) != grant.Bytes || hex.EncodeToString(digest[:]) != grant.SHA256 || !utf8.Valid(data) {
+	if int64(len(data)) != grant.Bytes || hex.EncodeToString(digest[:]) != grant.SHA256 {
 		return fail(codedFailure(CodeArtifactUnavailable))
+	}
+	content := string(data)
+	if !utf8.Valid(data) {
+		// Raw bytes are capped by MaxFileBytes above; the whole base64 result,
+		// framing included, must also fit one tool result (MaxResultBytes).
+		content = binaryArtifactResult(data)
+		if len(content) > MaxResultBytes {
+			return fail(codedFailure(CodeArtifactTooLarge))
+		}
 	}
 	if err := t.state.authorize(ctx); err != nil {
 		return fail(err)
 	}
 	t.state.log(actionToolEnd, codeOK)
-	return tools.Result{Content: string(data)}
+	return tools.Result{Content: content}
+}
+
+// binaryArtifactResult labels non-UTF-8 content: the media type is sniffed from
+// the bytes by net/http, and the body is their standard base64 encoding.
+func binaryArtifactResult(data []byte) string {
+	return "encoding: base64\nmedia_type: " + http.DetectContentType(data) + "\n\n" + base64.StdEncoding.EncodeToString(data)
 }
 
 // artifactReadFailure maps whatever a reader returned to a safe failure; the
