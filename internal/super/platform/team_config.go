@@ -19,6 +19,7 @@ const (
 	maxKeywordBytes   = 64
 	maxClassifierName = task.MaxModelBytes
 	maxTimezoneBytes  = 64
+	maxDailyTokens    = 1 << 40
 )
 
 // TeamConfig is the optional bot-team section of platform.json. Bots live in
@@ -55,6 +56,10 @@ type TeamRule struct {
 type TeamClassifier struct {
 	Provider string `json:"provider,omitempty"`
 	Model    string `json:"model,omitempty"`
+	// DailyTokens caps the tokens the classifier may use per scope and UTC
+	// day, counting what each request reserves until its real usage is known.
+	// 0 or absent means no cap.
+	DailyTokens int `json:"daily_tokens,omitempty"`
 }
 
 func (c TeamConfig) rules() []dispatch.Rule {
@@ -95,6 +100,9 @@ func validateTeam(t *TeamConfig) error {
 	}
 	if c := t.Classifier; c != nil {
 		if (c.Provider != "" && !control.ValidID(c.Provider)) || (c.Model == "" && c.Provider != "") || !plainText(c.Model, maxClassifierName) {
+			return control.ErrInvalid
+		}
+		if c.DailyTokens < 0 || c.DailyTokens > maxDailyTokens || (c.DailyTokens > 0 && c.Model == "") {
 			return control.ErrInvalid
 		}
 	}

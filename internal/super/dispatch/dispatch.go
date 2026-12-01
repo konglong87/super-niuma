@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/konglong87/super-niuma/internal/super/control"
+	"github.com/konglong87/super-niuma/internal/super/execution"
 	"github.com/konglong87/super-niuma/internal/super/task"
 )
 
@@ -43,6 +44,7 @@ const (
 	codeClassifierTimeout   = "classifier_timeout"
 	codeClassifierOutOfList = "classifier_out_of_range"
 	codeClassifierInvalid   = "classifier_invalid"
+	codeClassifierBudget    = "classifier_budget"
 )
 
 // ClarifyError is ErrNeedsClarification with the reason it was returned.
@@ -189,6 +191,8 @@ func (d *Dispatcher) Decide(ctx context.Context, in Input) (task.Assignment, err
 			code = codeClassifierOutOfList
 		case cerr == errBadModel:
 			code = codeClassifierInvalid
+		case errors.Is(cerr, execution.ErrBudget):
+			code = codeClassifierBudget
 		}
 		d.logger.WarnContext(ctx, "Super dispatch classifier unusable", "action", "dispatch.classifier", "code", code)
 		fallbackReason = "分类器失败，使用默认对象"

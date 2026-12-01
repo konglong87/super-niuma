@@ -37,12 +37,17 @@ const (
 // worker Runs and review Runs, telling them apart by the request alone, and
 // records what it was asked so tests can check the prompts.
 type teamExecutor struct {
-	mu        sync.Mutex
-	pick      string              // handle the classifier answers
-	verdicts  map[string][]string // task marker -> queued review answers
-	classify  int
-	workerObj []string
-	seen      []seenRequest // worker and review requests, in order
+	mu       sync.Mutex
+	pick     string              // handle the classifier answers
+	verdicts map[string][]string // task marker -> queued review answers
+	classify int
+	// classReserve is what the classifier turn reserves (input, output) and
+	// classUsage what it reports back; the defaults are 1 and 1 with no usage
+	// report, which keeps the reservation charged.
+	classReserve [2]int
+	classUsage   *execution.Usage
+	workerObj    []string
+	seen         []seenRequest // worker and review requests, in order
 	// workerHook and reviewHook, when set, run inside the matching Run the way
 	// the model's tool calls would, and may use the request's proposal sink.
 	workerHook func(ctx context.Context, r execution.Request)
@@ -82,8 +87,17 @@ func (x *teamExecutor) Execute(ctx context.Context, r execution.Request) (execut
 		if r.MaxTurns != 1 || len(r.ReadPaths) != 0 || len(r.WritePaths) != 0 {
 			return execution.Result{}, errors.New("classifier request is not a bare single turn")
 		}
-		if err := r.Budget.Reserve(ctx, "probe", 1, 1); err != nil {
+		inTok, outTok, id := 1, 1, r.AttemptID+".model.1"
+		if x.classReserve[1] > 0 {
+			inTok, outTok = x.classReserve[0], x.classReserve[1]
+		}
+		if err := r.Budget.Reserve(ctx, id, inTok, outTok); err != nil {
 			return execution.Result{}, err
+		}
+		if x.classUsage != nil {
+			if err := r.Budget.Settle(ctx, id, *x.classUsage, true); err != nil {
+				return execution.Result{}, err
+			}
 		}
 		out, _ := json.Marshal(map[string]string{"handle": x.pick, "reason": "fits the responsibility"})
 		return execution.Result{Text: string(out), UsageKnown: true}, nil
@@ -427,7 +441,7 @@ func TestTeamEndToEndRuleAndModelDispatch(t *testing.T) {
 
 func TestTeamClassifierWorkspace(t *testing.T) {
 	h := newTeamHarness(t, ruleTeam())
-	cl, err := h.svc.team.classifierFor(TeamClassifier{Model: "m1"})
+	cl, err := h.svc.team.classifierFor("team", TeamClassifier{Model: "m1"})
 	if err != nil || cl == nil {
 		t.Fatal(err)
 	}
@@ -439,10 +453,10 @@ func TestTeamClassifierWorkspace(t *testing.T) {
 	if real, _ := filepath.EvalSymlinks(dir); real != dir {
 		t.Fatal("workspace is not canonical")
 	}
-	if again, _ := h.svc.team.classifierFor(TeamClassifier{Model: "m1"}); again != cl {
+	if again, _ := h.svc.team.classifierFor("team", TeamClassifier{Model: "m1"}); again != cl {
 		t.Fatal("classifier rebuilt for the same route")
 	}
-	if other, _ := h.svc.team.classifierFor(TeamClassifier{Model: "m2"}); other == cl || h.svc.team.workspace != dir {
+	if other, _ := h.svc.team.classifierFor("team", TeamClassifier{Model: "m2"}); other == cl || h.svc.team.workspace != dir {
 		t.Fatal("route change must rebuild the classifier in the same workspace")
 	}
 	h.svc.Close()
