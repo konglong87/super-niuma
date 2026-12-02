@@ -56,6 +56,14 @@ const (
 	ClarifyExpiredReason = "等待澄清超时"
 	// MaxReconcileTasks is how many open tasks one Reconcile scan examines.
 	MaxReconcileTasks = 500
+	// MaxRecoverableRetries is how many times one attempt of a task may start a
+	// Run again after a recoverable failure, workers and reviews together.
+	MaxRecoverableRetries = 3
+	// RetryBackoff1, RetryBackoff2 and RetryBackoff3 are the waits before the
+	// first, second and third recoverable retry of an attempt.
+	RetryBackoff1 = 1 * time.Minute
+	RetryBackoff2 = 5 * time.Minute
+	RetryBackoff3 = 15 * time.Minute
 	// IngressAccount names the Run ingress domain used for task-driven Runs.
 	IngressAccount = "taskflow"
 )
@@ -234,6 +242,50 @@ type Store interface {
 	GetLink(ctx context.Context, scope, taskID string, attempt int, kind Kind) (Link, error)
 	Links(ctx context.Context, scope, taskID string) ([]Link, error)
 	SetFindings(ctx context.Context, scope, taskID string, attempt int, kind Kind, findings []Finding) error
+	// InsertRetry records a scheduled retry unless the attempt already has a
+	// retry with that number, and returns the stored row.
+	InsertRetry(ctx context.Context, scope string, r Retry) (Retry, error)
+	// Retries returns every retry of a task, oldest attempt and number first.
+	Retries(ctx context.Context, scope, taskID string) ([]Retry, error)
+	// StartRetry records the Run of a scheduled retry and, in the same write,
+	// points the link of the retry's attempt and kind at it. Repeating it with
+	// the same Run changes nothing; another Run is control.ErrConflict.
+	StartRetry(ctx context.Context, scope, taskID string, attempt, n int, runID string) (Link, error)
+}
+
+// retryDelay is how long retry n (1-based) of an attempt waits.
+func retryDelay(n int) time.Duration {
+	switch n {
+	case 1:
+		return RetryBackoff1
+	case 2:
+		return RetryBackoff2
+	}
+	return RetryBackoff3
+}
+
+// Retry is one recoverable retry of an attempt: why it was scheduled
+// (SafeCode, never raw provider text), the earliest time it may start (DueAt)
+// and, once the new Run exists, which Run it is (RunID, empty until then).
+// N counts the retries of the attempt, workers and reviews together, from 1.
+type Retry struct {
+	TaskID    string
+	Attempt   int
+	N         int
+	Kind      Kind
+	SafeCode  string
+	DueAt     time.Time
+	RunID     string
+	CreatedAt time.Time
+}
+
+// Validate checks a retry's own fields.
+func (r Retry) Validate() error {
+	if !control.ValidID(r.TaskID) || r.Attempt < 1 || r.N < 1 || r.N > MaxRecoverableRetries || !r.Kind.valid() || !control.ValidID(r.SafeCode) ||
+		r.DueAt.IsZero() || r.CreatedAt.IsZero() || (r.RunID != "" && !control.ValidID(r.RunID)) {
+		return control.ErrInvalid
+	}
+	return nil
 }
 
 // Validate checks a link's own fields.

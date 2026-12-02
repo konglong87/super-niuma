@@ -47,7 +47,7 @@ func TestExecClassifierRequestShape(t *testing.T) {
 		t.Fatalf("got %q %q %q %v", h, reason, model, err)
 	}
 	r := ex.got[0]
-	if r.MaxTurns != 1 || r.MaxOutputTokens != 256 || r.Provider != "p" || r.Model != "classify-1" || r.Workspace != "/work/empty" {
+	if r.MaxTurns != 1 || r.MaxOutputTokens != 1024 || r.Provider != "p" || r.Model != "classify-1" || r.Workspace != "/work/empty" {
 		t.Fatalf("request = %+v", r)
 	}
 	if len(r.ReadPaths) != 0 || len(r.WritePaths) != 0 || len(r.Dependencies) != 0 || len(r.VerificationFailures) != 0 || r.Device != nil {

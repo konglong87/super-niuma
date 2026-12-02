@@ -239,3 +239,129 @@ func (s *Store) GetLinkByRun(ctx context.Context, scope, runID string) (taskflow
 	}
 	return l, nil
 }
+
+const retryColumns = "task_id,attempt,n,kind,safe_code,due_at_ms,run_id,created_at_ms"
+
+func scanRetry(row rowScanner) (taskflow.Retry, error) {
+	var r taskflow.Retry
+	var kind string
+	var due, created int64
+	if err := row.Scan(&r.TaskID, &r.Attempt, &r.N, &kind, &r.SafeCode, &due, &r.RunID, &created); err != nil {
+		return taskflow.Retry{}, err
+	}
+	r.Kind, r.DueAt, r.CreatedAt = taskflow.Kind(kind), time.UnixMilli(due).UTC(), time.UnixMilli(created).UTC()
+	if r.Validate() != nil {
+		return taskflow.Retry{}, control.ErrUnavailable
+	}
+	return r, nil
+}
+
+// InsertRetry records a scheduled retry unless the attempt already has one with
+// that number, and returns the stored row.
+func (s *Store) InsertRetry(ctx context.Context, scope string, r taskflow.Retry) (taskflow.Retry, error) {
+	if !control.ValidID(scope) || r.Validate() != nil || r.RunID != "" {
+		return taskflow.Retry{}, control.ErrInvalid
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return taskflow.Retry{}, controlStorageError(ctx, err)
+	}
+	defer tx.Rollback()
+	existing, err := scanRetry(tx.QueryRowContext(ctx, "SELECT "+retryColumns+" FROM super_task_retries WHERE scope=? AND task_id=? AND attempt=? AND n=?", scope, r.TaskID, r.Attempt, r.N))
+	if err == nil {
+		return existing, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return taskflow.Retry{}, taskFlowError(ctx, err)
+	}
+	var tasks int
+	if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM super_tasks WHERE scope=? AND id=?", scope, r.TaskID).Scan(&tasks); err != nil {
+		return taskflow.Retry{}, controlStorageError(ctx, err)
+	}
+	if tasks == 0 {
+		return taskflow.Retry{}, control.ErrNotFound
+	}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO super_task_retries(scope,task_id,attempt,n,kind,safe_code,due_at_ms,run_id,created_at_ms) VALUES(?,?,?,?,?,?,?,'',?)`,
+		scope, r.TaskID, r.Attempt, r.N, string(r.Kind), r.SafeCode, r.DueAt.UnixMilli(), r.CreatedAt.UnixMilli()); err != nil {
+		return taskflow.Retry{}, controlStorageError(ctx, err)
+	}
+	if err = tx.Commit(); err != nil {
+		return taskflow.Retry{}, controlStorageError(ctx, err)
+	}
+	r.DueAt, r.CreatedAt = r.DueAt.UTC().Truncate(time.Millisecond), r.CreatedAt.UTC().Truncate(time.Millisecond)
+	return r, nil
+}
+
+// Retries returns every retry of a task, oldest attempt and number first.
+func (s *Store) Retries(ctx context.Context, scope, taskID string) ([]taskflow.Retry, error) {
+	if !control.ValidID(scope) || !control.ValidID(taskID) {
+		return nil, control.ErrInvalid
+	}
+	rows, err := s.db.QueryContext(ctx, "SELECT "+retryColumns+" FROM super_task_retries WHERE scope=? AND task_id=? ORDER BY attempt, n", scope, taskID)
+	if err != nil {
+		return nil, controlStorageError(ctx, err)
+	}
+	defer rows.Close()
+	out := []taskflow.Retry{}
+	for rows.Next() {
+		r, err := scanRetry(rows)
+		if err != nil {
+			return nil, taskFlowError(ctx, err)
+		}
+		out = append(out, r)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, controlStorageError(ctx, err)
+	}
+	return out, nil
+}
+
+// StartRetry records the Run of a scheduled retry and points the link of the
+// retry's attempt and kind at it, in one transaction: a reader sees either the
+// failed Run still linked and the retry pending, or the new Run linked and the
+// retry started.
+func (s *Store) StartRetry(ctx context.Context, scope, taskID string, attempt, n int, runID string) (taskflow.Link, error) {
+	if !control.ValidID(scope) || !control.ValidID(taskID) || attempt < 1 || n < 1 || !control.ValidID(runID) {
+		return taskflow.Link{}, control.ErrInvalid
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return taskflow.Link{}, controlStorageError(ctx, err)
+	}
+	defer tx.Rollback()
+	r, err := scanRetry(tx.QueryRowContext(ctx, "SELECT "+retryColumns+" FROM super_task_retries WHERE scope=? AND task_id=? AND attempt=? AND n=?", scope, taskID, attempt, n))
+	if err != nil {
+		return taskflow.Link{}, taskFlowError(ctx, err)
+	}
+	switch {
+	case r.RunID == runID:
+	case r.RunID != "":
+		return taskflow.Link{}, control.ErrConflict
+	default:
+		var used int
+		if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM super_task_runs WHERE scope=? AND run_id=?", scope, runID).Scan(&used); err != nil {
+			return taskflow.Link{}, controlStorageError(ctx, err)
+		}
+		if used != 0 {
+			return taskflow.Link{}, control.ErrConflict
+		}
+		res, err := tx.ExecContext(ctx, `UPDATE super_task_runs SET run_id=? WHERE scope=? AND task_id=? AND attempt=? AND kind=?`, runID, scope, taskID, attempt, string(r.Kind))
+		if err != nil {
+			return taskflow.Link{}, controlStorageError(ctx, err)
+		}
+		if c, err := res.RowsAffected(); err != nil || c != 1 {
+			return taskflow.Link{}, control.ErrNotFound
+		}
+		if _, err = tx.ExecContext(ctx, `UPDATE super_task_retries SET run_id=? WHERE scope=? AND task_id=? AND attempt=? AND n=?`, runID, scope, taskID, attempt, n); err != nil {
+			return taskflow.Link{}, controlStorageError(ctx, err)
+		}
+	}
+	l, err := scanTaskRun(tx.QueryRowContext(ctx, "SELECT "+taskRunColumns+" FROM super_task_runs WHERE scope=? AND task_id=? AND attempt=? AND kind=?", scope, taskID, attempt, string(r.Kind)))
+	if err != nil {
+		return taskflow.Link{}, taskFlowError(ctx, err)
+	}
+	if err = tx.Commit(); err != nil {
+		return taskflow.Link{}, controlStorageError(ctx, err)
+	}
+	return l, nil
+}

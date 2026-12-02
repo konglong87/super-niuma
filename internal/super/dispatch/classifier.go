@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -21,9 +22,12 @@ const (
 	DefaultClassifyTimeout = 20 * time.Second
 	MaxClassifyTimeout     = 60 * time.Second
 
-	classifierMaxTokens = 256
-	maxTextBytes        = 4096 // user text shown to the model
-	maxDutyBytes        = 400  // one Bot's responsibility shown to the model
+	classifierMaxTokens = 1024
+	// classifierAttempts is the first request plus one retry. Only a truncated
+	// or empty reply is retried; see Classify.
+	classifierAttempts = 2
+	maxTextBytes       = 4096 // user text shown to the model
+	maxDutyBytes       = 400  // one Bot's responsibility shown to the model
 )
 
 const systemPrompt = `You are a task dispatcher. Pick exactly one handle from the candidate list for the task.
@@ -44,8 +48,11 @@ type ExecConfig struct {
 	Workspace string
 	Timeout   time.Duration // 0 means DefaultClassifyTimeout; capped at MaxClassifyTimeout
 	// Budget pays for the model requests of every Classify call. Nil lets
-	// exactly one request through per call and counts it against nothing.
+	// exactly one request through per attempt and counts it against nothing.
 	Budget execution.Budget
+	// Logger receives the retry line, which carries only a code and a count.
+	// Nil discards logs.
+	Logger *slog.Logger
 }
 
 // ExecClassifier is a Classifier backed by one single-turn execution.Executor
@@ -67,6 +74,9 @@ func NewExecClassifier(cfg ExecConfig) (*ExecClassifier, error) {
 	if cfg.Timeout > MaxClassifyTimeout {
 		cfg.Timeout = MaxClassifyTimeout
 	}
+	if cfg.Logger == nil {
+		cfg.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
 	return &ExecClassifier{cfg: cfg, t0: time.Now().UnixNano()}, nil
 }
 
@@ -81,6 +91,9 @@ type reply struct {
 }
 
 // Classify implements Classifier. Errors never carry the text or the output.
+// A truncated or empty reply gets one more request inside the same call; every
+// request is charged to the budget, so a refused retry sends nothing to the
+// model. Malformed output, a timeout and a cancelled caller are not retried.
 func (c *ExecClassifier) Classify(ctx context.Context, text string, candidates []Candidate) (string, string, string, error) {
 	list := make([]promptCandidate, len(candidates))
 	for i, cand := range candidates {
@@ -94,20 +107,38 @@ func (c *ExecClassifier) Classify(ctx context.Context, text string, candidates [
 	if strings.TrimSpace(text) == "" {
 		return "", "", "", execution.ErrInvalid
 	}
+	ctx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
+	defer cancel()
+	for attempt := 1; attempt <= classifierAttempts; attempt++ {
+		var out reply
+		var retryCode string
+		out, retryCode, err = c.attempt(ctx, text, string(data))
+		if err == nil {
+			return out.Handle, out.Reason, c.cfg.Model, nil
+		}
+		if retryCode == "" || attempt == classifierAttempts || ctx.Err() != nil {
+			break
+		}
+		c.cfg.Logger.WarnContext(ctx, "Super dispatch classifier retry", "action", "dispatch.classifier.retry", "code", retryCode, "attempt", attempt)
+	}
+	return "", "", "", err
+}
+
+// attempt sends one model request. retryCode names why a second request may
+// succeed (the output was truncated or empty); it is empty otherwise.
+func (c *ExecClassifier) attempt(ctx context.Context, text, candidates string) (reply, string, error) {
 	id := fmt.Sprintf("dispatch-%d-%d", c.t0, c.seq.Add(1))
 	budget := c.cfg.Budget
 	if budget == nil {
 		budget = &oneShotBudget{}
 	}
-	ctx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
-	defer cancel()
 	res, err := c.cfg.Executor.Execute(ctx, execution.Request{
 		RunID: id, JobID: id, AttemptID: id,
 		Workspace: c.cfg.Workspace,
 		Objective: text,
 		// Candidates are control-plane data, not user text; they ride in the
 		// instruction as JSON so the model sees them as values.
-		Instruction:     "Candidates (JSON): " + string(data),
+		Instruction:     "Candidates (JSON): " + candidates,
 		SystemPrompt:    systemPrompt,
 		Provider:        c.cfg.Provider,
 		Model:           c.cfg.Model,
@@ -119,15 +150,19 @@ func (c *ExecClassifier) Classify(ctx context.Context, text string, candidates [
 	})
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
-			return "", "", "", context.DeadlineExceeded
+			return reply{}, "", context.DeadlineExceeded
 		}
-		return "", "", "", err
+		switch code := execution.FailureCode(err); code {
+		case string(execution.CodeOutputTruncated), string(execution.CodeOutputEmpty):
+			return reply{}, code, err
+		}
+		return reply{}, "", err
+	}
+	if strings.TrimSpace(res.Text) == "" {
+		return reply{}, string(execution.CodeOutputEmpty), ErrClassifierOutput
 	}
 	out, err := parseReply(res.Text)
-	if err != nil {
-		return "", "", "", err
-	}
-	return out.Handle, out.Reason, c.cfg.Model, nil
+	return out, "", err
 }
 
 // parseReply accepts exactly one JSON object {"handle","reason"}: no unknown
@@ -158,9 +193,9 @@ func promptText(s string, max int) string {
 	return truncate(s, max)
 }
 
-// oneShotBudget lets exactly one model request through: the classifier is a
-// single turn without retries, so a second reservation means something is
-// wrong. It is the budget when ExecConfig.Budget is nil; it counts nothing.
+// oneShotBudget lets exactly one model request through per attempt: a second
+// reservation within one attempt means something is wrong. It is the budget
+// when ExecConfig.Budget is nil; it counts nothing.
 type oneShotBudget struct{ used atomic.Bool }
 
 func (b *oneShotBudget) Reserve(context.Context, string, int, int) error {

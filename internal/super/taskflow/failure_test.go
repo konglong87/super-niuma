@@ -22,6 +22,7 @@ func TestBotFailedClassifiesEverySafeCode(t *testing.T) {
 		string(execution.CodeOutputInvalid):     true,
 		string(execution.CodeOutputTooLarge):    true,
 		string(execution.CodeOutputRefused):     true,
+		"execution_turn_limit":                  true,
 
 		// shutdown, leases, authority, stops
 		control.SafeInterrupted:                false,
@@ -46,12 +47,12 @@ func TestBotFailedClassifiesEverySafeCode(t *testing.T) {
 		string(execution.CodeOK):               false,
 		string(execution.CodeUnknown):          false,
 		string(execution.CodeInvalidRequest):   false,
-		string(execution.CodeUnavailable):      false,
+		string(execution.CodeUnavailable):      false, // recoverable, not the bot's
 		string(execution.CodeAuthorityRevoked): false,
 		string(execution.CodeBudgetDenied):     false,
 		string(execution.CodeBudgetSettlement): false,
 		string(execution.CodeCancelled):        false,
-		string(execution.CodeNetwork):          false,
+		string(execution.CodeNetwork):          false, // recoverable, not the bot's
 		string(execution.CodeHTTPUnauthorized): false,
 		string(execution.CodeHTTPForbidden):    false,
 		string(execution.CodeHTTPRateLimited):  false,
@@ -98,3 +99,121 @@ func TestInterruptedJobVetoesAnAttributableRun(t *testing.T) {
 }
 
 const workerFaultCode = string(execution.CodeTimeout)
+
+// Every safe code a Failed Run can carry today, with whether a worker Run and a
+// review Run that fail with it are started again after a delay. A code that is
+// not listed is covered by the "unknown means no" check.
+func TestRecoverableRunClassifiesEverySafeCode(t *testing.T) {
+	type verdict struct{ worker, review bool }
+	codes := map[string]verdict{
+		// the model line, not the bot or the task
+		string(execution.CodeHTTPRateLimited): {true, true},
+		string(execution.CodeUnavailable):     {true, true},
+		string(execution.CodeNetwork):         {true, true},
+		string(execution.CodeHTTPFailure):     {true, true},
+		// an empty answer is a flaky reviewer, but a worker's own failure
+		string(execution.CodeOutputEmpty): {false, true},
+
+		// the bot's own attempt
+		"verification_failed":                   {},
+		string(execution.CodeTimeout):           {},
+		string(execution.CodeBudgetExceeded):    {},
+		string(execution.CodeOutputTruncated):   {},
+		string(execution.CodeOutputUnsupported): {},
+		string(execution.CodeOutputInvalid):     {},
+		string(execution.CodeOutputTooLarge):    {},
+		string(execution.CodeOutputRefused):     {},
+		"execution_turn_limit":                  {},
+
+		// everything else needs a person
+		control.SafeInterrupted:                   {},
+		control.SafeAuthorityRevoked:              {},
+		control.SafeIntakeCancelled:               {},
+		"lease_lost":                              {},
+		"verification_lease_lost":                 {},
+		"delivery_outcome_unknown":                {},
+		"root_stopped":                            {},
+		"cancelled":                               {},
+		"cancel_requested":                        {},
+		"operator_abandoned_no_retry":             {},
+		"operator_stop_confirmed":                 {},
+		"outcome_still_unknown":                   {},
+		"operator_abandoned":                      {},
+		"usage_unknown":                           {},
+		"budget_violation":                        {},
+		"verification_unavailable":                {},
+		"verification_revision_required":          {},
+		"artifact_provenance_mismatch":            {},
+		"execution_failed":                        {},
+		string(execution.CodeOK):                  {},
+		string(execution.CodeUnknown):             {},
+		string(execution.CodeInvalidRequest):      {},
+		string(execution.CodeAuthorityRevoked):    {},
+		string(execution.CodeBudgetDenied):        {},
+		string(execution.CodeBudgetSettlement):    {},
+		string(execution.CodeCancelled):           {},
+		string(execution.CodeHTTPUnauthorized):    {},
+		string(execution.CodeHTTPForbidden):       {},
+		string(execution.CodeBodyRead):            {},
+		string(execution.CodeBodyTooLarge):        {},
+		string(execution.CodeMediaType):           {},
+		string(execution.CodeJSONInvalid):         {},
+		string(execution.CodeUsageMissing):        {},
+		string(execution.CodeUsageInvalid):        {},
+		string(execution.CodeArtifactRefused):     {},
+		string(execution.CodeArtifactUnavailable): {},
+		string(execution.CodeArtifactTooLarge):    {},
+		"":                                        {},
+		"a_code_added_by_a_future_version":        {},
+		"EXECUTION_HTTP_RATE_LIMITED":             {},
+	}
+	for code, want := range codes {
+		r := control.Run{Status: control.Failed, SafeCode: code}
+		if got := recoverableRun(r, KindWorker); got != want.worker {
+			t.Errorf("code %q: worker recoverable = %v, want %v", code, got, want.worker)
+		}
+		if got := recoverableRun(r, KindReview); got != want.review {
+			t.Errorf("code %q: review recoverable = %v, want %v", code, got, want.review)
+		}
+	}
+	// The table is exactly the allow-lists.
+	for code := range recoverable {
+		if !codes[code].worker || !codes[code].review {
+			t.Errorf("recoverable code %q is not asserted true above", code)
+		}
+	}
+	for code := range reviewRecoverable {
+		if !codes[code].review {
+			t.Errorf("review-recoverable code %q is not asserted true above", code)
+		}
+	}
+	// A recoverable code is never also the bot's failure: the two paths exclude each other.
+	for code := range recoverable {
+		if attributable[code] {
+			t.Errorf("code %q is both recoverable and attributable", code)
+		}
+	}
+	// Every code a Run can carry from execution is classified above.
+	for _, c := range []execution.ErrorCode{
+		execution.CodeOK, execution.CodeUnknown, execution.CodeInvalidRequest, execution.CodeUnavailable, execution.CodeAuthorityRevoked,
+		execution.CodeBudgetDenied, execution.CodeBudgetExceeded, execution.CodeBudgetSettlement, execution.CodeCancelled, execution.CodeTimeout,
+		execution.CodeNetwork, execution.CodeHTTPUnauthorized, execution.CodeHTTPForbidden, execution.CodeHTTPRateLimited, execution.CodeHTTPFailure,
+		execution.CodeBodyRead, execution.CodeBodyTooLarge, execution.CodeMediaType, execution.CodeJSONInvalid, execution.CodeUsageMissing,
+		execution.CodeUsageInvalid, execution.CodeOutputTruncated, execution.CodeOutputEmpty, execution.CodeOutputUnsupported,
+		execution.CodeOutputInvalid, execution.CodeOutputTooLarge, execution.CodeOutputRefused,
+		execution.CodeArtifactRefused, execution.CodeArtifactUnavailable, execution.CodeArtifactTooLarge,
+	} {
+		if _, ok := codes[string(c)]; !ok {
+			t.Errorf("execution code %q is not classified", c)
+		}
+	}
+}
+
+func TestInterruptedJobVetoesARecoverableRun(t *testing.T) {
+	for _, jobCode := range []string{control.SafeInterrupted, "lease_lost"} {
+		r := control.Run{Status: control.Failed, SafeCode: string(execution.CodeHTTPRateLimited), Jobs: []control.Job{{Status: control.JobFailed, SafeCode: jobCode}}}
+		if recoverableRun(r, KindWorker) || recoverableRun(r, KindReview) {
+			t.Errorf("job code %q did not veto", jobCode)
+		}
+	}
+}

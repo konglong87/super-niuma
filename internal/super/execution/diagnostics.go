@@ -35,6 +35,7 @@ const (
 	StageUsage            FailureStage   = "usage"
 	StageOutput           FailureStage   = "output"
 	StageCallback         FailureStage   = "callback"
+	StageLimit            FailureStage   = "limit"
 	CompletionUnknown     CompletionKind = "unknown"
 	CompletionComplete    CompletionKind = "complete"
 	CompletionToolCall    CompletionKind = "tool_call"
@@ -79,6 +80,12 @@ const (
 	CodeArtifactRefused     ErrorCode = "execution_artifact_refused"
 	CodeArtifactUnavailable ErrorCode = "execution_artifact_unavailable"
 	CodeArtifactTooLarge    ErrorCode = "execution_artifact_too_large"
+
+	// Run limits: the model's turn budget, the per-attempt tool-call budget, and
+	// the loop guard stopping a run that makes no progress.
+	CodeTurnLimit    ErrorCode = "execution_turn_limit"
+	CodeToolLimit    ErrorCode = "execution_tool_limit"
+	CodeLoopDetected ErrorCode = "execution_loop_detected"
 
 	MediaUnknown     MediaType = "unknown"
 	MediaMissing     MediaType = "missing"
@@ -159,7 +166,7 @@ func failureDiagnostic(err error) (Diagnostic, bool) {
 }
 func safeCode(code ErrorCode) ErrorCode {
 	switch code {
-	case CodeOK, CodeUnknown, CodeInvalidRequest, CodeUnavailable, CodeAuthorityRevoked, CodeBudgetDenied, CodeBudgetExceeded, CodeBudgetSettlement, CodeCancelled, CodeTimeout, CodeNetwork, CodeHTTPUnauthorized, CodeHTTPForbidden, CodeHTTPRateLimited, CodeHTTPFailure, CodeBodyRead, CodeBodyTooLarge, CodeMediaType, CodeJSONInvalid, CodeUsageMissing, CodeUsageInvalid, CodeOutputTruncated, CodeOutputEmpty, CodeOutputUnsupported, CodeOutputInvalid, CodeOutputTooLarge, CodeOutputRefused, CodeArtifactRefused, CodeArtifactUnavailable, CodeArtifactTooLarge:
+	case CodeOK, CodeUnknown, CodeInvalidRequest, CodeUnavailable, CodeAuthorityRevoked, CodeBudgetDenied, CodeBudgetExceeded, CodeBudgetSettlement, CodeCancelled, CodeTimeout, CodeNetwork, CodeHTTPUnauthorized, CodeHTTPForbidden, CodeHTTPRateLimited, CodeHTTPFailure, CodeBodyRead, CodeBodyTooLarge, CodeMediaType, CodeJSONInvalid, CodeUsageMissing, CodeUsageInvalid, CodeOutputTruncated, CodeOutputEmpty, CodeOutputUnsupported, CodeOutputInvalid, CodeOutputTooLarge, CodeOutputRefused, CodeArtifactRefused, CodeArtifactUnavailable, CodeArtifactTooLarge, CodeTurnLimit, CodeToolLimit, CodeLoopDetected:
 		return code
 	default:
 		return CodeUnknown
@@ -173,7 +180,7 @@ func (d Diagnostic) safe() Diagnostic {
 		d.BodyState = BodyUnobserved
 	}
 	switch d.FailureStage {
-	case StageNone, StageUnknown, StageRequest, StageAuthority, StageBudget, StageNetwork, StageHTTP, StageMedia, StageBody, StageJSON, StageUsage, StageOutput, StageCallback:
+	case StageNone, StageUnknown, StageRequest, StageAuthority, StageBudget, StageNetwork, StageHTTP, StageMedia, StageBody, StageJSON, StageUsage, StageOutput, StageCallback, StageLimit:
 	default:
 		d.FailureStage = StageUnknown
 	}
@@ -300,6 +307,8 @@ func stageForCode(code ErrorCode) FailureStage {
 		return StageCallback
 	case CodeOutputTruncated, CodeOutputEmpty, CodeOutputUnsupported, CodeOutputInvalid, CodeOutputTooLarge, CodeOutputRefused:
 		return StageOutput
+	case CodeTurnLimit, CodeToolLimit, CodeLoopDetected:
+		return StageLimit
 	default:
 		return StageUnknown
 	}
