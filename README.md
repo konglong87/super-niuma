@@ -29,7 +29,7 @@
 > **开发预览，不是无人值守交付承诺。** 核心控制面已实现，原生 Desktop 交互与自动测试已有验收记录；真实模型与外部渠道的统一端到端验收仍未通过。先从小任务、明确权限和可检查的产物开始。
 
 <p align="center">
-  <img src="desktop-v2/build/validation/20261103/platform/final-native-controls.png" alt="真实 Super Niuma Desktop：执行方案、授权确认、Worker 状态和工单记录" width="1000">
+  <img src="docs/images/desktop-home.png" alt="真实 Super Niuma Desktop：新建会话首页，左侧有“超级牛马干活”和“Team 编排工作台”入口" width="1000">
 </p>
 <p align="center"><em>真实 macOS Desktop 截图，不是概念图。<a href="docs/deployment/2026-11-03-super-niuma-ui-acceptance.md">查看验收记录</a></em></p>
 
@@ -111,6 +111,11 @@ open desktop-v2/build/bin/niuma.app
 详细说明见 [Super 使用指南](docs/usage/super-niuma.md)。优先使用临时测试目录、小预算和 Desktop 本地交付目标。
 
 需要多个 Bot 分工协作时，可以开启 Bot 团队：任务按规则或模型分派给 Bot，经审查后完成，还支持技能、定时例程、记忆和交接。见 [Bot 团队使用指南](docs/usage/super-bot-team.md)。
+
+<p align="center">
+  <img src="docs/images/desktop-bot-team.png" alt="真实 Super Niuma Desktop：“超级牛马干活”里的团队页，名册列出写作、编码、调研三个执行 Bot 和一个审查 Bot 及各自的当前任务" width="900">
+</p>
+<p align="center"><em>团队页的名册：每个 Bot 的角色、状态和当前任务（演示数据）。</em></p>
 
 <details>
 <summary><strong>需要 CLI 或 Web 调试入口？</strong></summary>

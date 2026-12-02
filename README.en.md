@@ -29,7 +29,7 @@
 > **Developer Preview, not a promise of unattended delivery.** The core control plane is implemented, with automated tests and real Desktop interaction evidence. Unified acceptance across a real model and external channels has **not** passed. Start with a small task, explicit permissions, and an inspectable artifact.
 
 <p align="center">
-  <img src="desktop-v2/build/validation/20261103/platform/final-native-controls.png" alt="Actual Super Niuma Desktop in Chinese: execution profiles, consent, worker status and work orders" width="1000">
+  <img src="docs/images/desktop-home.png" alt="Actual Super Niuma Desktop in Chinese: the new-session home, with the Super work and Team workbench entries on the left" width="1000">
 </p>
 <p align="center"><em>A real macOS Desktop capture, not a mockup. <a href="docs/deployment/2026-11-03-super-niuma-ui-acceptance.md">Read the acceptance record</a>.</em></p>
 
@@ -111,6 +111,11 @@ The bundle is currently still named `niuma.app`. Open **Super Niuma** in its sid
 See the [Super guide](docs/usage/super-niuma.md) for details. Begin with a disposable workspace, a small budget and a local Desktop delivery target. Most detailed guides are currently in Chinese; documentation and translation contributions are welcome.
 
 To split work among several bots, turn on the bot team: tasks are assigned to bots by rules or a model, reviewed, and can use skills, scheduled routines, memory and handoffs. See the [Bot team guide](docs/usage/super-bot-team.md) (Chinese).
+
+<p align="center">
+  <img src="docs/images/desktop-bot-team.png" alt="Actual Super Niuma Desktop in Chinese: the team page in Super work, listing three worker bots (writing, coding, research) and a reviewer bot with their current tasks" width="900">
+</p>
+<p align="center"><em>The team roster: each bot's role, status and current task (demo data).</em></p>
 
 <details>
 <summary><strong>Looking for CLI or Web debugging?</strong></summary>
