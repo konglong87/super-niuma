@@ -116,6 +116,20 @@ test("desktop CI separates source-only checks from real native builds and follow
   assert.match(release, /MACOS_RELEASE_MODE/);
   assert.match(release, /skipping code-signature and Gatekeeper verification/);
   assert.match(release, /sha256sum niuma-\* niuma_\*/);
+  // CLI archives need cgo (go-sqlite3), so each target is built on its own
+  // runner instead of cross-compiling everything with CGO_ENABLED=0.
+  const cliJob = release.slice(release.indexOf("  cli:"), release.indexOf("  desktop-linux:"));
+  for (const target of ["darwin/arm64", "darwin/amd64", "linux/amd64", "linux/arm64", "windows/amd64"]) {
+    const [goos, goarch] = target.split("/");
+    assert.match(cliJob, new RegExp(`goos: ${goos}\\n\\s+goarch: ${goarch}\\n`), target);
+  }
+  assert.match(cliJob, /CGO_ENABLED: "1"/);
+  assert.match(cliJob, /TARGETS: \$\{\{ matrix\.goos \}\}\/\$\{\{ matrix\.goarch \}\}/);
+  assert.match(cliJob, /name: release-cli-\$\{\{ matrix\.goos \}\}-\$\{\{ matrix\.goarch \}\}-/);
+  assert.match(cliJob, /x86_64-w64-mingw32-gcc/);
+  assert.doesNotMatch(cliJob, /CGO_ENABLED: "0"/);
+  const releaseScript = readFileSync(path.join(root, "scripts/release.sh"), "utf8");
+  assert.match(releaseScript, /CGO_ENABLED="\$\{CGO_ENABLED:-1\}"/);
   assert.match(release, /gh release create/);
   assert.match(release, /gh release download/);
   assert.match(release, /acceptance-linux:/);

@@ -82,10 +82,43 @@ jobs:
         run: echo "signing_mode=unsigned" >> "$GITHUB_OUTPUT"
 
   cli:
-    name: CLI archives
+    name: CLI archive (${{ matrix.goos }}/${{ matrix.goarch }})
     needs: metadata
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: darwin
+            goarch: arm64
+            runner: macos-15
+            run_binary: true
+          - goos: darwin
+            goarch: amd64
+            runner: macos-15-intel
+            run_binary: true
+          # Built on 22.04 so the dynamically linked glibc binary runs on
+          # older distributions too.
+          - goos: linux
+            goarch: amd64
+            runner: ubuntu-22.04
+            run_binary: true
+          - goos: linux
+            goarch: arm64
+            runner: ubuntu-22.04-arm
+            run_binary: true
+          # Cross-compiled with MinGW on Linux: the runner has zip, and the
+          # archive only needs to be packaged, not executed.
+          - goos: windows
+            goarch: amd64
+            runner: ubuntu-22.04
+            run_binary: false
+            cc: x86_64-w64-mingw32-gcc
+            packages: gcc-mingw-w64-x86_64
+            ldflags: -s -w -extldflags=-static
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    env:
+      CGO_ENABLED: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -101,27 +134,55 @@ jobs:
         with:
           go-version: ${{ steps.go.outputs.version }}
           cache: true
-      - name: Build CLI archives
+      - name: Install cross C compiler
+        if: matrix.packages != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ${{ matrix.packages }}
+          command -v "${{ matrix.cc }}"
+      - name: Build CLI archive
         env:
           VERSION: ${{ needs.metadata.outputs.version }}
-        run: scripts/release.sh
+          TARGETS: ${{ matrix.goos }}/${{ matrix.goarch }}
+          CC: ${{ matrix.cc }}
+          LDFLAGS: ${{ matrix.ldflags }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # An empty matrix value must fall back to the toolchain default
+          # instead of overriding it with an empty string.
+          [[ -n "$CC" ]] || unset CC
+          [[ -n "$LDFLAGS" ]] || unset LDFLAGS
+          scripts/release.sh
       - name: Verify CLI metadata and licenses
         env:
           VERSION: ${{ needs.metadata.outputs.version }}
+          GOOS_TARGET: ${{ matrix.goos }}
+          GOARCH_TARGET: ${{ matrix.goarch }}
+          RUN_BINARY: ${{ matrix.run_binary }}
+        shell: bash
         run: |
-          stage="niuma_${VERSION}_linux_amd64"
+          set -euo pipefail
+          stage="niuma_${VERSION}_${GOOS_TARGET}_${GOARCH_TARGET}"
           workdir="$(mktemp -d)"
-          tar -xzf "dist/${stage}.tar.gz" -C "$workdir"
+          if [[ "$GOOS_TARGET" == windows ]]; then
+            unzip -q "dist/${stage}.zip" -d "$workdir"
+            test -s "$workdir/$stage/niuma.exe"
+          else
+            tar -xzf "dist/${stage}.tar.gz" -C "$workdir"
+          fi
           test -s "$workdir/$stage/LICENSE"
           test -s "$workdir/$stage/THIRD_PARTY_LICENSES/termenv/LICENSE"
-          output="$("$workdir/$stage/niuma" --version)"
-          case "$output" in
-            *"$VERSION"*) ;;
-            *) echo "::error::CLI version mismatch: $output"; exit 1 ;;
-          esac
+          if [[ "$RUN_BINARY" == true ]]; then
+            output="$("$workdir/$stage/niuma" --version)"
+            case "$output" in
+              *"$VERSION"*) ;;
+              *) echo "::error::CLI version mismatch: $output"; exit 1 ;;
+            esac
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: release-cli-${{ needs.metadata.outputs.version }}
+          name: release-cli-${{ matrix.goos }}-${{ matrix.goarch }}-${{ needs.metadata.outputs.version }}
           path: |
             dist/*.tar.gz
             dist/*.zip

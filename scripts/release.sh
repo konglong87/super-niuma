@@ -26,6 +26,9 @@ Environment:
   TARGETS   space-separated GOOS/GOARCH list (default: darwin/arm64 darwin/amd64
             linux/amd64 linux/arm64 windows/amd64)
   DIST_DIR  output directory, wiped on each run (default: dist)
+  CGO_ENABLED  passed through to the Go build (default: 1). The module links
+            SQLite through cgo, so every target needs a matching C compiler
+            (set CC for a cross target); a cgo-free build does not compile.
 EOF
 }
 
@@ -122,12 +125,14 @@ for target in $TARGETS; do
   fi
 
   mkdir -p "$DIST_DIR/$stage"
-  # CGO off: no package in this module imports "C", and a static binary is what
-  # makes the archive usable on a host that does not have this checkout.
+  # CGO on by default: internal/storage/mysql uses go-sqlite3 types that only
+  # exist with cgo, so CGO_ENABLED=0 fails to compile. Each target therefore
+  # needs a C toolchain for its GOOS/GOARCH; the release workflow builds each
+  # target on a suitable runner and passes CC when it cross-compiles.
   # Defer cache maintenance until every target has been built. Cleaning a
   # shared cache in the middle of a multi-target release forces later targets
   # to compile the same dependency graph again.
-  NIUMA_GO_CACHE_MAINTENANCE=0 CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
+  NIUMA_GO_CACHE_MAINTENANCE=0 CGO_ENABLED="${CGO_ENABLED:-1}" GOOS="$goos" GOARCH="$goarch" \
     OUTPUT="$DIST_DIR/$stage/$binary" "$ROOT_DIR/scripts/build.sh" >/dev/null
   cp README.md "$DIST_DIR/$stage/README.md"
   cp LICENSE "$DIST_DIR/$stage/LICENSE"
