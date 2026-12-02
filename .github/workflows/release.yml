@@ -113,7 +113,7 @@ jobs:
             runner: ubuntu-22.04
             run_binary: false
             cc: x86_64-w64-mingw32-gcc
-            packages: gcc-mingw-w64-x86_64
+            packages: gcc-mingw-w64-x86-64
             ldflags: -s -w -extldflags=-static
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
