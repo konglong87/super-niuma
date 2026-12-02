@@ -2,6 +2,7 @@ package execution
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
@@ -150,7 +151,7 @@ func (r *Runner) Execute(ctx context.Context, request Request) (result Result, r
 			}
 			state.toolCalls++
 			if state.toolCalls > maxToolCalls {
-				return state.fail(ErrFailed)
+				return state.fail(codedFailure(CodeToolLimit))
 			}
 			return nil
 		},
@@ -165,6 +166,9 @@ func (r *Runner) Execute(ctx context.Context, request Request) (result Result, r
 		return result, err
 	}
 	if runErr != nil {
+		if code, ok := runLimitCode(runErr, qr, request.MaxTurns); ok {
+			return result, state.fail(codedFailure(code))
+		}
 		return result, ErrFailed
 	}
 	if err := state.authorize(runCtx); err != nil {
@@ -201,6 +205,19 @@ func safeError(ctx context.Context, err error) error {
 		return ctx.Err()
 	}
 	return err
+}
+
+// runLimitCode names the query end reasons that are safe to classify. query
+// exports no sentinel for them, so the exact message and the StopReason it sets
+// are matched; the error text itself never reaches a code or a log.
+func runLimitCode(runErr error, qr query.Result, maxTurns int) (ErrorCode, bool) {
+	switch {
+	case runErr.Error() == fmt.Sprintf("max turns reached (%d)", maxTurns):
+		return CodeTurnLimit, true
+	case qr.StopReason == "loop_guard_abort":
+		return CodeLoopDetected, true
+	}
+	return "", false
 }
 
 func errorCode(err error) string {

@@ -145,7 +145,14 @@ only the following bounded numbers and fixed enums:
   describes aggregate attempt accounting; the diagnostic describes the last or
   failed request. Non-2xx bodies are never read/trusted for refund.
 - `FailureStage FailureStage`: `none`, `unknown`, `request`, `authority`, `budget`,
-  `network`, `http`, `media_type`, `body`, `json`, `usage`, `output`, `callback`.
+  `network`, `http`, `media_type`, `body`, `json`, `usage`, `output`, `callback`,
+  `limit`.
+- Run-limit codes (`limit` stage): `execution_turn_limit` when the model's turn
+  budget (`Request.MaxTurns`) is used up, `execution_tool_limit` after more than
+  128 tool calls in one attempt, and `execution_loop_detected` when the loop
+  guard aborts a run that makes no progress. Each is matched only on query's
+  exact end reason; their text is never shown. Other query errors still map to
+  `execution_unknown`.
 - `CompletionKind CompletionKind`: `unknown`, `complete`, `tool_call`, `truncated`,
   `refused`. `ContentKind ContentKind`: `unknown`, `empty`, `text`, `tool_call`,
   `reasoning`, `mixed`, `unsupported`. These describe shape only.
