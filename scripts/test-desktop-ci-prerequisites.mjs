@@ -43,6 +43,8 @@ test("fresh source embeds only placeholders and passes desktop build, vet and un
     const files = checked("git", [
       "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
       "go.mod", "go.sum", "third_party", "internal", ...desktops,
+      // The desktop team DTO test compares its output with this shared fixture.
+      "web/src/v2/super/team/__fixtures__",
     ]).split("\0").filter(Boolean);
     for (const file of new Set(files)) {
       const destination = path.join(fixture, file);
