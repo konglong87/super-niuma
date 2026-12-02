@@ -25,6 +25,10 @@ const maxSteps = 16
 // (budget spent) is told apart from a Block caused by an unknown outcome.
 const failedPrefix = "run failed"
 
+// RetriesExhaustedReason starts the block reason of a task whose attempt used
+// up its recoverable retries; the last safe code follows in parentheses.
+const RetriesExhaustedReason = "可恢复错误重试已用尽"
+
 // Config wires a Service. Every field except Artifacts, Logger and Now is
 // required. Without Artifacts a delivered worker Run goes to review without
 // its files being registered.
@@ -445,7 +449,7 @@ func (s *Service) stepRouted(ctx context.Context, p control.Principal, t task.Ta
 	l, err := s.Store.GetLink(ctx, p.Scope, t.ID, t.Attempt, KindWorker)
 	if errors.Is(err, control.ErrNotFound) {
 		var blocked string
-		l, blocked, err = s.startWorker(ctx, p, t)
+		l, blocked, err = s.startWorker(ctx, p, t, 0)
 		if blocked != "" {
 			return s.block(ctx, p, t, blocked)
 		}
@@ -459,8 +463,10 @@ func (s *Service) stepRouted(ctx context.Context, p control.Principal, t task.Ta
 }
 
 // startWorker starts the worker Run of the current attempt and links it. A
-// non-empty blocked is the reason the task cannot be started at all.
-func (s *Service) startWorker(ctx context.Context, p control.Principal, t task.Task) (Link, string, error) {
+// non-zero retry starts retry number retry of the attempt instead: the same
+// work under its own request key. A non-empty blocked is the reason the task
+// cannot be started at all.
+func (s *Service) startWorker(ctx context.Context, p control.Principal, t task.Task, retry int) (Link, string, error) {
 	in, err := s.Store.GetInput(ctx, p.Scope, t.ID)
 	if errors.Is(err, control.ErrNotFound) {
 		return Link{}, "task input missing", nil
@@ -498,7 +504,7 @@ func (s *Service) startWorker(ctx context.Context, p control.Principal, t task.T
 		return Link{}, "", err
 	}
 	refs := mergeRefs(given, previous)
-	return s.startRun(ctx, p, t, KindWorker, profile, workerObjective(in.Text, findings, refs, memory), refs.Grants)
+	return s.startRun(ctx, p, t, KindWorker, retry, profile, workerObjective(in.Text, findings, refs, memory), refs.Grants)
 }
 
 // givenRefs resolves the references the task was submitted with. A non-empty
@@ -556,8 +562,10 @@ func latestReview(links []Link, before int) *Link {
 }
 
 // startRun starts (or finds, by request key) the Run of one attempt and kind
-// and records the link. It is the only place Runs are created.
-func (s *Service) startRun(ctx context.Context, p control.Principal, t task.Task, kind Kind, profile, objective string, artifacts []execution.ArtifactGrant) (Link, string, error) {
+// and records the link. It is the only place Runs are created. A non-zero
+// retry is the number of a scheduled retry: its key ends in ".r<retry>" and the
+// link of the attempt is moved to the new Run together with the retry record.
+func (s *Service) startRun(ctx context.Context, p control.Principal, t task.Task, kind Kind, retry int, profile, objective string, artifacts []execution.ArtifactGrant) (Link, string, error) {
 	g, err := s.Grants(ctx, p, profile)
 	if permanent(err) {
 		return Link{}, "grant refused for the profile", nil
@@ -566,6 +574,9 @@ func (s *Service) startRun(ctx context.Context, p control.Principal, t task.Task
 		return Link{}, "", err
 	}
 	key := "task." + t.ID + "." + strconv.Itoa(t.Attempt) + "." + string(kind)
+	if retry > 0 {
+		key += ".r" + strconv.Itoa(retry)
+	}
 	run, _, err := s.Engine.StartWith(ctx, p, control.StartInput{Key: key, Objective: objective, Grant: g, Ingress: ingress(p.Scope, key, objective), Artifacts: artifacts})
 	if permanent(err) {
 		return Link{}, "run refused to start", nil
@@ -573,7 +584,12 @@ func (s *Service) startRun(ctx context.Context, p control.Principal, t task.Task
 	if err != nil {
 		return Link{}, "", err
 	}
-	l, err := s.Store.InsertLink(ctx, p.Scope, Link{TaskID: t.ID, Attempt: t.Attempt, Kind: kind, RunID: run.ID, CreatedAt: s.Now().UTC().Truncate(time.Millisecond)})
+	var l Link
+	if retry > 0 {
+		l, err = s.Store.StartRetry(ctx, p.Scope, t.ID, t.Attempt, retry, run.ID)
+	} else {
+		l, err = s.Store.InsertLink(ctx, p.Scope, Link{TaskID: t.ID, Attempt: t.Attempt, Kind: kind, RunID: run.ID, CreatedAt: s.Now().UTC().Truncate(time.Millisecond)})
+	}
 	if errors.Is(err, control.ErrConflict) {
 		return Link{}, "run already linked elsewhere", nil
 	}
@@ -636,6 +652,13 @@ func (s *Service) stepRunning(ctx context.Context, p control.Principal, t task.T
 	if err != nil {
 		return t, false, err
 	}
+	rs, err := s.attemptRetries(ctx, p, t)
+	if err != nil {
+		return t, false, err
+	}
+	if pending := pendingRetry(rs); pending != nil && pending.Kind == KindWorker {
+		return s.resumeWorkerRetry(ctx, p, t, *pending)
+	}
 	r, err := s.run(ctx, p, l)
 	if errors.Is(err, control.ErrNotFound) {
 		return s.block(ctx, p, t, "worker run not found")
@@ -654,6 +677,9 @@ func (s *Service) stepRunning(ctx context.Context, p control.Principal, t task.T
 			return s.Tasks.SubmitForReview(ctx, p, t.ID, t.Version, "worker run "+r.ID+" delivered")
 		})
 	case failed:
+		if recoverableRun(r, KindWorker) {
+			return s.scheduleRetry(ctx, p, t, KindWorker, r.SafeCode, rs)
+		}
 		if !botFailed(r) {
 			return s.block(ctx, p, t, interrupted(r))
 		}
@@ -720,10 +746,17 @@ func (s *Service) redispatch(ctx context.Context, p control.Principal, t task.Ta
 func (s *Service) stepInReview(ctx context.Context, p control.Principal, t task.Task) (task.Task, bool, error) {
 	l, err := s.Store.GetLink(ctx, p.Scope, t.ID, t.Attempt, KindReview)
 	if errors.Is(err, control.ErrNotFound) {
-		return s.startReview(ctx, p, t)
+		return s.startReview(ctx, p, t, 0)
 	}
 	if err != nil {
 		return t, false, err
+	}
+	rs, err := s.attemptRetries(ctx, p, t)
+	if err != nil {
+		return t, false, err
+	}
+	if pending := pendingRetry(rs); pending != nil && pending.Kind == KindReview {
+		return s.resumeReviewRetry(ctx, p, t, *pending)
 	}
 	r, err := s.run(ctx, p, l)
 	if errors.Is(err, control.ErrNotFound) {
@@ -734,8 +767,11 @@ func (s *Service) stepInReview(ctx context.Context, p control.Principal, t task.
 	}
 	switch classify(r.Status) {
 	case succeeded:
-		return s.settleReview(ctx, p, t, l, r)
+		return s.settleReview(ctx, p, t, l, r, rs)
 	case failed:
+		if recoverableRun(r, KindReview) {
+			return s.scheduleRetry(ctx, p, t, KindReview, r.SafeCode, rs)
+		}
 		return s.block(ctx, p, t, "review run "+r.ID+" failed")
 	case cancelled:
 		return s.apply(ctx, p, t, func() (task.Task, error) {
@@ -748,8 +784,8 @@ func (s *Service) stepInReview(ctx context.Context, p control.Principal, t task.
 }
 
 // startReview starts the reviewer's Run, or completes the task when no
-// reviewer is configured.
-func (s *Service) startReview(ctx context.Context, p control.Principal, t task.Task) (task.Task, bool, error) {
+// reviewer is configured. A non-zero retry starts that retry of the attempt.
+func (s *Service) startReview(ctx context.Context, p control.Principal, t task.Task, retry int) (task.Task, bool, error) {
 	rv, err := s.Roster.Reviewer(ctx, p)
 	if errors.Is(err, ErrNoReviewer) {
 		return s.apply(ctx, p, t, func() (task.Task, error) {
@@ -781,7 +817,7 @@ func (s *Service) startReview(ctx context.Context, p control.Principal, t task.T
 	if err != nil {
 		return t, false, err
 	}
-	_, blocked, err := s.startRun(ctx, p, t, KindReview, rv.ProfileID, reviewObjective(in.Text, workerResult(wr), refs), refs.Grants)
+	_, blocked, err := s.startRun(ctx, p, t, KindReview, retry, rv.ProfileID, reviewObjective(in.Text, workerResult(wr), refs), refs.Grants)
 	if blocked != "" {
 		return s.block(ctx, p, t, "review "+blocked)
 	}
@@ -790,14 +826,19 @@ func (s *Service) startReview(ctx context.Context, p control.Principal, t task.T
 }
 
 // settleReview turns a delivered review Run into a task transition.
-func (s *Service) settleReview(ctx context.Context, p control.Principal, t task.Task, l Link, r control.Run) (task.Task, bool, error) {
+// A delivered Run without a usable verdict (no text at all, or text that does
+// not parse) is asked again, within the attempt's recoverable retries.
+func (s *Service) settleReview(ctx context.Context, p control.Principal, t task.Task, l Link, r control.Run, rs []Retry) (task.Task, bool, error) {
 	text, ok := verdictText(r)
 	if !ok {
-		return s.block(ctx, p, t, "review verdict invalid")
+		return s.scheduleRetry(ctx, p, t, KindReview, codeVerdictInvalid, rs)
+	}
+	if strings.TrimSpace(text) == "" {
+		return s.scheduleRetry(ctx, p, t, KindReview, codeVerdictEmpty, rs)
 	}
 	v, err := parseVerdict(text)
 	if err != nil {
-		return s.block(ctx, p, t, "review verdict invalid")
+		return s.scheduleRetry(ctx, p, t, KindReview, codeVerdictInvalid, rs)
 	}
 	if v.Approve {
 		return s.apply(ctx, p, t, func() (task.Task, error) {
@@ -829,4 +870,72 @@ func (s *Service) settleReview(ctx context.Context, p control.Principal, t task.
 		return t, false, err
 	}
 	return s.apply(ctx, p, t, func() (task.Task, error) { return s.Tasks.RequestChanges(ctx, p, t.ID, t.Version, reason, a) })
+}
+
+// attemptRetries is the recoverable retries of the current attempt, in order.
+func (s *Service) attemptRetries(ctx context.Context, p control.Principal, t task.Task) ([]Retry, error) {
+	all, err := s.Store.Retries(ctx, p.Scope, t.ID)
+	if err != nil {
+		return nil, err
+	}
+	var out []Retry
+	for _, r := range all {
+		if r.Attempt == t.Attempt {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
+// pendingRetry is the newest retry when its Run has not been started yet, else
+// nil. Only the newest can be pending: the next retry is scheduled from the
+// Run the previous one started.
+func pendingRetry(rs []Retry) *Retry {
+	if len(rs) == 0 || rs[len(rs)-1].RunID != "" {
+		return nil
+	}
+	return &rs[len(rs)-1]
+}
+
+// scheduleRetry records that the Run of the given kind failed for a reason
+// worth another try and when the new Run may start; the task stays where it is
+// and a later step starts the Run. The recoverable retries of an attempt are
+// capped; past the cap the task is blocked. Recording the same retry twice is
+// harmless, so a crash right after it only repeats this step.
+func (s *Service) scheduleRetry(ctx context.Context, p control.Principal, t task.Task, kind Kind, code string, rs []Retry) (task.Task, bool, error) {
+	n := len(rs) + 1
+	if n > MaxRecoverableRetries {
+		reason := RetriesExhaustedReason
+		if control.ValidID(code) {
+			reason += " (" + code + ")"
+		}
+		return s.block(ctx, p, t, reason)
+	}
+	now := s.Now().UTC().Truncate(time.Millisecond)
+	due := now.Add(retryDelay(n))
+	if _, err := s.Store.InsertRetry(ctx, p.Scope, Retry{TaskID: t.ID, Attempt: t.Attempt, N: n, Kind: kind, SafeCode: code, DueAt: due, CreatedAt: now}); err != nil {
+		return t, false, err
+	}
+	s.Logger.InfoContext(ctx, "Super task retry scheduled", "task", t.ID, "attempt", t.Attempt, "kind", string(kind), "retry", n, "code", code, "due", due)
+	return t, false, nil
+}
+
+// resumeWorkerRetry starts the worker Run of a scheduled retry once it is due.
+func (s *Service) resumeWorkerRetry(ctx context.Context, p control.Principal, t task.Task, r Retry) (task.Task, bool, error) {
+	if s.Now().Before(r.DueAt) {
+		return t, false, nil
+	}
+	_, blocked, err := s.startWorker(ctx, p, t, r.N)
+	if blocked != "" {
+		return s.block(ctx, p, t, blocked)
+	}
+	return t, false, err
+}
+
+// resumeReviewRetry starts the review Run of a scheduled retry once it is due.
+func (s *Service) resumeReviewRetry(ctx context.Context, p control.Principal, t task.Task, r Retry) (task.Task, bool, error) {
+	if s.Now().Before(r.DueAt) {
+		return t, false, nil
+	}
+	return s.startReview(ctx, p, t, r.N)
 }

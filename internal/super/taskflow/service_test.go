@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/konglong87/super-niuma/internal/super/control"
+	"github.com/konglong87/super-niuma/internal/super/execution"
 	"github.com/konglong87/super-niuma/internal/super/task"
 	"github.com/konglong87/super-niuma/internal/super/taskflow"
 )
@@ -315,6 +316,8 @@ func TestChangeRequestsAreBounded(t *testing.T) {
 	}
 }
 
+// A verdict that cannot be used is asked for again; once the retries of the
+// attempt are spent the task blocks.
 func TestInvalidVerdictBlocks(t *testing.T) {
 	for name, text := range map[string]string{
 		"prose":       "Looks good to me!",
@@ -330,9 +333,9 @@ func TestInvalidVerdictBlocks(t *testing.T) {
 			h := newHarness(t, "alpha")
 			h.submit("t1", "x")
 			h.deliver("t1", 1)
-			h.eng.set("task.t1.1.review", result{status: control.Delivered, text: text})
-			h.settle()
-			if tk := h.get("t1"); tk.State != task.Blocked || !strings.Contains(h.lastReason("t1"), "verdict invalid") {
+			h.scriptReview("t1", 1, result{status: control.Delivered, text: text})
+			h.drain()
+			if tk := h.get("t1"); tk.State != task.Blocked || !strings.Contains(h.lastReason("t1"), taskflow.RetriesExhaustedReason+" (review_verdict_invalid)") {
 				t.Fatalf("%+v %q", tk, h.lastReason("t1"))
 			}
 		})
@@ -504,7 +507,7 @@ func TestRefusedTransitionIsReportedNotSwallowed(t *testing.T) {
 }
 
 func TestFailureNotAttributableToTheBotBlocksWithoutRedispatch(t *testing.T) {
-	for _, code := range []string{control.SafeInterrupted, "lease_lost", "execution_network_failed", "execution_http_rate_limited", "", "something_new"} {
+	for _, code := range []string{control.SafeInterrupted, "lease_lost", string(execution.CodeUnknown), string(execution.CodeBodyRead), "", "something_new"} {
 		h := newHarness(t, "alpha", "beta")
 		h.submit("t1", "x")
 		calls := h.asg.callCount()

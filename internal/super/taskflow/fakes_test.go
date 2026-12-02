@@ -120,14 +120,79 @@ func (m *memRepo) ListTasksByState(_ context.Context, scope, owner string, state
 // ---- in-memory flow store
 
 type memStore struct {
-	mu     sync.Mutex
-	inputs map[string]taskflow.Input
-	links  map[string]taskflow.Link // scope/task/attempt/kind
-	runs   map[string]string        // scope/run -> link key
+	mu      sync.Mutex
+	inputs  map[string]taskflow.Input
+	links   map[string]taskflow.Link  // scope/task/attempt/kind
+	runs    map[string]string         // scope/run -> link key
+	retries map[string]taskflow.Retry // scope/task/attempt/n
 }
 
 func newMemStore() *memStore {
-	return &memStore{inputs: map[string]taskflow.Input{}, links: map[string]taskflow.Link{}, runs: map[string]string{}}
+	return &memStore{inputs: map[string]taskflow.Input{}, links: map[string]taskflow.Link{}, runs: map[string]string{}, retries: map[string]taskflow.Retry{}}
+}
+
+func retryKey(scope, task string, attempt, n int) string {
+	return fmt.Sprintf("%s/%s/%d/%d", scope, task, attempt, n)
+}
+
+func (s *memStore) InsertRetry(_ context.Context, scope string, r taskflow.Retry) (taskflow.Retry, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := retryKey(scope, r.TaskID, r.Attempt, r.N)
+	if old, ok := s.retries[k]; ok {
+		return old, nil
+	}
+	s.retries[k] = r
+	return r, nil
+}
+
+func (s *memStore) Retries(_ context.Context, scope, id string) ([]taskflow.Retry, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []taskflow.Retry
+	for k, r := range s.retries {
+		if strings.HasPrefix(k, scope+"/"+id+"/") {
+			out = append(out, r)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Attempt != out[j].Attempt {
+			return out[i].Attempt < out[j].Attempt
+		}
+		return out[i].N < out[j].N
+	})
+	return out, nil
+}
+
+func (s *memStore) StartRetry(_ context.Context, scope, id string, attempt, n int, runID string) (taskflow.Link, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rk := retryKey(scope, id, attempt, n)
+	r, ok := s.retries[rk]
+	if !ok {
+		return taskflow.Link{}, control.ErrNotFound
+	}
+	lk := linkKey(scope, id, attempt, r.Kind)
+	l, ok := s.links[lk]
+	if !ok {
+		return taskflow.Link{}, control.ErrNotFound
+	}
+	if r.RunID == runID {
+		return l, nil
+	}
+	if r.RunID != "" {
+		return taskflow.Link{}, control.ErrConflict
+	}
+	if _, used := s.runs[key(scope, runID)]; used {
+		return taskflow.Link{}, control.ErrConflict
+	}
+	delete(s.runs, key(scope, l.RunID))
+	l.RunID = runID
+	s.links[lk] = l
+	s.runs[key(scope, runID)] = lk
+	r.RunID = runID
+	s.retries[rk] = r
+	return l, nil
 }
 
 func linkKey(scope, task string, attempt int, kind taskflow.Kind) string {
@@ -229,7 +294,9 @@ type result struct {
 	status control.Status
 	text   string
 	safe   string
-	writes []execution.WriteReceipt
+	// jobSafe is the safe code of the Run's one job, when it differs from the Run's.
+	jobSafe string
+	writes  []execution.WriteReceipt
 }
 
 type fakeEngine struct {
@@ -304,7 +371,7 @@ func (e *fakeEngine) Get(_ context.Context, p control.Principal, id string) (con
 		r.Status, r.SafeCode = o.status, o.safe
 		r.Version = e.versions[r.RequestKey] + 1
 		r.Grant.Workspace = fakeWorkspace
-		r.Jobs = []control.Job{{Spec: control.Node{ID: "n1"}, Status: control.JobSucceeded, Result: execution.Result{Text: o.text, Writes: o.writes}}}
+		r.Jobs = []control.Job{{Spec: control.Node{ID: "n1"}, Status: control.JobSucceeded, SafeCode: o.jobSafe, Result: execution.Result{Text: o.text, Writes: o.writes}}}
 		return r, nil
 	}
 	return control.Run{}, control.ErrNotFound
@@ -555,6 +622,20 @@ func (s crashStore) InsertLink(ctx context.Context, scope string, l taskflow.Lin
 	}
 	return out, err
 }
+func (s crashStore) InsertRetry(ctx context.Context, scope string, r taskflow.Retry) (taskflow.Retry, error) {
+	out, err := s.Store.InsertRetry(ctx, scope, r)
+	if err == nil {
+		err = s.c.hit()
+	}
+	return out, err
+}
+func (s crashStore) StartRetry(ctx context.Context, scope, id string, attempt, n int, runID string) (taskflow.Link, error) {
+	out, err := s.Store.StartRetry(ctx, scope, id, attempt, n, runID)
+	if err == nil {
+		err = s.c.hit()
+	}
+	return out, err
+}
 func (s crashStore) SetFindings(ctx context.Context, scope, id string, attempt int, kind taskflow.Kind, f []taskflow.Finding) error {
 	if err := s.Store.SetFindings(ctx, scope, id, attempt, kind, f); err != nil {
 		return err
@@ -665,11 +746,15 @@ func (h *harness) reconcile() taskflow.Report {
 	return rep
 }
 
-// settle reconciles until a scan moves nothing.
+// settle reconciles until two scans in a row move nothing: a step that starts
+// a Run moves no task, and the scan after it is the one that follows the Run.
 func (h *harness) settle() {
 	h.t.Helper()
+	quiet := 0
 	for i := 0; i < 20; i++ {
-		if h.reconcile().Moved == 0 {
+		if h.reconcile().Moved != 0 {
+			quiet = 0
+		} else if quiet++; quiet == 2 {
 			return
 		}
 	}
@@ -721,4 +806,33 @@ func (h *harness) deliver(id string, attempt int) {
 // approve scripts the review Run of an attempt to approve.
 func (h *harness) approve(id string, attempt int) {
 	h.eng.set(fmt.Sprintf("task.%s.%d.review", id, attempt), result{status: control.Delivered, text: approveJSON})
+}
+
+// advance moves the flow's clock forward; the first call starts from the
+// default 09:00.
+func (h *harness) advance(d time.Duration) {
+	if h.now.IsZero() {
+		h.now = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	}
+	h.now = h.now.Add(d)
+}
+
+// drain settles, then lets every pending retry fall due, until nothing moves.
+func (h *harness) drain() {
+	h.t.Helper()
+	for i := 0; i < 8; i++ {
+		h.settle()
+		h.advance(taskflow.RetryBackoff3 + time.Second)
+	}
+	h.settle()
+}
+
+// scriptReview scripts the review Run of an attempt and all of its retries to
+// the same outcome.
+func (h *harness) scriptReview(id string, attempt int, r result) {
+	base := fmt.Sprintf("task.%s.%d.review", id, attempt)
+	h.eng.set(base, r)
+	for n := 1; n <= taskflow.MaxRecoverableRetries; n++ {
+		h.eng.set(fmt.Sprintf("%s.r%d", base, n), r)
+	}
 }

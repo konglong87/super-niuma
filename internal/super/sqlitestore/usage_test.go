@@ -217,7 +217,7 @@ func TestMigrationV7AddsClassifierUsageAndKeepsOldData(t *testing.T) {
 	}
 	defer s.Close()
 	var version int
-	if err = s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion || schemaVersion != 8 {
+	if err = s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion || schemaVersion < 8 {
 		t.Fatalf("user_version %d %v", version, err)
 	}
 	if loaded, err := s.Get(ctx, order.ID); err != nil || !reflect.DeepEqual(order, loaded) {
