@@ -23,6 +23,8 @@ func TestBotFailedClassifiesEverySafeCode(t *testing.T) {
 		string(execution.CodeOutputTooLarge):    true,
 		string(execution.CodeOutputRefused):     true,
 		"execution_turn_limit":                  true,
+		"execution_tool_limit":                  true,
+		"execution_loop_detected":               true,
 
 		// shutdown, leases, authority, stops
 		control.SafeInterrupted:                false,

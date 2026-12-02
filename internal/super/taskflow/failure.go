@@ -21,10 +21,11 @@ var attributable = map[string]bool{
 	string(execution.CodeOutputInvalid):     true,
 	string(execution.CodeOutputTooLarge):    true,
 	string(execution.CodeOutputRefused):     true,
-	// The run used up its turns without a final answer: the bot's own failure.
-	// TODO: this is the literal of the safe code the execution package adds in
-	// the same milestone; once that change is merged, refer to the constant.
-	"execution_turn_limit": true,
+	// The run used up its turns or tool calls, or repeated itself, without a
+	// final answer: the bot's own failure.
+	string(execution.CodeTurnLimit):    true,
+	string(execution.CodeToolLimit):    true,
+	string(execution.CodeLoopDetected): true,
 }
 
 // recoverable lists the safe codes of a Failed Run that say the model line, not
