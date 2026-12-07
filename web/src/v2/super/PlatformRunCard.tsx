@@ -35,9 +35,9 @@ export function PlatformRunCard({ run, copy, language, bridge, disabled, onAppro
   const report = run.verification;
   const message = platformRunMessage(run, copy);
   const label = (value: string) => statusLabel(value, language);
-  return <article className="super-card super-platform-run" aria-label={displayText(run.id)}>
+  return <article className="ui-card super-card super-platform-run" aria-label={displayText(run.id)}>
     <header className="super-platform-run-header"><h3>{displayText(run.id)} <small>v{count(run.version)}</small></h3>
-      <span className={`super-badge${unknown ? " super-platform-warning" : ""}`}>{label(run.status)}</span></header>
+      <span className={`ui-badge super-badge${unknown ? " ui-badge-danger" : ""}`}>{label(run.status)}</span></header>
     <dl className="super-platform-run-source" aria-label={copy.runSource}>
       <div><dt>{copy.runScope}</dt><dd>{displayText(run.scope)}</dd></div>
       <div><dt>{copy.runOwner}</dt><dd>{displayText(run.owner)}</dd></div>
@@ -58,7 +58,7 @@ export function PlatformRunCard({ run, copy, language, bridge, disabled, onAppro
     {reserved > 0 ? <p className="super-platform-muted">{copy.unknownUsage}</p> : null}
     <h4>{copy.nodes}</h4>
     <ul className="super-platform-jobs">{jobs.map((job) => <li key={job.spec.id}>
-      <strong>{displayText(job.spec.id)}</strong> <span className="super-badge">{label(job.status)}</span>
+      <strong>{displayText(job.spec.id)}</strong> <span className="ui-badge super-badge">{label(job.status)}</span>
       <small>{copy.attempts}: {count(job.attempts)} · {copy.parent}: {displayText(job.spec.parent_id)} · {copy.depends}: {(job.spec.depends_on ?? []).map(displayText).join(", ") || copy.noPaths}</small>
     </li>)}</ul>
     <section aria-label={copy.verification}>
@@ -84,19 +84,19 @@ export function PlatformRunCard({ run, copy, language, bridge, disabled, onAppro
     {expired ? <p className="super-platform-muted">{copy.stale}</p> : null}
     {run.status === CONTROL_STATUS.awaitingApproval && typeof bridge.ApproveSuperRun === "function" ? <div className="super-platform-confirm">
       <SuperConsent checked={confirmed} disabled={disabled || expired} label={copy.approveConfirm} onChange={(checked) => setApprovalConsent(consentFor(checked))} />
-      <button type="button" disabled={disabled || expired || !confirmed || displayHash(run.grant_hash) === "—"} onClick={() => void onApprove(run)}>{copy.approve}</button>
+      <button className="ui-btn ui-btn-sm" type="button" disabled={disabled || expired || !confirmed || displayHash(run.grant_hash) === "—"} onClick={() => void onApprove(run)}>{copy.approve}</button>
     </div> : null}
     {canRetry && typeof bridge.RetrySuperRun === "function" ? <div className="super-platform-confirm">
       <SuperConsent checked={retryConfirmed} disabled={disabled} label={copy.retryConfirm} onChange={(checked) => setRetryConsent(consentFor(checked))} />
-      <button type="button" disabled={disabled || !retryConfirmed} onClick={() => void onRetry(run)}>{copy.retry}</button>
+      <button className="ui-btn ui-btn-sm" type="button" disabled={disabled || !retryConfirmed} onClick={() => void onRetry(run)}>{copy.retry}</button>
     </div> : null}
     {run.status === CONTROL_STATUS.needsAttention && typeof bridge.AbandonSuperRun === "function" && onAbandon ? <details className="super-platform-manual">
       <summary>{copy.manualIntervention}</summary>
       <p className="super-platform-muted">{copy.abandonRisk}</p>
       <div className="super-platform-confirm"><SuperConsent checked={abandonConfirmed} disabled={disabled} label={copy.abandonConfirm} onChange={(checked) => setAbandonConsent(consentFor(checked))} />
-        <button type="button" className="super-platform-abandon" disabled={disabled || !abandonConfirmed} onClick={() => { if (abandonConfirmed) void onAbandon(run); }}>{copy.abandon}</button>
+        <button type="button" className="ui-btn ui-btn-sm ui-btn-danger super-platform-abandon" disabled={disabled || !abandonConfirmed} onClick={() => { if (abandonConfirmed) void onAbandon(run); }}>{copy.abandon}</button>
       </div>
     </details> : null}
-    {CANCELLABLE.has(run.status) && typeof bridge.CancelSuperRun === "function" ? <button type="button" disabled={disabled} onClick={() => void onCancel(run)}>{copy.cancel}</button> : null}
+    {CANCELLABLE.has(run.status) && typeof bridge.CancelSuperRun === "function" ? <button className="ui-btn ui-btn-sm" type="button" disabled={disabled} onClick={() => void onCancel(run)}>{copy.cancel}</button> : null}
   </article>;
 }

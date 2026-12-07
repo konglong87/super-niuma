@@ -15,8 +15,8 @@ export function Avatar({ handle }: { handle: string }): JSX.Element {
 // Colour and text always appear together, so the state never relies on colour alone.
 export function StatusDot({ activity, bot, copy }: { activity: BotActivity; bot?: BotView; copy: TeamCopy }): JSX.Element {
   const known = activity in copy.activity ? activity : "idle";
-  return <span className={`super-team-status super-team-status-${known}`} title={bot?.current?.title}>
-    <span className="super-team-dot" aria-hidden="true" />{copy.activity[known]}
+  return <span className={`ui-status ui-status-${known} super-team-status-${known}`} title={bot?.current?.title}>
+    <span className="ui-status-dot super-team-dot" aria-hidden="true" />{copy.activity[known]}
   </span>;
 }
 
@@ -24,10 +24,10 @@ type ConfirmProps = { label: string; confirmLabel: string; backLabel: string; di
 // Two-step button: the first click only asks, the second click acts.
 export function ConfirmButton({ label, confirmLabel, backLabel, disabled, danger, onConfirm }: ConfirmProps): JSX.Element {
   const [asking, setAsking] = useState(false);
-  if (!asking) return <button type="button" className={danger ? "super-team-danger" : undefined} disabled={disabled} onClick={() => setAsking(true)}>{label}</button>;
+  if (!asking) return <button type="button" className={danger ? "ui-btn ui-btn-sm ui-btn-danger" : "ui-btn ui-btn-sm"} disabled={disabled} onClick={() => setAsking(true)}>{label}</button>;
   return <fieldset className="super-team-confirm" aria-label={confirmLabel}>
-    <button type="button" className="super-team-danger" disabled={disabled} onClick={() => { setAsking(false); onConfirm(); }}>{confirmLabel}</button>
-    <button type="button" onClick={() => setAsking(false)}>{backLabel}</button>
+    <button type="button" className="ui-btn ui-btn-sm ui-btn-danger" disabled={disabled} onClick={() => { setAsking(false); onConfirm(); }}>{confirmLabel}</button>
+    <button className="ui-btn ui-btn-sm" type="button" onClick={() => setAsking(false)}>{backLabel}</button>
   </fieldset>;
 }
 

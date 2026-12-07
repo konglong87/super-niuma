@@ -29,7 +29,7 @@ function Detail({ detail: raw, copy, language }: { detail: TaskDetail; copy: Sec
     {detail.artifacts.length === 0 ? <small>{t.noArtifacts}</small> : <ul>{detail.artifacts.map((item) => <li key={item.id}><code>{item.path}</code> · v{item.version} · {formatBytes(item.bytes)}</li>)}</ul>}
     {detail.handoffs_out.length + (detail.handoff_in ? 1 : 0) === 0 ? <><h5>{t.handoffs}</h5><small>{t.noHandoffs}</small></> : <>
       <Handoffs title={t.handoffOut} items={detail.handoffs_out} /><Handoffs title={t.handoffIn} items={detail.handoff_in ? [detail.handoff_in] : []} /></>}
-    <button type="button" aria-expanded={showEvents} onClick={() => setShowEvents((value) => !value)}>{showEvents ? t.hideTimeline : t.showTimeline} ({detail.events.length})</button>
+    <button className="ui-btn ui-btn-sm" type="button" aria-expanded={showEvents} onClick={() => setShowEvents((value) => !value)}>{showEvents ? t.hideTimeline : t.showTimeline} ({detail.events.length})</button>
     {showEvents ? (detail.events.length === 0 ? <p><small>{t.noEvents}</small></p> : <ol className="super-team-timeline" aria-label={t.timeline}>{detail.events.map((event) => <li key={event.seq}>
       <time dateTime={event.at}>{formatTime(event.at, language)}</time>
       <span>{event.from ? `${copy.states[event.from] ?? event.from} → ` : ""}{copy.states[event.to] ?? event.to} · {event.actor}{event.reason ? ` · ${event.reason}` : ""}</span>
@@ -40,18 +40,18 @@ function Detail({ detail: raw, copy, language }: { detail: TaskDetail; copy: Sec
 export function TeamTasks({ model, copy, language }: SectionProps): JSX.Element {
   const t = copy.tasks;
   const { tasks, detail } = model.data;
-  return <section className="super-card super-team-section" aria-labelledby="super-team-tasks">
+  return <section className="ui-card super-card super-team-section" aria-labelledby="super-team-tasks">
     <div className="super-team-heading"><h3 id="super-team-tasks">{t.title} <small>{tasks.length}</small></h3>
       <label className="super-team-filter">{t.filter}
-        <select value={model.taskFilter} onChange={(event) => model.setTaskFilter(event.target.value)}>
+        <select className="ui-select ui-select-sm" value={model.taskFilter} onChange={(event) => model.setTaskFilter(event.target.value)}>
           <option value="">{t.all}</option>{TASK_STATES.map((state) => <option key={state} value={state}>{copy.states[state]}</option>)}</select></label></div>
     {tasks.length === 0 ? <p className="super-empty">{t.empty}</p> : null}
     <ul className="super-team-list">{tasks.map((task) => {
       const open = model.selectedID === task.id;
       return <li key={task.id} className="super-team-item super-team-task" data-open={open}>
-        <button type="button" className="super-team-task-head" aria-expanded={open} onClick={() => model.setSelectedID(open ? "" : task.id)}>
+        <button type="button" className="ui-btn ui-btn-ghost super-team-task-head" aria-expanded={open} onClick={() => model.setSelectedID(open ? "" : task.id)}>
           <strong>{task.title}</strong>
-          <span className="super-badge">{copy.states[task.state] ?? task.state}</span>
+          <span className="ui-badge super-badge">{copy.states[task.state] ?? task.state}</span>
           {task.assignee ? <small>@{task.assignee}</small> : null}
           <small>{formatTime(task.updated_at, language)}</small>
         </button>

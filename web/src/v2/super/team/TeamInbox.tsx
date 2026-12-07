@@ -24,8 +24,8 @@ function ResubmitRow({ task, bridge, model, copy }: Props & { task: TaskView }):
     <div><strong>{task.title}</strong><p className="super-team-text"><small>{copy.inbox.original}</small><br />{text}</p>{truncated ? <p className="super-team-notice" role="note">{copy.inbox.truncated}</p> : null}</div>
     {workers.length === 0 ? <small>{copy.inbox.noBot}</small> : <div className="super-team-row-actions">
       <label>{copy.inbox.pickBot}
-        <select value={chosen} onChange={(event) => setHandle(event.target.value)}>{workers.map((bot) => <option key={bot.handle} value={bot.handle}>{bot.display_name} (@{bot.handle})</option>)}</select></label>
-      <button type="button" disabled={model.busy || !chosen || !text || truncated} onClick={() => void resubmit()}>{copy.inbox.resubmit}</button>
+        <select className="ui-select ui-select-sm" value={chosen} onChange={(event) => setHandle(event.target.value)}>{workers.map((bot) => <option key={bot.handle} value={bot.handle}>{bot.display_name} (@{bot.handle})</option>)}</select></label>
+      <button className="ui-btn ui-btn-sm" type="button" disabled={model.busy || !chosen || !text || truncated} onClick={() => void resubmit()}>{copy.inbox.resubmit}</button>
     </div>}
   </li>;
 }
@@ -37,13 +37,13 @@ export function TeamInbox(props: Props): JSX.Element {
   const waiting = pendingTasks.filter((task) => task.state === "waiting");
   const inbox = model.data.snapshot?.inbox;
   const total = inbox ? inbox.memory_candidates + inbox.blocked + inbox.clarify : memories.length + pendingTasks.length;
-  return <details className="super-card super-team-section super-team-inbox" open>
+  return <details className="ui-card super-card super-team-section super-team-inbox" open>
     <summary><h3>{copy.inbox.title} <small data-testid="team-inbox-count">{total}</small></h3></summary>
     {memories.length + blocked.length + waiting.length === 0 ? <p className="super-empty">{copy.inbox.empty}</p> : null}
     {memories.length ? <><h4>{copy.inbox.memories}</h4><ul className="super-team-list">{memories.map((memory) => <li className="super-team-item" key={memory.id}>
-      <div><span className="super-badge">{copy.layers[memory.layer] ?? memory.layer}</span>{memory.key ? <small> {memory.key}</small> : null}<p className="super-team-text">{memory.text}</p></div>
+      <div><span className="ui-badge super-badge">{copy.layers[memory.layer] ?? memory.layer}</span>{memory.key ? <small> {memory.key}</small> : null}<p className="super-team-text">{memory.text}</p></div>
       <div className="super-team-row-actions">
-        <button type="button" disabled={model.busy} onClick={() => void model.act(() => invoke(bridge, "ApproveSuperMemory", memory.id, memory.version))}>{copy.inbox.approve}</button>
+        <button className="ui-btn ui-btn-sm" type="button" disabled={model.busy} onClick={() => void model.act(() => invoke(bridge, "ApproveSuperMemory", memory.id, memory.version))}>{copy.inbox.approve}</button>
         <ConfirmButton label={copy.inbox.reject} confirmLabel={copy.inbox.confirmReject} backLabel={copy.inbox.back} disabled={model.busy} danger
           onConfirm={() => void model.act(() => invoke(bridge, "RejectSuperMemory", memory.id, memory.version))} />
       </div>
@@ -51,7 +51,7 @@ export function TeamInbox(props: Props): JSX.Element {
     {blocked.length ? <><h4>{copy.inbox.blocked}</h4><ul className="super-team-list">{blocked.map((task) => <li className="super-team-item" key={task.id}>
       <div><strong>{task.title}</strong>{task.assignee ? <small> @{task.assignee}</small> : null}</div>
       <div className="super-team-row-actions">
-        <button type="button" disabled={model.busy} onClick={() => void model.act(() => invoke(bridge, "UnblockSuperTask", task.id, task.version))}>{copy.inbox.unblock}</button>
+        <button className="ui-btn ui-btn-sm" type="button" disabled={model.busy} onClick={() => void model.act(() => invoke(bridge, "UnblockSuperTask", task.id, task.version))}>{copy.inbox.unblock}</button>
         <ConfirmButton label={copy.inbox.cancel} confirmLabel={copy.inbox.confirmCancel} backLabel={copy.inbox.back} disabled={model.busy} danger
           onConfirm={() => void model.act(() => invoke(bridge, "CancelSuperTask", task.id, task.version))} />
       </div>

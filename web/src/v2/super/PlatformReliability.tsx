@@ -22,7 +22,7 @@ export function PlatformReliability({ snapshot, copy }: Props): JSX.Element | nu
     ? copy[CHANNEL_MESSAGES[code as keyof typeof CHANNEL_MESSAGES]] : copy.channelsUnknown;
   const address = displayWebhookAddress(snapshot.webhook_address);
   if (!code && !snapshot.webhook_address && snapshot.dead_letters === undefined) return null;
-  return <section className="super-card super-platform-reliability" aria-label={copy.reliability}>
+  return <section className="ui-card super-card super-platform-reliability" aria-label={copy.reliability}>
     <h3>{copy.reliability}</h3>
     {code ? <p><strong>{copy.channelStatus}: </strong>{channelLabel}</p> : null}
     {snapshot.webhook_address ? <div>

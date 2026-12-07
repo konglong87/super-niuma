@@ -25,7 +25,7 @@ export function PlatformConfigEditor({ configJSON, busy, canSave, copy, activeRu
       <p id="super-platform-config-hint" className="super-platform-muted">{copy.configHint}</p>
       {safe === null ? <p role="alert" className="super-error">{copy.configBlocked}</p> : null}
       <label htmlFor="super-platform-config">{copy.configLabel}</label>
-      <textarea id="super-platform-config" rows={8} spellCheck={false} autoComplete="off"
+      <textarea className="ui-textarea" id="super-platform-config" rows={8} spellCheck={false} autoComplete="off"
         aria-describedby="super-platform-config-hint" maxLength={PLATFORM_LIMITS.configBytes}
         disabled={busy || !canSave} value={draft} onChange={(event) => { setDraft(event.target.value); setDirty(true); setSaved(false); }} />
       {dirty && validation !== "safe" ? <p role="alert" className="super-error">{validation === "invalid" ? copy.configInvalid : copy.configSensitive}</p> : null}
@@ -34,7 +34,7 @@ export function PlatformConfigEditor({ configJSON, busy, canSave, copy, activeRu
         <p role="alert" className="super-error">{copy.configActiveRuns.replace("{count}", String(activeRuns))}</p>
         <SuperConsent checked={revokeConsent === draft} disabled={!ready} label={copy.configActiveRunsConfirm} onChange={(checked) => setRevokeConsent(checked ? draft : null)} />
       </> : null}
-      <div className="super-actions"><button type="button" disabled={!ready || !confirmed} onClick={() => void save()}>{busy ? copy.saving : copy.save}</button></div>
+      <div className="super-actions"><button className="ui-btn" type="button" disabled={!ready || !confirmed} onClick={() => void save()}>{busy ? copy.saving : copy.save}</button></div>
       {saved ? <p role="status">{copy.saved}</p> : null}
     </div>
   </details>;

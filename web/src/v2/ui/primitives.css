@@ -1,0 +1,145 @@
+/* WebUI 2.0 shared UI primitives. Tokens live at the top of ../styles.css.
+   Scale: font 12/13/15/18/24 (--webui2-fs-*), radius 6/10/14 (--webui2-radius-*),
+   spacing in multiples of 4 (--webui2-space-*). Brand orange (--webui2-brand*) is an
+   accent only (selection bars, logo, empty states); the action colour stays --webui2-accent.
+
+   Classes (all scoped under .webui2-page so they beat legacy bare-element rules):
+   Button      .ui-btn (= secondary) + .ui-btn-primary | .ui-btn-secondary | .ui-btn-ghost | .ui-btn-danger
+               size .ui-btn-sm; square icon-only .ui-btn-icon (needs aria-label)
+   Fields      .ui-field (label + control stack) > .ui-label, .ui-input, .ui-textarea, .ui-select (+ .ui-select-sm),
+               .ui-hint (helper text), .ui-checkbox
+   Card        .ui-card (+ .ui-card-flat without padding/border, .ui-card-interactive with hover)
+   Badge       .ui-badge + .ui-badge-accent | -brand | -success | -warning | -danger
+   Status      .ui-status + .ui-status-working | -waiting | -blocked | -idle, with a .ui-status-dot child
+   Segmented   .ui-segmented (buttons marked aria-pressed="true" or aria-selected="true")
+   Tabs        .ui-tabs (underline style, role="tab" buttons with aria-selected)
+   Nav item    .ui-nav-item (icon + label; aria-current="page" shows the brand bar)
+   Empty       .ui-empty > .ui-empty-icon, .ui-empty-title, .ui-empty-text
+   Skeleton    .ui-skeleton (+ .ui-skeleton-line / .ui-skeleton-block) for loading placeholders
+   Text        .ui-muted, .ui-eyebrow */
+
+/* ---- Buttons ---- */
+.webui2-page .ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--webui2-space-2);
+  min-height: 36px; max-width: 100%; padding: 6px var(--webui2-space-3);
+  border: 1px solid var(--webui2-border); border-radius: var(--webui2-radius-sm);
+  background: var(--webui2-surface); color: var(--webui2-text);
+  font: inherit; font-size: var(--webui2-fs-sm); font-weight: 600; line-height: 1.4; white-space: normal;
+  cursor: pointer; transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+.webui2-page .ui-btn:hover:not(:disabled) { background: var(--webui2-surface-muted); border-color: color-mix(in srgb, var(--webui2-accent) 45%, var(--webui2-border)); }
+.webui2-page .ui-btn:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 2px; }
+.webui2-page .ui-btn:disabled { opacity: .5; cursor: not-allowed; }
+.webui2-page .ui-btn-primary { background: var(--webui2-accent); border-color: var(--webui2-accent); color: var(--webui2-accent-text); }
+.webui2-page .ui-btn-primary:hover:not(:disabled) { background: var(--webui2-accent); border-color: var(--webui2-accent); filter: brightness(.93); }
+.webui2-page .ui-btn-ghost { background: transparent; border-color: transparent; color: var(--webui2-text-muted); }
+.webui2-page .ui-btn-ghost:hover:not(:disabled) { background: var(--webui2-surface-muted); border-color: transparent; color: var(--webui2-text); }
+.webui2-page .ui-btn-danger { color: var(--webui2-danger); border-color: color-mix(in srgb, var(--webui2-danger) 45%, var(--webui2-border)); }
+.webui2-page .ui-btn-danger:hover:not(:disabled) { background: var(--webui2-danger-surface); border-color: var(--webui2-danger); }
+.webui2-page .ui-btn-sm { min-height: 28px; padding: 2px 10px; font-size: var(--webui2-fs-xs); }
+.webui2-page .ui-btn-icon { width: 36px; padding: 0; }
+.webui2-page .ui-btn-icon.ui-btn-sm { width: 28px; }
+
+/* ---- Fields ---- */
+.webui2-page .ui-field { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.webui2-page .ui-label { min-width: 0; max-width: 100%; color: var(--webui2-text); font-size: var(--webui2-fs-sm); font-weight: 600; }
+.webui2-page .ui-hint { color: var(--webui2-text-muted); font-size: var(--webui2-fs-xs); line-height: 1.5; }
+.webui2-page .ui-input, .webui2-page .ui-textarea {
+  box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; padding: 9px 11px;
+  color: var(--webui2-text); background: var(--webui2-surface-raised);
+  border: 1px solid var(--webui2-border); border-radius: var(--webui2-radius-sm);
+  font: inherit; font-size: var(--webui2-fs-sm); line-height: 1.5;
+}
+.webui2-page .ui-input { min-height: 40px; }
+.webui2-page .ui-textarea { min-height: 84px; resize: vertical; }
+.webui2-page .ui-input:focus-visible, .webui2-page .ui-textarea:focus-visible, .webui2-page .ui-select:focus-visible { border-color: var(--webui2-accent); outline: 2px solid color-mix(in srgb, var(--webui2-accent) 28%, transparent); outline-offset: 0; }
+.webui2-page .ui-input:disabled, .webui2-page .ui-textarea:disabled, .webui2-page .ui-input[readonly] { opacity: .65; }
+/* WebKit's native menulist can ignore min-height until appearance is reset.
+   Keep the semantic select and OS keyboard/popup behavior; only style its box. */
+.webui2-page select.ui-select {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  padding: 9px 38px 9px 11px;
+  border: 1px solid var(--webui2-border);
+  border-radius: var(--webui2-radius-sm);
+  color: var(--webui2-text);
+  background-color: var(--webui2-surface-raised);
+  background-image: linear-gradient(45deg, transparent 50%, var(--webui2-text-muted) 50%), linear-gradient(135deg, var(--webui2-text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) center, calc(100% - 13px) center;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  font: inherit;
+  font-size: var(--webui2-fs-sm);
+  line-height: 20px;
+}
+.webui2-page select.ui-select.ui-select-sm { width: auto; height: 32px; min-height: 32px; padding: 4px 32px 4px 10px; background-position: calc(100% - 15px) center, calc(100% - 10px) center; }
+.webui2-page select.ui-select:disabled { opacity: .5; }
+@media (forced-colors: active) { .webui2-page select.ui-select { -webkit-appearance: auto; appearance: auto; background-image: none; } }
+/* Higher specificity than legacy input/label rules (width: 100%, min-height). */
+.webui2-page input.ui-checkbox { box-sizing: border-box; width: 18px; min-width: 18px; max-width: 18px; height: 18px; min-height: 18px; max-height: 18px; flex: 0 0 18px; padding: 0; margin: 2px 0 0; accent-color: var(--webui2-accent); }
+
+/* ---- Card ---- */
+.webui2-page .ui-card { min-width: 0; max-width: 100%; padding: var(--webui2-space-5); background: var(--webui2-surface); border: 1px solid var(--webui2-border-subtle); border-radius: var(--webui2-radius-lg); }
+.webui2-page .ui-card-flat { padding: 0; }
+.webui2-page .ui-card-interactive { cursor: pointer; transition: border-color .12s ease, box-shadow .12s ease; }
+.webui2-page .ui-card-interactive:hover { border-color: var(--webui2-border); box-shadow: var(--webui2-shadow-soft); }
+
+/* ---- Badge ---- */
+.webui2-page .ui-badge { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: var(--webui2-radius-sm); background: var(--webui2-surface-muted); color: var(--webui2-text-muted); font-size: var(--webui2-fs-xs); font-weight: 600; line-height: 1.5; }
+.webui2-page .ui-badge-accent { background: var(--webui2-accent-surface); color: var(--webui2-accent); }
+.webui2-page .ui-badge-brand { background: var(--webui2-brand-surface); color: var(--webui2-brand-text); }
+.webui2-page .ui-badge-success { background: var(--webui2-success-surface); color: var(--webui2-success); }
+.webui2-page .ui-badge-warning { background: var(--webui2-warning-surface); color: var(--webui2-warning); }
+.webui2-page .ui-badge-danger { background: var(--webui2-danger-surface); color: var(--webui2-danger); }
+
+/* ---- Status pill (colour always comes with text) ---- */
+.webui2-page .ui-status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 999px; background: var(--webui2-surface-muted); color: var(--webui2-text-muted); font-size: var(--webui2-fs-xs); font-weight: 600; line-height: 1.5; }
+.webui2-page .ui-status-dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.webui2-page .ui-status-working { background: var(--webui2-success-surface); color: var(--webui2-success); }
+.webui2-page .ui-status-waiting { background: var(--webui2-warning-surface); color: var(--webui2-warning); }
+.webui2-page .ui-status-blocked { background: var(--webui2-danger-surface); color: var(--webui2-danger); }
+@media (forced-colors: active) { .webui2-page .ui-status-dot { border: 2px solid CanvasText; } }
+
+/* ---- Segmented control / tabs ---- */
+.webui2-page .ui-segmented { display: inline-flex; gap: 2px; min-width: 0; margin: 0; padding: 3px; border: 1px solid var(--webui2-border-subtle); border-radius: var(--webui2-radius-md); background: var(--webui2-surface-muted); }
+.webui2-page .ui-segmented > button { min-height: 30px; padding: 4px var(--webui2-space-4); border: 1px solid transparent; border-radius: var(--webui2-radius-sm); background: transparent; color: var(--webui2-text-muted); font: inherit; font-size: var(--webui2-fs-sm); font-weight: 600; cursor: pointer; }
+.webui2-page .ui-segmented > button:hover:not(:disabled) { color: var(--webui2-text); }
+.webui2-page .ui-segmented > button:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 1px; }
+.webui2-page .ui-segmented > button:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--webui2-surface-raised); border-color: var(--webui2-border); color: var(--webui2-accent); }
+.webui2-page .ui-tabs { display: flex; gap: var(--webui2-space-4); border-bottom: 1px solid var(--webui2-border-subtle); }
+.webui2-page .ui-tabs > button { margin-bottom: -1px; padding: 8px 2px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--webui2-text-muted); font: inherit; font-size: var(--webui2-fs-sm); font-weight: 600; cursor: pointer; }
+.webui2-page .ui-tabs > button:hover { color: var(--webui2-text); }
+.webui2-page .ui-tabs > button:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 2px; border-radius: var(--webui2-radius-sm); }
+.webui2-page .ui-tabs > button[aria-selected="true"] { color: var(--webui2-text); border-bottom-color: var(--webui2-brand); }
+
+/* ---- Compact navigation item (sidebar) ---- */
+.webui2-page .ui-nav-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px 6px 12px; border: 0; border-radius: var(--webui2-radius-sm); background: transparent; color: var(--webui2-text-muted); font: inherit; font-size: var(--webui2-fs-sm); font-weight: 600; text-align: left; cursor: pointer; }
+.webui2-page .ui-nav-item > svg { flex: 0 0 auto; }
+.webui2-page .ui-nav-item:hover { background: var(--webui2-surface-muted); color: var(--webui2-text); }
+.webui2-page .ui-nav-item:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 2px; }
+.webui2-page .ui-nav-item[aria-current="page"] { background: var(--webui2-brand-surface); color: var(--webui2-text); }
+.webui2-page .ui-nav-item[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--webui2-brand); }
+.webui2-page .ui-nav-item[aria-current="page"] > svg { color: var(--webui2-brand); }
+
+/* ---- Empty state ---- */
+.webui2-page .ui-empty { display: flex; flex-direction: column; align-items: center; gap: var(--webui2-space-2); padding: var(--webui2-space-6) var(--webui2-space-4); border: 1px dashed var(--webui2-border); border-radius: var(--webui2-radius-md); color: var(--webui2-text-muted); text-align: center; }
+.webui2-page .ui-empty-icon { color: var(--webui2-brand); }
+.webui2-page .ui-empty-title { margin: 0; color: var(--webui2-text); font-size: var(--webui2-fs-md); font-weight: 600; }
+.webui2-page .ui-empty-text { margin: 0; max-width: 56ch; font-size: var(--webui2-fs-sm); line-height: 1.6; }
+
+/* ---- Loading skeleton ---- */
+.webui2-page .ui-skeleton { display: block; border-radius: var(--webui2-radius-sm); background: linear-gradient(90deg, var(--webui2-surface-muted) 25%, var(--webui2-border-subtle) 50%, var(--webui2-surface-muted) 75%); background-size: 200% 100%; animation: ui-skeleton-shimmer 1.4s ease-in-out infinite; }
+.webui2-page .ui-skeleton-line { height: 12px; }
+.webui2-page .ui-skeleton-block { height: 64px; border-radius: var(--webui2-radius-md); }
+@keyframes ui-skeleton-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .webui2-page .ui-skeleton { animation: none; } }
+
+/* ---- Text helpers ---- */
+.webui2-page .ui-muted { color: var(--webui2-text-muted); }
+.webui2-page .ui-eyebrow { color: var(--webui2-brand-text); font-size: var(--webui2-fs-xs); font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }

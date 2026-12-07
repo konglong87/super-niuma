@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const appCSS = readFileSync("src/styles/app.css", "utf8");
 const workspaceCSS = readFileSync("src/v2/super/superWorkspace.css", "utf8");
 const platformCSS = readFileSync("src/v2/super/platformPanel.css", "utf8");
+const primitivesCSS = readFileSync("src/v2/ui/primitives.css", "utf8");
 import { SuperConsent } from "./SuperConsent";
 
 // CSS/DOM regression contracts, not native screenshot acceptance. Load the
@@ -17,7 +18,7 @@ describe("Super isolated layout contracts", () => {
   let style: HTMLStyleElement;
   beforeEach(() => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    style = document.createElement("style"); style.textContent = `${inheritedInput}\n${inheritedLabel}\n${workspaceCSS}\n${platformCSS}`; document.head.append(style);
+    style = document.createElement("style"); style.textContent = `${inheritedInput}\n${inheritedLabel}\n${primitivesCSS}\n${workspaceCSS}\n${platformCSS}`; document.head.append(style);
     host = document.createElement("div"); host.className = "webui2-page"; document.body.replaceChildren(host); root = createRoot(host);
   });
   afterEach(() => { act(() => root.unmount()); style.remove(); host.remove(); delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT; });
@@ -35,14 +36,14 @@ describe("Super isolated layout contracts", () => {
     expect(parseFloat(label.minWidth)).toBe(0); expect(label.whiteSpace).toBe("normal");
     expect(getComputedStyle(checkbox.parentElement!.lastElementChild!).overflowWrap).toBe("anywhere");
   });
-  it("keeps a keyboard-focusable native select with a scoped 40px appearance reset", () => {
+  it("keeps a keyboard-focusable native select with a shared 40px appearance reset", () => {
     let changed = false;
-    act(() => root.render(<><select id="outside-select"><option>Legacy</option></select><section className="super-workspace"><div className="super-platform"><label htmlFor="styled-select">Profile</label><select id="styled-select" onChange={() => { changed = true; }}><option value="one">One</option><option value="two">Two</option></select></div></section></>));
+    act(() => root.render(<><select id="outside-select"><option>Legacy</option></select><section className="super-workspace"><div className="super-platform"><label htmlFor="styled-select">Profile</label><select className="ui-select" id="styled-select" onChange={() => { changed = true; }}><option value="one">One</option><option value="two">Two</option></select></div></section></>));
     const select = host.querySelector<HTMLSelectElement>("#styled-select")!;
     const css = getComputedStyle(select);
     expect(css.appearance).toBe("none"); expect(css.height).toBe("40px"); expect(css.minHeight).toBe("40px"); expect(css.paddingRight).toBe("38px");
     expect(css.backgroundImage).toContain("linear-gradient");
-    expect(platformCSS).toContain("-webkit-appearance: none");
+    expect(primitivesCSS).toContain("-webkit-appearance: none");
     expect(getComputedStyle(host.querySelector("#outside-select")!).appearance).not.toBe("none");
     expect(host.querySelector<HTMLLabelElement>('label[for="styled-select"]')?.control).toBe(select);
     expect(select.tagName).toBe("SELECT"); expect(select.tabIndex).toBe(0);
@@ -50,7 +51,7 @@ describe("Super isolated layout contracts", () => {
     expect(document.activeElement).toBe(select); expect(changed).toBe(true); expect(select.value).toBe("two");
   });
   it("bounds the page and allows every primary grid/card to shrink without clipping content", () => {
-    act(() => root.render(<section className="super-workspace"><div className="super-columns"><div className="super-card"><div className="super-platform-selectors"><label>Profile<select><option>{"Long profile ".repeat(20)}</option></select></label></div></div></div></section>));
+    act(() => root.render(<section className="super-workspace"><div className="super-columns"><div className="ui-card super-card"><div className="super-platform-selectors"><label>Profile<select><option>{"Long profile ".repeat(20)}</option></select></label></div></div></div></section>));
     const page = getComputedStyle(host.querySelector(".super-workspace")!);
     expect(page.width).toBe("100%"); expect(page.maxWidth).toBe("1200px"); expect(parseFloat(page.minWidth)).toBe(0); expect(page.boxSizing).toBe("border-box");
     expect(parseFloat(getComputedStyle(host.querySelector(".super-card")!).minWidth)).toBe(0);

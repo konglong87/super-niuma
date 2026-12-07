@@ -1,3 +1,4 @@
+import "../../ui/primitives.css";
 import { RefreshCw } from "lucide-react";
 import type { JSX } from "react";
 import { useI18n } from "../../../lib/i18n";
@@ -25,7 +26,7 @@ export function TeamPanel({ active = true }: { active?: boolean }): JSX.Element 
   const snapshot = model.data.snapshot;
   return <section className="super-team" aria-labelledby="super-team-heading" aria-busy={model.busy}>
     <header className="super-team-header"><div><h2 id="super-team-heading">{copy.title}</h2><p>{copy.intro}</p></div>
-      <button type="button" onClick={model.refresh} disabled={model.busy}><RefreshCw aria-hidden="true" size={15} />{copy.refresh}</button></header>
+      <button className="ui-btn" type="button" onClick={model.refresh} disabled={model.busy}><RefreshCw aria-hidden="true" size={15} />{copy.refresh}</button></header>
     {model.loading && !snapshot ? <p role="status">{copy.loading}</p> : null}
     {model.pollError ? <p className="super-error" role="alert">{copy.pollError}</p> : null}
     <ErrorLine model={model} copy={copy} />
