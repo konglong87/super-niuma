@@ -1,4 +1,6 @@
 .webui2-page {
+  --webui2-computer-launcher-top: 76px;
+  --webui2-computer-launcher-height: 38px;
   --webui2-bg: #f3f5f6;
   --webui2-surface: #ffffff;
   --webui2-surface-muted: #eef1f2;
@@ -605,7 +607,6 @@
 .pet-model canvas { pointer-events: auto; cursor: grab; }
 .pet-model .pet-poster { pointer-events: none; }
 
-:root { --webui2-computer-launcher-top: 76px; --webui2-computer-launcher-height: 38px; }
 .webui2-computer-launcher, .webui2-computer-workspace { box-sizing: border-box; position: fixed; z-index: 15; }
 .webui2-computer-launcher { align-items: center; background: color-mix(in srgb, var(--webui2-surface) 94%, var(--webui2-accent-surface)); border: 1px solid var(--webui2-border); border-radius: 999px; box-shadow: 0 12px 28px rgb(31 41 51 / 16%), 0 2px 6px rgb(31 41 51 / 9%); color: var(--webui2-text); cursor: pointer; display: inline-flex; font: inherit; gap: 8px; min-height: var(--webui2-computer-launcher-height); padding: 0 12px; right: 20px; top: var(--webui2-computer-launcher-top); }
 .webui2-computer-launcher:hover, .webui2-computer-launcher:focus-visible { border-color: var(--webui2-accent); box-shadow: 0 14px 30px rgb(31 41 51 / 19%), 0 0 0 3px color-mix(in srgb, var(--webui2-accent) 18%, transparent); outline: none; }
