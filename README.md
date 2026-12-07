@@ -113,7 +113,7 @@ open desktop-v2/build/bin/niuma.app
 需要多个 Bot 分工协作时，可以开启 Bot 团队：任务按规则或模型分派给 Bot，经审查后完成，还支持技能、定时例程、记忆和交接。见 [Bot 团队使用指南](docs/usage/super-bot-team.md)。
 
 <p align="center">
-  <img src="docs/images/desktop-bot-team.png" alt="真实 Super Niuma Desktop：“超级牛马干活”里的团队页，名册列出写作、编码、调研三个执行 Bot 和一个审查 Bot 及各自的当前任务" width="900">
+  <img src="docs/images/desktop-bot-team.png" alt="真实 Super Niuma Desktop：“超级牛马干活”里的团队页，顶部是各状态 Bot 数量的概览，其下是待处理事项区，再往下是名册卡片，每张卡片显示 Bot 的角色、状态和当前任务" width="900">
 </p>
 <p align="center"><em>团队页的名册：每个 Bot 的角色、状态和当前任务（演示数据）。</em></p>
 

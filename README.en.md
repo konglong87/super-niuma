@@ -113,7 +113,7 @@ See the [Super guide](docs/usage/super-niuma.md) for details. Begin with a dispo
 To split work among several bots, turn on the bot team: tasks are assigned to bots by rules or a model, reviewed, and can use skills, scheduled routines, memory and handoffs. See the [Bot team guide](docs/usage/super-bot-team.md) (Chinese).
 
 <p align="center">
-  <img src="docs/images/desktop-bot-team.png" alt="Actual Super Niuma Desktop in Chinese: the team page in Super work, listing three worker bots (writing, coding, research) and a reviewer bot with their current tasks" width="900">
+  <img src="docs/images/desktop-bot-team.png" alt="Actual Super Niuma Desktop in Chinese: the team page in Super work, with a status overview at the top, a pending-items section below it, and roster cards showing each bot's role, status and current task" width="900">
 </p>
 <p align="center"><em>The team roster: each bot's role, status and current task (demo data).</em></p>
 
