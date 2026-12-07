@@ -8,6 +8,14 @@ import { PlatformGrant } from "./PlatformGrant";
 import { PLATFORM_LIMITS, count, displayHash, displayText, displayTime } from "./platformSafety";
 
 const CANCELLABLE = new Set<string>([CONTROL_STATUS.queued, CONTROL_STATUS.running, CONTROL_STATUS.verifying, CONTROL_STATUS.awaitingApproval, CONTROL_STATUS.deliveryPending]);
+// Badge colour by run/job state; anything unrecognized stays neutral.
+const TONE: Record<string, string> = {
+  [CONTROL_STATUS.delivered]: "ui-badge-success", [CONTROL_STATUS.succeeded]: "ui-badge-success",
+  [CONTROL_STATUS.queued]: "ui-badge-accent", [CONTROL_STATUS.running]: "ui-badge-accent", [CONTROL_STATUS.verifying]: "ui-badge-accent", [CONTROL_STATUS.deliveryPending]: "ui-badge-accent",
+  [CONTROL_STATUS.awaitingApproval]: "ui-badge-warning", [CONTROL_STATUS.cancelling]: "ui-badge-warning",
+  [CONTROL_STATUS.failed]: "ui-badge-danger", [CONTROL_STATUS.needsAttention]: "ui-badge-danger", [CONTROL_STATUS.unknown]: "ui-badge-danger",
+};
+const tone = (status: string): string => Object.hasOwn(TONE, status) ? TONE[status] : "";
 type Consent = { bridge: PlatformBridge; version: number; grantHash: string } | null;
 type Props = {
   run: ControlRun; copy: PlatformCopy; language: "zh" | "en"; bridge: PlatformBridge; disabled: boolean;
@@ -37,7 +45,7 @@ export function PlatformRunCard({ run, copy, language, bridge, disabled, onAppro
   const label = (value: string) => statusLabel(value, language);
   return <article className="ui-card super-card super-platform-run" aria-label={displayText(run.id)}>
     <header className="super-platform-run-header"><h3>{displayText(run.id)} <small>v{count(run.version)}</small></h3>
-      <span className={`ui-badge super-badge${unknown ? " ui-badge-danger" : ""}`}>{label(run.status)}</span></header>
+      <span className={`ui-badge super-badge ${unknown ? "ui-badge-danger" : tone(run.status)}`}>{label(run.status)}</span></header>
     <dl className="super-platform-run-source" aria-label={copy.runSource}>
       <div><dt>{copy.runScope}</dt><dd>{displayText(run.scope)}</dd></div>
       <div><dt>{copy.runOwner}</dt><dd>{displayText(run.owner)}</dd></div>
@@ -58,7 +66,7 @@ export function PlatformRunCard({ run, copy, language, bridge, disabled, onAppro
     {reserved > 0 ? <p className="super-platform-muted">{copy.unknownUsage}</p> : null}
     <h4>{copy.nodes}</h4>
     <ul className="super-platform-jobs">{jobs.map((job) => <li key={job.spec.id}>
-      <strong>{displayText(job.spec.id)}</strong> <span className="ui-badge super-badge">{label(job.status)}</span>
+      <strong>{displayText(job.spec.id)}</strong> <span className={`ui-badge super-badge ${tone(job.status)}`}>{label(job.status)}</span>
       <small>{copy.attempts}: {count(job.attempts)} · {copy.parent}: {displayText(job.spec.parent_id)} · {copy.depends}: {(job.spec.depends_on ?? []).map(displayText).join(", ") || copy.noPaths}</small>
     </li>)}</ul>
     <section aria-label={copy.verification}>

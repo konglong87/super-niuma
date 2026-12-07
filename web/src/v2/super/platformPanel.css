@@ -1,17 +1,31 @@
-.super-platform { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--webui2-border); font-size: var(--webui2-fs-sm); line-height: 1.6; min-width: 0; max-width: 100%; }
-.super-platform h2 { margin: 0 0 6px; }
-.super-platform h3 { margin: 0 0 12px; font-size: var(--webui2-fs-md); line-height: 1.4; }
-.super-platform h4 { margin: 18px 0 8px; font-size: var(--webui2-fs-sm); }
+.webui2-page .super-platform { margin-top: var(--webui2-space-6); padding: 0; font-size: var(--webui2-fs-sm); line-height: 1.6; min-width: 0; max-width: 100%; }
+.super-platform h2 { margin: 0; font-size: var(--webui2-fs-md); }
+.super-platform h3 { margin: 0 0 12px; font-size: var(--webui2-fs-sm); line-height: 1.4; }
+/* Collapsible shell: summary row = title + run-state chips; body holds the full control panel. */
+.super-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.super-form small { font-size: var(--webui2-fs-xs); line-height: 1.5; }
+.super-platform > .super-platform-collapse > summary.super-platform-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--webui2-space-2) var(--webui2-space-4); padding: var(--webui2-space-3) var(--webui2-space-5); font-weight: 400; list-style: none; border-radius: var(--webui2-radius-lg); }
+.super-platform-summary::-webkit-details-marker { display: none; }
+.super-platform-title { display: inline-flex; align-items: center; gap: var(--webui2-space-2); flex: 0 0 auto; }
+.super-platform-title > svg { color: var(--webui2-accent); }
+.super-platform-chips { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.super-platform-chip-skeleton { width: 120px; }
+.super-platform-chevron { flex: 0 0 auto; margin-left: auto; color: var(--webui2-text-muted); transition: transform .15s ease; }
+.super-platform-collapse[open] .super-platform-chevron { transform: rotate(180deg); }
+.super-platform-collapse[open] > .super-platform-summary { border-bottom: 1px solid var(--webui2-border-subtle); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.super-platform-body { padding: var(--webui2-space-4) var(--webui2-space-5) var(--webui2-space-5); }
+@media (prefers-reduced-motion: reduce) { .super-platform-chevron { transition: none; } }
+.super-platform h4 { margin: 18px 0 8px; color: var(--webui2-text-muted); font-size: var(--webui2-fs-xs); font-weight: 600; }
 .super-platform h5 { font-size: var(--webui2-fs-xs); margin: 12px 0 6px; }
 .super-platform p { margin: 8px 0 12px; }
-.super-platform-header, .super-platform-run-header, .super-platform-section-heading { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 12px; min-width: 0; }
-.super-platform-header > div { flex: 1 1 280px; min-width: 0; }
+.super-platform-header, .super-platform-run-header, .super-platform-section-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.super-platform-header > p { flex: 1 1 280px; min-width: 0; margin: 0; color: var(--webui2-text-muted); }
 .super-platform-header p, .super-platform-helper { max-width: 78ch; }
 .super-platform-header button { flex-shrink: 0; }
 .super-platform-section-heading { margin-bottom: 16px; align-items: center; }
 .super-platform-section-heading h3 { margin: 0; }
 .super-platform-muted { color: var(--webui2-text-muted); }
-.super-platform-status { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 16px 0; padding: 16px 18px; border: 1px solid var(--webui2-border-subtle); background: var(--webui2-surface); border-radius: var(--webui2-radius-md); }
+.super-platform-status { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 16px 0; padding: 12px 16px; border: 1px solid var(--webui2-border-subtle); background: var(--webui2-surface-muted); border-radius: var(--webui2-radius-md); }
 .super-platform-state-main { display: flex; align-items: center; gap: 12px; flex: 1 1 280px; min-width: 0; }
 .super-platform-state-main > svg { flex: 0 0 auto; color: var(--webui2-accent); }
 .super-platform-state-main > div { display: grid; gap: 2px; min-width: 0; }
@@ -21,10 +35,11 @@
 .super-platform-onboarding > div { flex: 1 1 320px; min-width: 0; }
 .super-platform-onboarding p { margin: 4px 0 0; max-width: 75ch; color: var(--webui2-text-muted); }
 .super-platform-onboarding > button { flex: 0 0 auto; }
-.super-platform .super-card { margin-top: 16px; }
+/* Cards nested in the panel: outlined sections on the panel surface, not a second raised layer. */
+.webui2-page .super-platform .super-card { margin-top: 16px; padding: var(--webui2-space-4); background: transparent; border-color: var(--webui2-border-subtle); border-radius: var(--webui2-radius-md); }
 .super-platform summary { cursor: pointer; font-weight: 600; padding: 6px 0; max-width: 100%; overflow-wrap: anywhere; }
 .super-platform summary:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 3px; }
-.webui2-page .super-platform .super-platform-config { padding: 0; }
+.webui2-page .super-platform .super-platform-config { padding: 0; background: transparent; border: 1px solid var(--webui2-border-subtle); border-radius: var(--webui2-radius-md); }
 .super-platform-config > summary { padding: 14px 18px; font-size: var(--webui2-fs-sm); }
 .super-platform-config > summary small { margin-left: 12px; font-weight: 400; }
 .super-platform-config .super-form { padding: 0 18px 18px; }

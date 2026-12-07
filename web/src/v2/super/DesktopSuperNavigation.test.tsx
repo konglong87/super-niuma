@@ -52,6 +52,7 @@ describe("Desktop single-entry navigation", () => {
   it("returns to the same selected conversation and keeps a Super draft", async () => {
     await render(); const before = host.querySelector("main")?.getAttribute("data-session-ref"); expect(before).toBe("tenant:alpha");
     await act(async () => host.querySelector<HTMLButtonElement>(".webui2-super-entry")!.click());
+    await act(async () => host.querySelector<HTMLButtonElement>(".super-new")!.click());
     const field = host.querySelector<HTMLInputElement>("#super-title")!;
     act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "保留草稿"); field.dispatchEvent(new Event("input", { bubbles: true })); });
     act(() => host.querySelector<HTMLButtonElement>(".webui2-session-select")!.click());

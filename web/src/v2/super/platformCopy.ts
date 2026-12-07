@@ -44,7 +44,7 @@ export const PLATFORM_COPY = {
     unavailable: "控制面暂时不可用，请刷新后重试。未显示底层错误详情。", conflict: "版本已更新，请刷新并重新核对授权。", denied: "授权不足或已失效，请检查执行授权。",
     invalid: "请求未通过后端验证，请检查配置或任务参数。", capacity: "已达到控制面容量或预算上限。", resourceBusy: "工作根正在被其他任务占用，请稍后重试。",
     scopeNote: "这里展示后端报告的状态，不代表外部通道已连通，也不代表真实模型端到端验收已通过。",
-    unknownStatus: "未知状态", dataWarning: "服务端报告需要关注，请核对配置与运行状态。", stale: "授权已过期", requests: "未自动发起任何新执行",
+    summaryActive: "{count} 个进行中", summaryAwaiting: "{count} 个待批准", summaryAttention: "需要关注", unknownStatus: "未知状态", dataWarning: "服务端报告需要关注，请核对配置与运行状态。", stale: "授权已过期", requests: "未自动发起任何新执行",
   },
   en: {
     title: "Super control panel", intro: "Independent execution control plane. Recording an order never starts execution or changes ordinary sessions.",
@@ -91,7 +91,7 @@ export const PLATFORM_COPY = {
     unavailable: "The control plane is unavailable. Refresh and retry; internal error details are hidden.", conflict: "The revision changed. Refresh and review the grant again.", denied: "Authority is missing or expired. Check the execution grant.",
     invalid: "Backend validation failed. Check configuration or task parameters.", capacity: "Control-plane capacity or budget limit reached.", resourceBusy: "Another task owns this workspace. Retry later.",
     scopeNote: "These are backend-reported states, not proof of external-channel connectivity or real-model end-to-end acceptance.",
-    unknownStatus: "Unknown status", dataWarning: "The backend reported an issue. Check configuration and run state.", stale: "Grant expired", requests: "No new execution starts automatically",
+    summaryActive: "{count} active", summaryAwaiting: "{count} awaiting approval", summaryAttention: "Needs attention", unknownStatus: "Unknown status", dataWarning: "The backend reported an issue. Check configuration and run state.", stale: "Grant expired", requests: "No new execution starts automatically",
   },
 } as const;
 export type PlatformCopy = { [K in keyof typeof PLATFORM_COPY.zh]: string };

@@ -23,20 +23,24 @@ describe("Super Desktop workspace", () => {
   async function render(value: SuperClient | null = client, active?: boolean) {
     await act(async () => root.render(<I18nProvider><SuperWorkspace client={value} active={active} /></I18nProvider>));
   }
-  const stages = () => [...host.querySelectorAll(".super-stages strong")].map((item) => item.textContent);
+  const stages = () => [...host.querySelectorAll(".super-step-state")].map((item) => item.textContent);
+  const newButton = () => host.querySelector<HTMLButtonElement>(".super-new")!;
+  const dialog = () => host.querySelector<HTMLElement>("[role=dialog]");
+  async function openDrawer() { await act(async () => newButton().click()); }
   function fill(id: string, value: string) {
     const field = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
     act(() => { Object.getOwnPropertyDescriptor(field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value")!.set!.call(field, value); field.dispatchEvent(new Event("input", { bubbles: true })); });
   }
-  function fillForm() { fill("super-title", input.title); fill("super-objective", input.objective); fill("super-criteria", "不创建会话\n不调用模型"); }
+  function fillForm() { if (!dialog()) throw new Error("open the drawer first"); fill("super-title", input.title); fill("super-objective", input.objective); fill("super-criteria", "不创建会话\n不调用模型"); }
   async function submit() { await act(async () => host.querySelector<HTMLButtonElement>('.super-primary')!.click()); }
 
   it("records, inspects and cancels without HTTP or a browser window", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch"); const open = vi.spyOn(window, "open");
-    await render(); expect(host.textContent).toContain("还没有工单"); fillForm(); await submit();
+    await render(); expect(host.textContent).toContain("还没有工单"); await openDrawer(); fillForm(); await submit();
+    expect(dialog()).toBeNull(); expect(document.activeElement).toBe(newButton());
     expect(client.create).toHaveBeenCalledWith(expect.any(String), input);
     expect(host.querySelector(".super-detail")?.textContent).toContain(input.title);
-    expect(host.querySelectorAll(".super-stages strong")).toHaveLength(3);
+    expect(host.querySelectorAll(".super-step")).toHaveLength(3);
     expect(host.textContent).toContain("尚未执行");
     await act(async () => host.querySelector<HTMLButtonElement>(".super-cancel")!.click());
     expect(client.cancel).toHaveBeenCalledWith(order.id); expect(host.textContent).toContain("已取消");
@@ -44,18 +48,21 @@ describe("Super Desktop workspace", () => {
     expect(fetchSpy).not.toHaveBeenCalled(); expect(open).not.toHaveBeenCalled();
   });
   it("does not invoke intake for whitespace-only fields even when form validation is bypassed", async () => {
-    await render(); fillForm(); fill("super-title", "   ");
+    await render(); await openDrawer(); fillForm(); fill("super-title", "   ");
     expect(host.querySelector<HTMLButtonElement>(".super-primary")?.disabled).toBe(true);
     await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     expect(client.create).not.toHaveBeenCalled();
   });
   it("reuses an idempotency key across ambiguous failures and double submits", async () => {
     vi.mocked(client.create).mockRejectedValueOnce("secret path /private/user/database");
-    await render(); fillForm(); await submit();
+    await render(); await openDrawer(); fillForm(); await submit();
+    expect(dialog()).not.toBeNull(); expect(dialog()!.querySelector("[role=alert]")?.textContent).toContain("暂时不可用");
     expect(host.textContent).toContain("暂时不可用"); expect(host.textContent).not.toContain("/private/user");
-    const key = vi.mocked(client.create).mock.calls[0][0]; await submit(); await submit();
+    const key = vi.mocked(client.create).mock.calls[0][0]; await submit();
+    expect(dialog()).toBeNull();
+    await openDrawer(); fillForm(); await submit();
     expect(vi.mocked(client.create).mock.calls.map((call) => call[0])).toEqual([key, key, key]);
-    fill("super-title", "另一项任务"); await submit(); expect(vi.mocked(client.create).mock.calls[3][0]).not.toBe(key);
+    await openDrawer(); fillForm(); fill("super-title", "另一项任务"); await submit(); expect(vi.mocked(client.create).mock.calls[3][0]).not.toBe(key);
   });
   it("prevents overlapping requests and refresh cannot undo cancellation", async () => {
     vi.mocked(client.list).mockResolvedValue([order]); await render();
@@ -64,7 +71,7 @@ describe("Super Desktop workspace", () => {
     act(() => { host.querySelector<HTMLButtonElement>(".super-cancel")!.click(); host.querySelector<HTMLButtonElement>(".super-cancel")!.click(); });
     expect(client.cancel).toHaveBeenCalledTimes(1);
     expect([...host.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.getAttribute("aria-label") === "刷新工单")?.disabled).toBe(true);
-    await act(async () => finish({ ...order, status: "cancelled" })); expect(host.querySelector(".super-badge")?.textContent).toBe("已取消");
+    await act(async () => finish({ ...order, status: "cancelled" })); expect(host.querySelector(".super-detail .super-badge")?.textContent).toBe("已取消");
   });
   it("ignores a stale list response after the bridge changes", async () => {
     let finish!: (orders: WorkOrder[]) => void;
@@ -76,7 +83,7 @@ describe("Super Desktop workspace", () => {
   });
   it("fails closed when Desktop bridge methods are absent", async () => {
     await render(null); expect(host.textContent).toContain("桥接尚未就绪");
-    expect(host.querySelector<HTMLButtonElement>('.super-primary')?.disabled).toBe(true);
+    expect(newButton().disabled).toBe(true); expect(host.querySelector(".super-primary")).toBeNull();
     expect(getSuperClient()).toBeNull();
     window.go = { main: { app: { RestartLocalService: vi.fn(), ListSuperWorkOrders: vi.fn() } } };
     expect(getSuperClient()).toBeNull();
@@ -101,7 +108,7 @@ describe("Super Desktop workspace", () => {
     await render();
     const segment = (label: string) => [...host.querySelectorAll<HTMLButtonElement>(".super-segments button")].find((item) => item.textContent === label)!;
     expect(segment("工单").getAttribute("aria-pressed")).toBe("true"); expect(host.querySelector(".super-team")).toBeNull();
-    fillForm();
+    await openDrawer(); fillForm();
     await act(async () => segment("团队").click());
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(segment("团队").getAttribute("aria-pressed")).toBe("true"); expect(host.querySelector(".super-team")?.textContent).toContain("Alice");
@@ -109,12 +116,49 @@ describe("Super Desktop workspace", () => {
     await act(async () => segment("工单").click());
     expect(host.querySelector(".super-team")).toBeNull(); expect(host.querySelector<HTMLElement>(".super-columns")!.parentElement!.hidden).toBe(false);
     expect(host.querySelector<HTMLInputElement>("#super-title")?.value).toBe(input.title);
-    await submit(); expect(client.create).toHaveBeenCalledWith(expect.any(String), input);
+    await submit(); expect(dialog()).toBeNull(); expect(client.create).toHaveBeenCalledWith(expect.any(String), input);
     expect(host.querySelector(".super-detail")?.textContent).toContain(input.title);
   });
   it("shows the team unavailable notice when the Desktop has no team bridge", async () => {
     await render(); await act(async () => [...host.querySelectorAll<HTMLButtonElement>(".super-segments button")].find((item) => item.textContent === "团队")!.click());
     expect(host.textContent).toContain("团队功能不可用");
+  });
+  it("opens the new-order drawer as a labelled modal, traps focus, closes on Esc and returns focus", async () => {
+    await render(); expect(dialog()).toBeNull();
+    newButton().focus(); await openDrawer();
+    const drawer = dialog()!;
+    expect(drawer.getAttribute("aria-modal")).toBe("true");
+    expect(drawer.querySelector(`#${drawer.getAttribute("aria-labelledby")}`)?.textContent).toBe("交给牛马一件事");
+    expect(document.activeElement).toBe(host.querySelector("#super-title"));
+    const focusable = [...drawer.querySelectorAll<HTMLElement>("input, textarea, button:not(:disabled)")];
+    focusable[focusable.length - 1].focus();
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => { document.activeElement!.dispatchEvent(tab); });
+    expect(tab.defaultPrevented).toBe(true); expect(document.activeElement).toBe(focusable[0]);
+    act(() => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    expect(dialog()).toBeNull(); expect(document.activeElement).toBe(newButton());
+    await openDrawer(); await act(async () => host.querySelector<HTMLElement>(".super-drawer-backdrop")!.click());
+    expect(dialog()).toBeNull();
+  });
+  it("keeps the draft when the drawer is closed without saving and clears it after a successful save", async () => {
+    await render(); await openDrawer(); fillForm();
+    await act(async () => host.querySelector<HTMLButtonElement>(".super-drawer-footer .ui-btn:not(.super-primary)")!.click());
+    expect(dialog()).toBeNull(); await openDrawer();
+    expect(host.querySelector<HTMLInputElement>("#super-title")?.value).toBe(input.title);
+    await submit(); expect(dialog()).toBeNull(); await openDrawer();
+    expect(host.querySelector<HTMLInputElement>("#super-title")?.value).toBe("");
+  });
+  it("offers a create entry in the empty list and renders a three-node stepper with text states", async () => {
+    await render();
+    const entry = host.querySelector<HTMLButtonElement>(".super-master .ui-empty button")!; expect(entry.textContent).toBe("新建工单");
+    await act(async () => entry.click()); expect(dialog()).not.toBeNull();
+    await act(async () => host.querySelector<HTMLButtonElement>(".super-drawer-header button")!.click());
+    expect(host.querySelector(".super-detail .ui-empty")).not.toBeNull();
+    vi.mocked(client.list).mockResolvedValue([order]); await render(null); await render();
+    const steps = [...host.querySelectorAll<HTMLElement>(".super-step")];
+    expect(steps.map((step) => step.dataset.state)).toEqual(["notStarted", "notStarted", "notStarted"]);
+    expect(steps.map((step) => step.querySelector(".super-step-name")?.textContent)).toEqual(["执行", "验收", "交付"]);
+    expect(host.querySelector(".super-stepper")?.getAttribute("aria-label")).toBe("阶段进度");
   });
   it("classifies only known safe failures", () => {
     expect(superError("invalid work-order input")).toBe("invalid");

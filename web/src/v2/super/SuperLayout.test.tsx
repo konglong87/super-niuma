@@ -55,7 +55,8 @@ describe("Super isolated layout contracts", () => {
     const page = getComputedStyle(host.querySelector(".super-workspace")!);
     expect(page.width).toBe("100%"); expect(page.maxWidth).toBe("1200px"); expect(parseFloat(page.minWidth)).toBe(0); expect(page.boxSizing).toBe("border-box");
     expect(parseFloat(getComputedStyle(host.querySelector(".super-card")!).minWidth)).toBe(0);
-    expect(getComputedStyle(host.querySelector(".super-columns")!).gridTemplateColumns).toContain("minmax(min(100%, 400px), 1fr)");
+    expect(getComputedStyle(host.querySelector(".super-columns")!).gridTemplateColumns).toContain("minmax(260px, 340px) minmax(0, 1fr)");
+    expect(workspaceCSS).toMatch(/@media \(max-width: 780px\)[^\n]*\.super-columns \{ grid-template-columns: minmax\(0, 1fr\)/);
     expect(getComputedStyle(host.querySelector(".super-platform-selectors")!).gridTemplateColumns).toContain("minmax(min(100%, 250px), 1fr)");
     expect(workspaceCSS).not.toContain(".super-form input, .super-form textarea");
     expect(platformCSS).not.toContain("overflow-x: hidden");

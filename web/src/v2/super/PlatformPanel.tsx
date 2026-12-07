@@ -1,5 +1,5 @@
 import "../ui/primitives.css";
-import { ClipboardList, RefreshCw, Settings2 } from "lucide-react";
+import { ChevronDown, ClipboardList, RefreshCw, Settings2 } from "lucide-react";
 import { useEffect, useState, type JSX } from "react";
 import { useI18n } from "../../lib/i18n";
 import type { ControlRun, WorkOrder } from "../desktopServiceBridge";
@@ -9,7 +9,7 @@ import { PlatformConfigEditor } from "./PlatformConfigEditor";
 import { PlatformGrant, profileGrant } from "./PlatformGrant";
 import { PlatformRunCard } from "./PlatformRunCard";
 import { PlatformReliability } from "./PlatformReliability";
-import { PLATFORM_EVENT_TOPICS, isActiveRun, type PlatformBridge } from "./platformClient";
+import { CONTROL_STATUS, PLATFORM_EVENT_TOPICS, isActiveRun, type PlatformBridge } from "./platformClient";
 import { PLATFORM_COPY } from "./platformCopy";
 import { count, displayText, displayTime } from "./platformSafety";
 import { useSuperPlatform } from "./useSuperPlatform";
@@ -29,6 +29,7 @@ export function PlatformPanel({ bridge, orders, active = true, onRunsChange }: P
   const [consent, setConsent] = useState<{ bridge: PlatformBridge | null; key: string }>({ bridge: null, key: "" });
   const setConfirmedKey = (key: string) => setConsent({ bridge, key });
   const [configOpen, setConfigOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const snapshot = model.snapshot;
   const needsSetup = snapshot && !snapshot.configured && (!snapshot.safe_code || snapshot.safe_code === "configuration_required");
   const profile = snapshot?.profiles.find((item) => item.id === profileID && item.enabled);
@@ -42,9 +43,28 @@ export function PlatformPanel({ bridge, orders, active = true, onRunsChange }: P
   const canStart = typeof bridge?.StartSuperRun === "function" && snapshot?.configured && snapshot.running
     && selectedOrder && profile && grant && grant.expires_at_ms > Date.now() && confirmed && !disabled && !orderBusy;
   const apiAvailable = typeof bridge?.GetSuperPlatform === "function";
-  return <section className="super-platform" aria-labelledby="super-platform-heading" aria-busy={model.busy}>
-    <header className="super-platform-header"><div><h2 id="super-platform-heading">{copy.title}</h2><p>{copy.intro}</p></div>
-      {apiAvailable ? <button className="ui-btn" type="button" onClick={model.refresh} disabled={model.busy}><RefreshCw aria-hidden="true" size={15} />{copy.refresh}</button> : null}
+  const activeRuns = runs.filter(isActiveRun).length;
+  const awaitingRuns = runs.filter((run) => run.status === CONTROL_STATUS.awaitingApproval).length;
+  const attention = model.pollError || model.error || (snapshot?.safe_code && !needsSetup);
+  return <section className="ui-card super-card super-platform" aria-labelledby="super-platform-heading" aria-busy={model.busy}>
+    <details className="super-platform-collapse" open={panelOpen} onToggle={(event) => setPanelOpen(event.currentTarget.open)}>
+    <summary className="super-platform-summary">
+      <span className="super-platform-title"><Settings2 aria-hidden="true" size={17} /><h2 id="super-platform-heading">{copy.title}</h2></span>
+      <span className="super-platform-chips">
+        {model.loading && !snapshot ? <span className="ui-skeleton ui-skeleton-line super-platform-chip-skeleton" aria-hidden="true" /> : null}
+        {snapshot ? <>
+          <span className={`ui-badge ${snapshot.configured ? "ui-badge-success" : "ui-badge-warning"}`}>{snapshot.configured ? copy.configured : copy.unconfigured}</span>
+          <span className={`ui-badge ${snapshot.running ? "ui-badge-accent" : ""}`}>{snapshot.running ? copy.running : copy.stopped}</span>
+          {activeRuns > 0 ? <span className="ui-badge ui-badge-accent">{copy.summaryActive.replace("{count}", String(activeRuns))}</span> : null}
+          {awaitingRuns > 0 ? <span className="ui-badge ui-badge-warning">{copy.summaryAwaiting.replace("{count}", String(awaitingRuns))}</span> : null}
+        </> : null}
+        {attention ? <span className="ui-badge ui-badge-danger">{copy.summaryAttention}</span> : null}
+      </span>
+      <ChevronDown className="super-platform-chevron" aria-hidden="true" size={16} />
+    </summary>
+    <div className="super-platform-body">
+    <header className="super-platform-header"><p>{copy.intro}</p>
+      {apiAvailable ? <button className="ui-btn ui-btn-sm" type="button" onClick={model.refresh} disabled={model.busy}><RefreshCw aria-hidden="true" size={14} />{copy.refresh}</button> : null}
     </header>
     {!apiAvailable ? <p className="super-platform-muted">{copy.unavailableBridge}</p> : <>
       {model.loading ? <p role="status">{copy.loading}</p> : null}
@@ -96,5 +116,7 @@ export function PlatformPanel({ bridge, orders, active = true, onRunsChange }: P
       </section>
       <p className="super-platform-muted">{copy.scopeNote}</p>
     </>}
+    </div>
+    </details>
   </section>;
 }
