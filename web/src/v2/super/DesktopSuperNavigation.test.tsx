@@ -54,7 +54,7 @@ describe("Desktop single-entry navigation", () => {
     await act(async () => host.querySelector<HTMLButtonElement>(".webui2-super-entry")!.click());
     const field = host.querySelector<HTMLInputElement>("#super-title")!;
     act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "保留草稿"); field.dispatchEvent(new Event("input", { bubbles: true })); });
-    act(() => [...host.querySelectorAll<HTMLButtonElement>(".super-actions button")].find((button) => button.textContent === "返回会话")!.click());
+    act(() => host.querySelector<HTMLButtonElement>(".webui2-session-select")!.click());
     expect(host.querySelector("main")?.getAttribute("data-session-ref")).toBe(before);
     await act(async () => host.querySelector<HTMLButtonElement>(".webui2-super-entry")!.click());
     expect(host.querySelector<HTMLInputElement>("#super-title")?.value).toBe("保留草稿");
@@ -65,7 +65,7 @@ describe("Desktop single-entry navigation", () => {
     await render(); expect(platform.GetSuperPlatform).not.toHaveBeenCalled();
     await act(async () => host.querySelector<HTMLButtonElement>(".webui2-super-entry")!.click());
     expect(platform.GetSuperPlatform).toHaveBeenCalledTimes(1);
-    act(() => [...host.querySelectorAll<HTMLButtonElement>(".super-actions button")].find((button) => button.textContent === "返回会话")!.click());
+    act(() => host.querySelector<HTMLButtonElement>(".webui2-session-select")!.click());
     expect(host.querySelector(".webui2-super-surface")?.hasAttribute("hidden")).toBe(true);
     await act(async () => host.querySelector<HTMLButtonElement>(".webui2-super-entry")!.click());
     expect(platform.GetSuperPlatform).toHaveBeenCalledTimes(2);

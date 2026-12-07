@@ -166,6 +166,8 @@
 .webui2-page .webui2-new-session:focus-visible,
 .webui2-page .webui2-settings-launcher:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 2px; }
 .webui2-page .webui2-settings-launcher { height: var(--webui2-sidebar-control-height); }
+.webui2-page .webui2-sidebar-controls .webui2-new-session + .ui-nav-item { margin-top: var(--webui2-space-3); }
+.webui2-page .webui2-sidebar-controls .ui-nav-item + .ui-nav-item { margin-top: 2px; }
 .webui2-page .webui2-status-filter-disclosure { margin-top: 8px; min-width: 0; }
 .webui2-page .webui2-status-filter-disclosure summary { align-items: center; color: var(--webui2-text-muted); cursor: pointer; display: flex; font-size: 12px; gap: 6px; height: var(--webui2-control-height); list-style: none; min-width: 0; padding: 0 2px; }
 .webui2-page .webui2-status-filter-disclosure summary::-webkit-details-marker { display: none; }

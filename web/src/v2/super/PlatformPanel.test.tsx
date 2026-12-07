@@ -39,7 +39,7 @@ describe("Super control panel (mock UI)", () => {
 
   it("keeps intake operational when the platform bridge is missing", async () => {
     const client = { list: vi.fn().mockResolvedValue([mockOrder()]), create: vi.fn(), get: vi.fn(), cancel: vi.fn().mockResolvedValue({ ...mockOrder(), status: "cancelled" }) };
-    await act(async () => root.render(<I18nProvider><SuperWorkspace client={client} onBack={vi.fn()} /></I18nProvider>));
+    await act(async () => root.render(<I18nProvider><SuperWorkspace client={client} /></I18nProvider>));
     expect(host.textContent).toContain("此 Desktop 尚未提供控制面 API");
     expect(host.querySelector(".super-order-list")?.textContent).toContain("Mock 工单");
     await act(async () => host.querySelector<HTMLButtonElement>(".super-cancel")!.click());

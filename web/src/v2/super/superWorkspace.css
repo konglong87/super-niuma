@@ -1,20 +1,19 @@
 .webui2-conversation-surfaces { display: contents; }
 .webui2-conversation-surfaces[hidden], .webui2-super-surface[hidden] { display: none; }
 .webui2-super-surface { grid-column: 1 / -1; width: 100%; max-width: 100%; min-width: 0; min-height: 0; flex: 1; overflow: auto; }
-.webui2-super-entry { display: flex; align-items: center; gap: 8px; }
-.webui2-page .webui2-super-entry[aria-current="page"] { color: var(--webui2-accent); background: var(--webui2-accent-surface); }
-.super-workspace { box-sizing: border-box; width: 100%; min-width: 0; max-width: 1200px; margin: 0 auto; padding: 28px 32px 48px; color: var(--webui2-text); font-size: var(--webui2-fs-sm); line-height: 1.6; }
+.super-workspace { --super-pad-x: 32px; --super-pad-y: 28px; box-sizing: border-box; width: 100%; min-width: 0; max-width: 1200px; margin: 0 auto; padding: var(--super-pad-y) var(--super-pad-x) 48px; color: var(--webui2-text); font-size: var(--webui2-fs-sm); line-height: 1.6; }
 .super-workspace *, .super-workspace *::before, .super-workspace *::after { box-sizing: border-box; }
 .super-workspace h1 { margin: 4px 0 8px; font-size: var(--webui2-fs-xl); line-height: 1.25; letter-spacing: -.4px; }
 .super-workspace h2 { margin: 0 0 16px; font-size: var(--webui2-fs-md); line-height: 1.4; }
 .super-workspace h3 { font-size: var(--webui2-fs-sm); }
 .super-workspace small, .super-header p, .super-workspace dt { color: var(--webui2-text-muted); }
 .super-workspace small { font-size: var(--webui2-fs-xs); }
-.super-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-.super-header > div { min-width: 0; }
-.super-header p { margin: 4px 0; font-size: var(--webui2-fs-sm); }
-.super-header .super-eyebrow { letter-spacing: 1.8px; font-size: var(--webui2-fs-xs); font-weight: 700; color: var(--webui2-accent); }
-.super-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Sticky page header: title on the left, view switch and quick actions on the right. */
+.super-header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--webui2-space-3) var(--webui2-space-4); margin: calc(-1 * var(--super-pad-y)) calc(-1 * var(--super-pad-x)) 0; padding: var(--webui2-space-3) var(--super-pad-x); background: color-mix(in srgb, var(--webui2-bg) 90%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--webui2-border-subtle); }
+.super-header-title { flex: 1 1 220px; min-width: 0; }
+.super-header h1 { margin: 0; font-size: var(--webui2-fs-lg); line-height: 1.3; letter-spacing: 0; }
+.super-header p { margin: 0; font-size: var(--webui2-fs-xs); line-height: 1.4; }
+.super-actions { display: flex; align-items: center; gap: var(--webui2-space-2); }
 .super-scope { display: flex; align-items: flex-start; gap: 10px; margin-top: 24px; padding: 14px 16px; background: var(--webui2-accent-surface); color: var(--webui2-accent); border-radius: var(--webui2-radius-md); font-size: var(--webui2-fs-sm); }
 .super-scope > svg { flex-shrink: 0; margin-top: 2px; }
 .super-scope > div { min-width: 0; }
@@ -45,5 +44,5 @@
 .super-stages div { flex: 1 1 80px; min-width: 0; padding: 10px; background: var(--webui2-surface-muted); border-radius: var(--webui2-radius-md); }
 .super-stages span, .super-stages strong { display: block; font-size: var(--webui2-fs-xs); }
 .super-stages strong { margin-top: 4px; color: var(--webui2-text-muted); }
-@media (max-width: 780px) { .super-workspace { padding: 20px 20px 36px; } .super-header { align-items: flex-start; } }
-@media (max-width: 480px) { .super-workspace { padding: 16px; } .webui2-page .super-card { padding: 16px; } .super-intake-fields { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 780px) { .super-workspace { --super-pad-x: 20px; --super-pad-y: 20px; padding-bottom: 36px; } }
+@media (max-width: 480px) { .super-workspace { --super-pad-x: 16px; --super-pad-y: 16px; padding-bottom: 16px; } .webui2-page .super-card { padding: 16px; } .super-intake-fields { grid-template-columns: minmax(0, 1fr); } }

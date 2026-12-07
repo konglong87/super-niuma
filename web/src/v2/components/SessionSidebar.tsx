@@ -1,10 +1,11 @@
-import { ClipboardList, Archive, ChevronDown, ChevronRight, Ellipsis, Filter, Folder, Info, PanelLeftClose, Pencil, Plus, Search, Share2, Square, X } from "lucide-react";
+import { ClipboardList, Archive, ChevronDown, ChevronRight, Ellipsis, Filter, Folder, Info, PanelLeftClose, Pencil, Plus, Search, Share2, Square, Workflow, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type JSX, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useI18n } from "../../lib/i18n";
 import type { IdentityConfig } from "../../lib/types";
 import { webUIV2SessionPath } from "../routes";
 import type { SessionListFilters, SessionRef, SessionSource, SessionStatus, SessionSummary } from "../types";
 import { SESSION_REF_MIME_TYPE } from "./sessionContextDrag";
+import "../ui/primitives.css";
 import "./composerExperience.css";
 import brandLogo from "../assets/niuma-mark.svg";
 import { SessionRow } from "./SessionRow";
@@ -140,8 +141,8 @@ export function SessionSidebar({ sessions, filters, selectedRef, onFiltersChange
           </div>
         </div>
         <button className="webui2-new-session" disabled={createDisabled} onClick={() => onCreateSession()} type="button"><Plus aria-hidden="true" size={17} />{t("webui2.newSession")}</button>
-        {onOpenSuper ? <button aria-current={superActive ? "page" : undefined} className="webui2-new-session webui2-super-entry" onClick={onOpenSuper} type="button"><ClipboardList aria-hidden="true" size={17} />{language === "zh" ? "超级牛马干活" : "Super Niuma"}</button> : null}
-        {onOpenWorkflows ? <button aria-current={workflowsActive ? "page" : undefined} className="webui2-new-session" onClick={onOpenWorkflows} type="button">{language === "zh" ? "Team 编排工作台" : "Team workflows"}</button> : null}
+        {onOpenSuper ? <button aria-current={superActive ? "page" : undefined} className="ui-nav-item webui2-super-entry" onClick={onOpenSuper} type="button"><ClipboardList aria-hidden="true" size={16} />{language === "zh" ? "超级牛马干活" : "Super Niuma"}</button> : null}
+        {onOpenWorkflows ? <button aria-current={workflowsActive ? "page" : undefined} className="ui-nav-item" onClick={onOpenWorkflows} type="button"><Workflow aria-hidden="true" size={16} />{language === "zh" ? "Team 编排工作台" : "Team workflows"}</button> : null}
         {/* Temporarily hide status filtering while retaining the existing controls. */}
         <details className="webui2-status-filter-disclosure" hidden>
           <summary aria-label={t("webui2.filterStatus")} onKeyDown={toggleStatusDisclosureWithKeyboard}>

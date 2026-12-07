@@ -21,7 +21,7 @@ describe("Super Desktop workspace", () => {
   });
   afterEach(() => { act(() => root.unmount()); delete window.go; vi.restoreAllMocks(); delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT; });
   async function render(value: SuperClient | null = client, active?: boolean) {
-    await act(async () => root.render(<I18nProvider><SuperWorkspace client={value} onBack={vi.fn()} active={active} /></I18nProvider>));
+    await act(async () => root.render(<I18nProvider><SuperWorkspace client={value} active={active} /></I18nProvider>));
   }
   const stages = () => [...host.querySelectorAll(".super-stages strong")].map((item) => item.textContent);
   function fill(id: string, value: string) {
@@ -63,7 +63,7 @@ describe("Super Desktop workspace", () => {
     vi.mocked(client.cancel).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     act(() => { host.querySelector<HTMLButtonElement>(".super-cancel")!.click(); host.querySelector<HTMLButtonElement>(".super-cancel")!.click(); });
     expect(client.cancel).toHaveBeenCalledTimes(1);
-    expect([...host.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent === "刷新工单")?.disabled).toBe(true);
+    expect([...host.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.getAttribute("aria-label") === "刷新工单")?.disabled).toBe(true);
     await act(async () => finish({ ...order, status: "cancelled" })); expect(host.querySelector(".super-badge")?.textContent).toBe("已取消");
   });
   it("ignores a stale list response after the bridge changes", async () => {

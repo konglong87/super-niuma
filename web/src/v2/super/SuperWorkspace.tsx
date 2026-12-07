@@ -14,8 +14,8 @@ import { TeamPanel } from "./team/TeamPanel";
 import "./team/team.css";
 import "./superWorkspace.css";
 
-type Props = { client: SuperClient | null; onBack: () => void; active?: boolean };
-export function SuperWorkspace({ client, onBack, active = true }: Props): JSX.Element {
+type Props = { client: SuperClient | null; active?: boolean };
+export function SuperWorkspace({ client, active = true }: Props): JSX.Element {
   const { language } = useI18n();
   const copy = SUPER_COPY[language === "zh" ? "zh" : "en"];
   const model = useSuperWorkOrders(client);
@@ -37,13 +37,13 @@ export function SuperWorkspace({ client, onBack, active = true }: Props): JSX.El
   }
   return <section className="super-workspace" aria-label={copy.title} aria-busy={model.busy}>
     <header className="super-header">
-      <div><p className="super-eyebrow">SUPER NIUMA</p><h1>{copy.title}</h1><p>{copy.subtitle}</p></div>
-      <div className="super-actions"><button className="ui-btn" type="button" onClick={onBack}>{copy.back}</button>{view === "orders" ? <button className="ui-btn" type="button" disabled={!client || model.busy} onClick={() => void model.refresh()}><RefreshCw aria-hidden="true" size={15} />{copy.refresh}</button> : null}</div>
+      <div className="super-header-title"><h1>{copy.title}</h1><p>{copy.subtitle}</p></div>
+      <fieldset className="ui-segmented super-segments" aria-label={teamCopy.segmentLabel}>
+        <button type="button" aria-pressed={view === "orders"} onClick={() => setView("orders")}>{teamCopy.segmentOrders}</button>
+        <button type="button" aria-pressed={view === "team"} onClick={() => setView("team")}>{teamCopy.segmentTeam}</button>
+      </fieldset>
+      <div className="super-actions">{view === "orders" ? <button className="ui-btn ui-btn-ghost ui-btn-icon" type="button" aria-label={copy.refresh} title={copy.refresh} disabled={!client || model.busy} onClick={() => void model.refresh()}><RefreshCw aria-hidden="true" size={16} /></button> : null}</div>
     </header>
-    <fieldset className="ui-segmented super-segments" aria-label={teamCopy.segmentLabel}>
-      <button type="button" aria-pressed={view === "orders"} onClick={() => setView("orders")}>{teamCopy.segmentOrders}</button>
-      <button type="button" aria-pressed={view === "team"} onClick={() => setView("team")}>{teamCopy.segmentTeam}</button>
-    </fieldset>
     {view === "team" ? <TeamPanel active={active} /> : null}
     <div hidden={view !== "orders"}>
     <div className="super-scope"><ClipboardList aria-hidden="true" size={19} /><div><strong>{copy.intake}</strong><p>{copy.note}</p></div></div>
