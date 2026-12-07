@@ -7,15 +7,15 @@
   },
   "web/src/v2/WebUIV2App.tsx": {
     "baseline_sha256": "b8cb327f534c309b89cd91451876ac08a4d8d5ad7e11f9ac6b4ca93d74e39e4b",
-    "reviewed_sha256": "1cddb20b94932623fd9250735c2c7013e8630bd6347fffcf160fd006df043a29",
-    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings.",
-    "verification": "DesktopSuperNavigation (incl. hidden-pause test) + existing WebUIV2App/WorkflowShell regression + native clicks"
+    "reviewed_sha256": "4051ce7f017e0966a4051ef4dfed616b4a5afda44ad94fc8a3c1b0601b7af39c",
+    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings; plus the Super header, team page and work-order view refresh wiring and the desktop pet clearing of controls on non-conversation pages.",
+    "verification": "DesktopSuperNavigation (incl. hidden-pause test) + existing WebUIV2App/WorkflowShell regression + native clicks + web unit tests (1100 passing) + web build + native Desktop screenshots of the new sidebar, Super header, team page and pet placement"
   },
   "web/src/v2/components/SessionSidebar.tsx": {
     "baseline_sha256": "1e0fe5ec0d8f16ced245839e9de13ada0834082800fde6ba35d2f597693c9669",
-    "reviewed_sha256": "3eb566ac3fb08ae4078bf7e9e305f76bf30ca5216bff32856066fe4de8774e26",
-    "reason": "Optional Super action immediately after New Session; existing callbacks unchanged.",
-    "verification": "SessionSidebar + DesktopSuperNavigation + native sidebar screenshot"
+    "reviewed_sha256": "6e06c04bba382e6e9c4fedfca375ea55204c8a5a8984e2b2c9fd7dcca80ccc0d",
+    "reason": "Optional Super action immediately after New Session; existing callbacks unchanged; plus compact navigation items with a brand accent bar on the selected one (visual refresh, callbacks unchanged).",
+    "verification": "SessionSidebar + DesktopSuperNavigation + native sidebar screenshot + web unit tests (1100 passing) + web build + native Desktop screenshots of the new sidebar, Super header, team page and pet placement"
   },
   "web/src/v2/desktopServiceBridge.ts": {
     "baseline_sha256": "ab147f9605aa8784f139c5aa07d248963e5c8741694fbf228a55cc1ed41350ab",
@@ -142,5 +142,23 @@
     "reviewed_sha256": "74dcd8d7af7ad100253bbe3b32f28c71d41ee3829e008bcf930e005a4325879e",
     "reason": "Security: indirect github.com/gorilla/websocket v1.5.3 -> v1.5.4-0.20240701034025-d67f41855da4 for GO-2026-6278 (weak PRNG for the WebSocket mask key); no released tag carries the fix. Module identity and every other requirement unchanged.",
     "verification": "govulncheck ./... no longer reports GO-2026-6278 + go build/vet + go test of feishu channel, imagegen and skills"
+  },
+  "web/src/v2/components/DesktopPet.tsx": {
+    "baseline_sha256": "db684420f6d6e9a83ce0e46eb058cf36eb3cc08c8b70aa1788a7d770472b9e08",
+    "reviewed_sha256": "5f73480bbe6f2450c46d6627eee0b7adf62618a5d233c4ce194508d9f9a664e8",
+    "reason": "Desktop UI refresh: the pet shrinks and turns translucent outside conversation pages and moves clear of interactive controls; rendering and model loading unchanged.",
+    "verification": "web unit tests (1100 passing) + web build + native Desktop screenshots of the new sidebar, Super header, team page and pet placement"
+  },
+  "web/src/v2/components/DesktopPet.test.tsx": {
+    "baseline_sha256": "1f4339e8a7d1006c305695865bc8f2c0da75feae3fedc4d1d96a6f7a7a484977",
+    "reviewed_sha256": "0bab7d8eae98183a13c904f58568667d2fe45002025b7db847c8380677e0c25e",
+    "reason": "Desktop UI refresh: tests for the pet placement and the smaller translucent state.",
+    "verification": "web unit tests (1100 passing) + web build + native Desktop screenshots of the new sidebar, Super header, team page and pet placement"
+  },
+  "web/src/v2/styles.css": {
+    "baseline_sha256": "b527d9c3b7f32cbd2074ec627eddf1d991e7539e246cf3297384683f082f61ad",
+    "reviewed_sha256": "ec8c889d28f1a4e9ad41fead4d8cf800928943d37ac57c69d96cfc0b6c38ee1e",
+    "reason": "Desktop UI refresh: shared UI primitives and motion tokens, compact sidebar items, sticky Super header, launcher clearance tokens and theme contrast fixes.",
+    "verification": "web unit tests (1100 passing) + web build + native Desktop screenshots of the new sidebar, Super header, team page and pet placement"
   }
 }

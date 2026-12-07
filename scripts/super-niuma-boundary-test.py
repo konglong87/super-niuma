@@ -57,12 +57,19 @@ FREE_MODEL_ONBOARDING_FILES = frozenset({
     "web/src/v2/settings/modelSettings.css",
     "web/src/v2/settings/modelSettingsCopy.ts",
 })
+# Desktop UI refresh: the pet placement, shared styles and motion tokens. Each
+# file still needs its own exact review entry.
+DESKTOP_UI_REFRESH_FILES = frozenset({
+    "web/src/v2/components/DesktopPet.tsx",
+    "web/src/v2/components/DesktopPet.test.tsx",
+    "web/src/v2/styles.css",
+})
 # Dependency pins that a security advisory forces to move. Only go.mod sits in
 # the baseline (go.sum never did); its module identity is still checked below.
 DEPENDENCY_SECURITY_FILES = frozenset({
     "go.mod",
 })
-REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DEPENDENCY_SECURITY_FILES
+REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DESKTOP_UI_REFRESH_FILES | DEPENDENCY_SECURITY_FILES
 ALLOWED_NEW_GO_ROOTS = ("cmd/super-niuma/", "internal/super/")
 # Exact new Go files outside the Super roots, named one by one: the free model
 # catalog route must live in internal/server, where swag finds @Router.
