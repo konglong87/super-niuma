@@ -24,6 +24,17 @@ const DRAG_THRESHOLD_PX = 6;
 const MENU_GAP_PX = 10;
 const MENU_VIEWPORT_MARGIN_PX = 12;
 const MEASURE_TOLERANCE_PX = 0.5;
+// Default spot on a conversation page: clear of the composer (about 130px tall) so the pet
+// never covers the send button. A position the user dragged to always wins over this.
+const COMPOSER_SAFE_BOTTOM_PX = 130;
+// Pages other than the conversation are smaller and see-through so they hide less.
+const COMPACT_SCALE = 0.75;
+const DODGE_MARGIN_PX = 12;
+const INTERACTIVE_SELECTOR = [
+  "a[href]", "button", "input", "textarea", "select", "summary", "label",
+  "[role=button]", "[role=tab]", "[role=menuitem]", "[role=link]", "[role=option]", "[role=switch]", "[role=checkbox]",
+  "[contenteditable=true]", "[tabindex]:not([tabindex='-1'])"
+].join(",");
 
 type DragState = {
   pointerId: number;
@@ -39,13 +50,16 @@ type PetMenuPosition = {
   top: number;
 };
 
+export type DesktopPetPlacement = "conversation" | "compact";
+
 export type DesktopPetProps = {
   settings: PetSettings;
+  placement?: DesktopPetPlacement;
   status?: SessionStatus;
   onOpenSettings: () => void;
 };
 
-export function DesktopPet({ settings, status = "idle", onOpenSettings }: DesktopPetProps): JSX.Element | null {
+export function DesktopPet({ settings, placement = "conversation", status = "idle", onOpenSettings }: DesktopPetProps): JSX.Element | null {
   const { language } = useI18n();
   const zh = language === "zh";
   const [prefs, setPrefs] = useState<PetDevicePreferences>(loadPetDevicePreferences);
@@ -55,6 +69,7 @@ export function DesktopPet({ settings, status = "idle", onOpenSettings }: Deskto
   const [menuPosition, setMenuPosition] = useState<PetMenuPosition | null>(null);
   const [viewport, setViewport] = useState<PetSize>(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const [size, setSize] = useState<PetSize | null>(null);
+  const [dodging, setDodging] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
@@ -65,6 +80,29 @@ export function DesktopPet({ settings, status = "idle", onOpenSettings }: Deskto
     const onResize = (): void => setViewport({ width: window.innerWidth, height: window.innerHeight });
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
+  }, [shown]);
+
+  // Step aside when the pointer is over the pet but the thing under it is clickable: the pet
+  // turns see-through and stops catching pointer events, so the click lands on the control.
+  // Over plain space the pet stays fully interactive (click for menu, drag to move).
+  useEffect(() => {
+    if (!shown) return;
+    const onPointerMove = (event: PointerEvent): void => {
+      const pet = ref.current;
+      if (!pet || drag.current || !document.elementsFromPoint) return;
+      const rect = pet.getBoundingClientRect();
+      const near = event.clientX >= rect.left - DODGE_MARGIN_PX && event.clientX <= rect.right + DODGE_MARGIN_PX
+        && event.clientY >= rect.top - DODGE_MARGIN_PX && event.clientY <= rect.bottom + DODGE_MARGIN_PX;
+      if (!near) {
+        setDodging(false);
+        return;
+      }
+      const under = document.elementsFromPoint(event.clientX, event.clientY)
+        .find((element) => !pet.contains(element) && !menuRef.current?.contains(element));
+      setDodging(Boolean(under?.closest(INTERACTIVE_SELECTOR)));
+    };
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => document.removeEventListener("pointermove", onPointerMove);
   }, [shown]);
 
   // Re-measure when visual settings change the scaled box; CSS transforms are
@@ -79,7 +117,7 @@ export function DesktopPet({ settings, status = "idle", onOpenSettings }: Deskto
       && Math.abs(previous.height - rect.height) < MEASURE_TOLERANCE_PX
       ? previous
       : { width: rect.width, height: rect.height });
-  }, [shown, settings.scale, settings.statusBubble, settings.fontScale, viewport]);
+  }, [shown, settings.scale, settings.statusBubble, settings.fontScale, placement, viewport]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -140,20 +178,20 @@ export function DesktopPet({ settings, status = "idle", onOpenSettings }: Deskto
     ? clampPetTopLeft(
       prefs.position
         ? denormalizePetPosition(prefs.position, viewport, size)
-        : { x: viewport.width - size.width - settings.right, y: viewport.height - size.height - settings.bottom },
+        : { x: viewport.width - size.width - settings.right, y: viewport.height - size.height - settings.bottom - (placement === "conversation" ? COMPOSER_SAFE_BOTTOM_PX : 0) },
       viewport,
       size
     )
     : null;
   const position = dragOffset ?? basePosition;
 
-  const style: CSSProperties = { "--pet-scale": String(settings.scale) } as CSSProperties;
+  const style: CSSProperties = { "--pet-scale": String(placement === "compact" ? settings.scale * COMPACT_SCALE : settings.scale) } as CSSProperties;
   if (position) {
     style.left = position.x;
     style.top = position.y;
   } else {
     style.right = settings.right;
-    style.bottom = settings.bottom;
+    style.bottom = settings.bottom + (placement === "conversation" ? COMPOSER_SAFE_BOTTOM_PX : 0);
   }
 
   const persistPosition = (point: PetPoint): void => {
@@ -275,7 +313,9 @@ export function DesktopPet({ settings, status = "idle", onOpenSettings }: Deskto
       aria-haspopup="menu"
       aria-label={zh ? "桌面宠物，点击打开菜单，拖动移动位置" : "Desktop pet, click for options or drag to move"}
       className="webui2-desktop-pet"
+      data-dodge={dodging && !dragging && !menuOpen ? "true" : "false"}
       data-dragging={dragging ? "true" : "false"}
+      data-placement={placement}
       onKeyDown={onKeyDown}
       onPointerCancel={onPointerCancel}
       onPointerDown={onPointerDown}

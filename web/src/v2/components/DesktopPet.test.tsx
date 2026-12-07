@@ -53,9 +53,9 @@ describe("DesktopPet", () => {
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
   });
 
-  function render(onOpenSettings = vi.fn()): void {
+  function render(onOpenSettings = vi.fn(), placement?: "conversation" | "compact"): void {
     act(() => {
-      root.render(<I18nProvider><DesktopPet settings={settings} status="idle" onOpenSettings={onOpenSettings} /></I18nProvider>);
+      root.render(<I18nProvider><DesktopPet settings={settings} placement={placement} status="idle" onOpenSettings={onOpenSettings} /></I18nProvider>);
     });
   }
 
@@ -137,5 +137,51 @@ describe("DesktopPet", () => {
     storage.set(PET_DEVICE_PREFERENCES_KEY, JSON.stringify({ hidden: true, position: null }));
     render();
     expect(host.querySelector(".webui2-desktop-pet")).toBeNull();
+  });
+
+  it("rests above the composer on a conversation page and lower on other pages", () => {
+    render();
+    const conversationTop = parseFloat(pet().style.top);
+    act(() => root.unmount());
+    root = createRoot(host);
+    render(vi.fn(), "compact");
+    expect(parseFloat(pet().style.top) - conversationTop).toBe(130);
+    expect(pet().dataset.placement).toBe("compact");
+    expect(pet().style.getPropertyValue("--pet-scale")).toBe("0.75");
+  });
+
+  it("keeps a position the user dragged to on every page", () => {
+    storage.set(PET_DEVICE_PREFERENCES_KEY, JSON.stringify({ hidden: false, position: { x: 0.1, y: 0.2 } }));
+    render();
+    const conversationTop = pet().style.top;
+    act(() => root.unmount());
+    root = createRoot(host);
+    render(vi.fn(), "compact");
+    expect(pet().style.top).toBe(conversationTop);
+  });
+
+  it("steps aside only when the pointer is over a clickable control under the pet", () => {
+    const elementsFromPoint = vi.fn();
+    Object.defineProperty(document, "elementsFromPoint", { configurable: true, value: elementsFromPoint });
+    render();
+    const button = document.createElement("button");
+    const plain = document.createElement("div");
+    document.body.append(button, plain);
+    const move = (x: number, y: number): void => { act(() => { document.dispatchEvent(pointerEvent("pointermove", x, y)); }); };
+
+    elementsFromPoint.mockReturnValue([button]);
+    move(1050, 600);
+    expect(pet().dataset.dodge).toBe("true");
+
+    elementsFromPoint.mockReturnValue([plain]);
+    move(1050, 601);
+    expect(pet().dataset.dodge).toBe("false");
+
+    elementsFromPoint.mockReturnValue([button]);
+    move(1050, 602);
+    expect(pet().dataset.dodge).toBe("true");
+    move(100, 100);
+    expect(pet().dataset.dodge).toBe("false");
+    delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
   });
 });

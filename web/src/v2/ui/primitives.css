@@ -16,7 +16,18 @@
    Nav item    .ui-nav-item (icon + label; aria-current="page" shows the brand bar)
    Empty       .ui-empty > .ui-empty-icon, .ui-empty-title, .ui-empty-text
    Skeleton    .ui-skeleton (+ .ui-skeleton-line / .ui-skeleton-block) for loading placeholders
-   Text        .ui-muted, .ui-eyebrow */
+   Text        .ui-muted, .ui-eyebrow
+   Motion      tokens --webui2-dur-fast (120ms), --webui2-dur-base (200ms), --webui2-ease-out, --webui2-ease-in-out;
+               classes .ui-transition (colour/border/shadow), .ui-enter-fade (page/content), .ui-enter-drawer (side
+               panel), .ui-enter-menu (popover/menu). All of it is switched off by prefers-reduced-motion (see bottom). */
+
+/* ---- Motion tokens: one place for durations and easing. Reduced motion zeroes them (see bottom). ---- */
+.webui2-page {
+  --webui2-dur-fast: 120ms;
+  --webui2-dur-base: 200ms;
+  --webui2-ease-out: cubic-bezier(.2, .7, .2, 1);
+  --webui2-ease-in-out: cubic-bezier(.4, 0, .2, 1);
+}
 
 /* ---- Buttons ---- */
 .webui2-page .ui-btn {
@@ -25,7 +36,7 @@
   border: 1px solid var(--webui2-border); border-radius: var(--webui2-radius-sm);
   background: var(--webui2-surface); color: var(--webui2-text);
   font: inherit; font-size: var(--webui2-fs-sm); font-weight: 600; line-height: 1.4; white-space: normal;
-  cursor: pointer; transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+  cursor: pointer; transition: background-color var(--webui2-dur-fast) var(--webui2-ease-out), border-color var(--webui2-dur-fast) var(--webui2-ease-out), color var(--webui2-dur-fast) var(--webui2-ease-out), filter var(--webui2-dur-fast) var(--webui2-ease-out);
 }
 .webui2-page .ui-btn:hover:not(:disabled) { background: var(--webui2-surface-muted); border-color: color-mix(in srgb, var(--webui2-accent) 45%, var(--webui2-border)); }
 .webui2-page .ui-btn:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 2px; }
@@ -87,7 +98,7 @@
 /* ---- Card ---- */
 .webui2-page .ui-card { min-width: 0; max-width: 100%; padding: var(--webui2-space-5); background: var(--webui2-surface); border: 1px solid var(--webui2-border-subtle); border-radius: var(--webui2-radius-lg); }
 .webui2-page .ui-card-flat { padding: 0; }
-.webui2-page .ui-card-interactive { cursor: pointer; transition: border-color .12s ease, box-shadow .12s ease; }
+.webui2-page .ui-card-interactive { cursor: pointer; transition: border-color var(--webui2-dur-fast) var(--webui2-ease-out), box-shadow var(--webui2-dur-base) var(--webui2-ease-out), transform var(--webui2-dur-base) var(--webui2-ease-out); }
 .webui2-page .ui-card-interactive:hover { border-color: var(--webui2-border); box-shadow: var(--webui2-shadow-soft); }
 
 /* ---- Badge ---- */
@@ -143,3 +154,32 @@
 /* ---- Text helpers ---- */
 .webui2-page .ui-muted { color: var(--webui2-text-muted); }
 .webui2-page .ui-eyebrow { color: var(--webui2-brand-text); font-size: var(--webui2-fs-xs); font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; }
+
+/* ---- Motion ---- */
+/* Hover/selection feedback for tabs, segmented buttons and nav items (buttons and cards carry their own). */
+.webui2-page :is(.ui-segmented > button, .ui-tabs > button, .ui-nav-item, .ui-transition) {
+  transition: background-color var(--webui2-dur-fast) var(--webui2-ease-out), border-color var(--webui2-dur-fast) var(--webui2-ease-out), color var(--webui2-dur-fast) var(--webui2-ease-out), box-shadow var(--webui2-dur-base) var(--webui2-ease-out);
+}
+.webui2-page .ui-card-interactive:hover { transform: translateY(-1px); }
+.webui2-page .ui-card-interactive:active { transform: none; }
+
+@keyframes ui-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ui-rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ui-drawer-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes ui-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Content that appears or changes with the page: add to a page's root. */
+.webui2-page .ui-enter-fade { animation: ui-rise-in var(--webui2-dur-base) var(--webui2-ease-out) both; }
+/* Side drawers / inspectors that slide in from the right. */
+.webui2-page .ui-enter-drawer { animation: ui-drawer-in var(--webui2-dur-base) var(--webui2-ease-out) both; }
+/* Popover menus and dropdowns; set transform-origin to the anchor edge if needed. */
+.webui2-page .ui-enter-menu { animation: ui-menu-in var(--webui2-dur-fast) var(--webui2-ease-out) both; transform-origin: top; }
+/* Switching to Super: the surface fades in each time it is shown again (opacity only, so position:fixed
+   descendants keep their containing block). The conversation surfaces are display:contents and cannot animate. */
+.webui2-page .webui2-super-surface:not([hidden]) { animation: ui-fade-in var(--webui2-dur-base) var(--webui2-ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .webui2-page { --webui2-dur-fast: 0ms; --webui2-dur-base: 0ms; }
+  .webui2-page :is(.ui-enter-fade, .ui-enter-drawer, .ui-enter-menu, .webui2-super-surface) { animation: none; }
+  .webui2-page .ui-card-interactive:hover { transform: none; }
+}

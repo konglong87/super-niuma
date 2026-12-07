@@ -467,7 +467,7 @@ function WebUIV2RouteShell({ identity, workflowClient, workflowAgentClient }: { 
     {workflowLeave.dialog}
     {state.route.kind === "settings" && desktopReady ? <SettingsCenter identity={identity} section={state.route.section} onSectionChange={openSettings} onBack={closeSettings} onRequestNavigation={requestSettingsNavigation} onDirtyChange={(dirty) => { settingsDirty.current = dirty; }} onBusyChange={(busy) => { settingsBusy.current = busy; }} theme={theme} onThemeChange={changeTheme} inspectorOpen={inspectorOpen} onInspectorChange={changeInspector} selectedRef={state.selectedRef} onOpenSession={selectSession} onVisualPreview={setVisualPreview} /> : null}
     {leaveDialog ? <UnsavedChangesDialog kind={leaveDialog} language={language} onCancel={cancelPendingNavigation} onDiscard={discardPendingNavigation} /> : null}
-    {state.route.kind !== "settings" ? <DesktopPet settings={savedVisual.visual.pet} status={selectedSession?.status} onOpenSettings={() => openSettings("pet")} /> : null}
+    {state.route.kind !== "settings" ? <DesktopPet settings={savedVisual.visual.pet} placement={superOpen || workflowsOpen ? "compact" : "conversation"} status={selectedSession?.status} onOpenSettings={() => openSettings("pet")} /> : null}
     {needsModelSetup && !superOpen && state.route.kind !== "settings" ? <section className="webui2-onboarding-backdrop" role="dialog" aria-modal="true" aria-labelledby="webui2-onboarding-title">
       <div className="webui2-onboarding">
         <p className="webui2-onboarding-kicker">{language === "zh" ? "开始使用" : "Get started"}</p>

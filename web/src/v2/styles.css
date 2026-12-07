@@ -4,7 +4,7 @@
   --webui2-surface-muted: #eef1f2;
   --webui2-surface-raised: #ffffff;
   --webui2-text: #1e252b;
-  --webui2-text-muted: #66727c;
+  --webui2-text-muted: #5f6b75;
   --webui2-border: #d5dade;
   --webui2-border-subtle: #e6eaec;
   --webui2-accent: #176b9f;
@@ -14,9 +14,9 @@
   --webui2-success-surface: #eaf5ef;
   --webui2-danger: #b42318;
   --webui2-danger-surface: #fef1f0;
-  --webui2-warning: #b15c00;
+  --webui2-warning: #a85500;
   --webui2-warning-surface: #fff5df;
-  --webui2-brand: #f07848;
+  --webui2-brand: #e5622b;
   --webui2-brand-surface: #fdeee6;
   --webui2-brand-text: #b5481a;
   --webui2-fs-xs: 12px;
@@ -247,6 +247,13 @@
 .webui2-page .webui2-pet-scene { align-items: center; display: flex; flex-direction: column; }
 .webui2-desktop-pet { outline-offset: 3px; position: fixed; touch-action: none; transform: scale(var(--pet-scale, 1)); transform-origin: top left; user-select: none; z-index: 12; }
 .webui2-desktop-pet[data-dragging="true"], .webui2-desktop-pet[data-dragging="true"] .pet-model canvas { cursor: grabbing; }
+/* Only the pet model catches pointer events; the box and status bubble are click-through. When the pet sits over a
+   clickable control it also lets go of the model (data-dodge) so the control stays usable. Compact = non-conversation pages. */
+.webui2-desktop-pet { pointer-events: none; transition: opacity .2s ease; }
+.webui2-desktop-pet .pet-model { pointer-events: auto; }
+.webui2-desktop-pet[data-placement="compact"] { opacity: .72; }
+.webui2-desktop-pet[data-dodge="true"] { opacity: .18; }
+.webui2-desktop-pet[data-dodge="true"] .pet-model, .webui2-desktop-pet[data-dodge="true"] .pet-model canvas { pointer-events: none; }
 .webui2-pet-menu { align-items: stretch; background: color-mix(in srgb, var(--webui2-surface) 96%, var(--webui2-accent-surface)); border: 1px solid var(--webui2-border); border-radius: 12px; box-shadow: 0 12px 30px rgb(31 41 51 / 15%), 0 2px 6px rgb(31 41 51 / 8%); display: grid; gap: 2px; min-width: 184px; padding: 6px; position: fixed; z-index: 120; }
 .webui2-pet-menu-action { align-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--webui2-text); cursor: pointer; display: flex; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Inter", system-ui, sans-serif; font-size: 13px; font-weight: 560; gap: 10px; line-height: 20px; min-height: 38px; padding: 0 10px; text-align: left; white-space: nowrap; width: 100%; }
 .webui2-pet-menu-action svg { color: var(--webui2-accent); flex: 0 0 auto; }
