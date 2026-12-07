@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type JSX } from "react";
 import type { TeamBridge } from "./teamClient";
 import type { TeamCopy } from "./teamCopy";
 import { avatarHue, avatarLetter } from "./teamFormat";
-import type { BotActivity, BotView } from "./teamTypes";
+import type { BotActivity, BotView, TaskState } from "./teamTypes";
 import type { useSuperTeam } from "./useSuperTeam";
 
 export type TeamModel = ReturnType<typeof useSuperTeam>;
@@ -29,6 +29,24 @@ export function ConfirmButton({ label, confirmLabel, backLabel, disabled, danger
     <button type="button" className="ui-btn ui-btn-sm ui-btn-danger" disabled={disabled} onClick={() => { setAsking(false); onConfirm(); }}>{confirmLabel}</button>
     <button className="ui-btn ui-btn-sm" type="button" onClick={() => setAsking(false)}>{backLabel}</button>
   </fieldset>;
+}
+
+// Pending items for the overview and the inbox badge: the snapshot's own counts win, loaded lists are the fallback.
+export function pendingTotal(model: TeamModel): number {
+  const inbox = model.data.snapshot?.inbox;
+  return inbox ? inbox.memory_candidates + inbox.blocked + inbox.clarify : model.data.memories.length + model.data.pendingTasks.length;
+}
+
+const STATE_TONE: Partial<Record<TaskState, string>> = {
+  running: "ui-badge-success", in_review: "ui-badge-success", routed: "ui-badge-accent", needs_review: "ui-badge-warning", waiting: "ui-badge-warning", blocked: "ui-badge-danger",
+};
+// Task state as a badge; the colour only repeats what the text already says.
+export function StateBadge({ state, copy }: { state: TaskState; copy: TeamCopy }): JSX.Element {
+  return <span className={`ui-badge ${STATE_TONE[state] ?? ""}`}>{copy.states[state] ?? state}</span>;
+}
+
+export function EmptyState({ icon, text }: { icon: JSX.Element; text: string }): JSX.Element {
+  return <div className="ui-empty super-team-empty"><span className="ui-empty-icon" aria-hidden="true">{icon}</span><p className="ui-empty-text">{text}</p></div>;
 }
 
 export function ErrorLine({ model, copy }: Pick<SectionProps, "model" | "copy">): JSX.Element | null {

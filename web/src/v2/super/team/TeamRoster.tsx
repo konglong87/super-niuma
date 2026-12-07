@@ -1,8 +1,10 @@
+import { Users } from "lucide-react";
 import { useState, type FormEvent, type JSX } from "react";
 import { invoke } from "./teamClient";
 import { validateBot, type BotFormError } from "./teamFormat";
 import type { BotInput, BotRole, BotView } from "./teamTypes";
-import { Avatar, StatusDot, type SectionProps } from "./TeamParts";
+import { BotMenu } from "./TeamBotMenu";
+import { Avatar, EmptyState, StatusDot, type SectionProps } from "./TeamParts";
 
 const BLANK: BotInput = { handle: "", display_name: "", responsibility: "", profile_id: "", role: "worker" };
 type Editing = { creating: true } | { creating: false; bot: BotView } | null;
@@ -28,27 +30,10 @@ export function TeamRoster({ bridge, model, copy }: SectionProps): JSX.Element {
     const ok = await model.act(() => bot ? invoke(bridge, "UpdateSuperBot", bot.handle, bot.version, clean) : invoke(bridge, "CreateSuperBot", clean));
     if (ok) setEditing(null);
   }
-  return <section className="ui-card super-card super-team-section" aria-labelledby="super-team-roster">
+  return <section className="super-team-section super-team-roster-section" aria-labelledby="super-team-roster">
     <div className="super-team-heading"><h3 id="super-team-roster">{copy.roster.title} <small>{bots.length}</small></h3>
-      <button className="ui-btn ui-btn-sm" type="button" disabled={model.busy || editing !== null} onClick={() => open({ creating: true })}>{copy.roster.create}</button></div>
-    {bots.length === 0 ? <p className="super-empty">{copy.roster.empty}</p> : null}
-    <ul className="super-team-roster">{bots.map((bot) => <li key={bot.handle} data-enabled={bot.enabled}>
-      <Avatar handle={bot.handle} />
-      <div className="super-team-bot">
-        <strong>{bot.display_name}</strong> <small>@{bot.handle}</small>
-        <div className="super-team-meta">
-          <span className="ui-badge super-badge">{copy.roster[bot.role === "reviewer" ? "reviewer" : "worker"]}</span>
-          {bot.enabled ? null : <span className="ui-badge super-badge">{copy.roster.disabled}</span>}
-          <StatusDot activity={bot.activity} bot={bot} copy={copy} />
-        </div>
-        {bot.current ? <small className="super-team-current">{copy.roster.current}：{bot.current.title}</small> : null}
-      </div>
-      <div className="super-team-row-actions">
-        <button className="ui-btn ui-btn-sm" type="button" disabled={model.busy || editing !== null} onClick={() => open({ creating: false, bot })}>{copy.roster.edit}</button>
-        <button className="ui-btn ui-btn-sm" type="button" disabled={model.busy} onClick={() => void model.act(() => invoke(bridge, "SetSuperBotEnabled", bot.handle, bot.version, !bot.enabled))}>{bot.enabled ? copy.roster.disable : copy.roster.enable}</button>
-      </div>
-    </li>)}</ul>
-    {editing ? <form className="super-team-form" onSubmit={(event) => void submit(event)} aria-label={editing.creating ? copy.roster.create : copy.roster.edit}>
+      <button className="ui-btn ui-btn-primary ui-btn-sm" type="button" disabled={model.busy || editing !== null} onClick={() => open({ creating: true })}>{copy.roster.create}</button></div>
+    {editing ? <form className="ui-card super-team-form" onSubmit={(event) => void submit(event)} aria-label={editing.creating ? copy.roster.create : copy.roster.edit}>
       <div className="super-field"><label htmlFor="team-bot-handle">{copy.roster.handle}</label>
         <input className="ui-input" id="team-bot-handle" value={input.handle} readOnly={!editing.creating} maxLength={32} onChange={(event) => set("handle", event.target.value)} aria-describedby="team-bot-handle-hint" />
         <small id="team-bot-handle-hint">{copy.roster.handleHint}</small></div>
@@ -63,9 +48,26 @@ export function TeamRoster({ bridge, model, copy }: SectionProps): JSX.Element {
         <textarea className="ui-textarea" id="team-bot-responsibility" rows={3} value={input.responsibility} onChange={(event) => set("responsibility", event.target.value)} /></div>
       {formError ? <p className="super-error" role="alert">{copy.roster.errors[formError]}</p> : null}
       <div className="super-team-row-actions">
-        <button className="ui-btn ui-btn-primary super-primary" type="submit" disabled={model.busy}>{model.busy ? copy.roster.saving : copy.roster.save}</button>
+        <button className="ui-btn ui-btn-primary" type="submit" disabled={model.busy}>{model.busy ? copy.roster.saving : copy.roster.save}</button>
         <button className="ui-btn ui-btn-sm" type="button" onClick={() => setEditing(null)}>{copy.roster.close}</button>
       </div>
     </form> : null}
+    {bots.length === 0 ? <EmptyState icon={<Users size={22} />} text={copy.roster.empty} /> : null}
+    <ul className="super-team-grid super-team-roster">{bots.map((bot) => <li key={bot.handle} className="ui-card super-team-bot-card" data-enabled={bot.enabled}>
+      <div className="super-team-bot-top">
+        <Avatar handle={bot.handle} />
+        <div className="super-team-bot-id"><strong>{bot.display_name}</strong><small>@{bot.handle}</small></div>
+        <BotMenu label={copy.roster.more.replace("{name}", bot.display_name)} actions={[
+          { label: copy.roster.edit, disabled: model.busy || editing !== null, onSelect: () => open({ creating: false, bot }) },
+          { label: bot.enabled ? copy.roster.disable : copy.roster.enable, disabled: model.busy, onSelect: () => void model.act(() => invoke(bridge, "SetSuperBotEnabled", bot.handle, bot.version, !bot.enabled)) },
+        ]} />
+      </div>
+      <div className="super-team-meta">
+        <span className="ui-badge">{copy.roster[bot.role === "reviewer" ? "reviewer" : "worker"]}</span>
+        {bot.enabled ? null : <span className="ui-badge">{copy.roster.disabled}</span>}
+        <StatusDot activity={bot.activity} bot={bot} copy={copy} />
+      </div>
+      <p className="super-team-current">{bot.current ? <><small>{copy.roster.current}</small><span title={bot.current.title}>{bot.current.title}</span></> : <small>{copy.roster.noCurrent}</small>}</p>
+    </li>)}</ul>
   </section>;
 }

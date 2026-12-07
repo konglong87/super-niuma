@@ -1,7 +1,8 @@
+import { ListChecks } from "lucide-react";
 import { useState, type JSX } from "react";
 import { formatBytes, formatTime } from "./teamFormat";
 import { TASK_STATES, type HandoffView, type TaskDetail } from "./teamTypes";
-import type { SectionProps } from "./TeamParts";
+import { EmptyState, StateBadge, type SectionProps } from "./TeamParts";
 
 function Handoffs({ title, items }: { title: string; items: HandoffView[] }): JSX.Element | null {
   if (!items.length) return null;
@@ -40,23 +41,23 @@ function Detail({ detail: raw, copy, language }: { detail: TaskDetail; copy: Sec
 export function TeamTasks({ model, copy, language }: SectionProps): JSX.Element {
   const t = copy.tasks;
   const { tasks, detail } = model.data;
-  return <section className="ui-card super-card super-team-section" aria-labelledby="super-team-tasks">
-    <div className="super-team-heading"><h3 id="super-team-tasks">{t.title} <small>{tasks.length}</small></h3>
+  return <div className="super-team-pane">
+    <div className="super-team-toolbar">
       <label className="super-team-filter">{t.filter}
         <select className="ui-select ui-select-sm" value={model.taskFilter} onChange={(event) => model.setTaskFilter(event.target.value)}>
           <option value="">{t.all}</option>{TASK_STATES.map((state) => <option key={state} value={state}>{copy.states[state]}</option>)}</select></label></div>
-    {tasks.length === 0 ? <p className="super-empty">{t.empty}</p> : null}
+    {tasks.length === 0 ? <EmptyState icon={<ListChecks size={22} />} text={t.empty} /> : null}
     <ul className="super-team-list">{tasks.map((task) => {
       const open = model.selectedID === task.id;
       return <li key={task.id} className="super-team-item super-team-task" data-open={open}>
         <button type="button" className="ui-btn ui-btn-ghost super-team-task-head" aria-expanded={open} onClick={() => model.setSelectedID(open ? "" : task.id)}>
           <strong>{task.title}</strong>
-          <span className="ui-badge super-badge">{copy.states[task.state] ?? task.state}</span>
+          <StateBadge state={task.state} copy={copy} />
           {task.assignee ? <small>@{task.assignee}</small> : null}
           <small>{formatTime(task.updated_at, language)}</small>
         </button>
         {open ? (detail && detail.task.id === task.id ? <Detail detail={detail} copy={copy} language={language} /> : <p><small>{t.detailLoading}</small></p>) : null}
       </li>;
     })}</ul>
-  </section>;
+  </div>;
 }

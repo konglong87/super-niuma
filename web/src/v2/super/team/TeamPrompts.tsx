@@ -1,8 +1,9 @@
+import { Sparkles } from "lucide-react";
 import { useState, type FormEvent, type JSX } from "react";
 import { invoke } from "./teamClient";
 import { formatTime, validatePrompt, type PromptFormError } from "./teamFormat";
 import type { PromptInput, PromptKind, PromptView } from "./teamTypes";
-import type { SectionProps } from "./TeamParts";
+import { EmptyState, type SectionProps } from "./TeamParts";
 
 const BLANK: PromptInput = { name: "", bot_handle: "", kind: "skill", body: "", schedule: "" };
 type Editing = { creating: true } | { creating: false; prompt: PromptView } | null;
@@ -30,14 +31,14 @@ export function TeamPrompts({ bridge, model, copy, language }: SectionProps): JS
     const ok = await model.act(() => target ? invoke(bridge, "UpdateSuperPrompt", target.id, target.version, clean) : invoke(bridge, "CreateSuperPrompt", clean));
     if (ok) setEditing(null);
   }
-  return <section className="ui-card super-card super-team-section" aria-labelledby="super-team-prompts">
-    <div className="super-team-heading"><h3 id="super-team-prompts">{p.title} <small>{prompts.length}</small></h3>
+  return <div className="super-team-pane">
+    <div className="super-team-toolbar">
       <button className="ui-btn ui-btn-sm" type="button" disabled={model.busy || editing !== null} onClick={() => open({ creating: true })}>{p.create}</button></div>
-    {prompts.length === 0 ? <p className="super-empty">{p.empty}</p> : null}
+    {prompts.length === 0 ? <EmptyState icon={<Sparkles size={22} />} text={p.empty} /> : null}
     <ul className="super-team-list">{prompts.map((prompt) => <li className="super-team-item" key={prompt.id} data-enabled={prompt.enabled}>
       <div>
-        <strong>{prompt.name}</strong> <span className="ui-badge super-badge">{p[prompt.kind === "routine" ? "routine" : "skill"]}</span>
-        {prompt.enabled ? null : <span className="ui-badge super-badge">{p.disabled}</span>}
+        <strong>{prompt.name}</strong> <span className={`ui-badge ${prompt.kind === "routine" ? "ui-badge-accent" : ""}`}>{p[prompt.kind === "routine" ? "routine" : "skill"]}</span>
+        {prompt.enabled ? null : <span className="ui-badge">{p.disabled}</span>}
         <div className="super-team-meta">
           {prompt.bot_handle ? <small>@{prompt.bot_handle}</small> : null}
           {prompt.schedule ? <code>{prompt.schedule}</code> : null}
@@ -65,9 +66,9 @@ export function TeamPrompts({ bridge, model, copy, language }: SectionProps): JS
         <textarea className="ui-textarea" id="team-prompt-body" rows={4} value={input.body} onChange={(event) => set("body", event.target.value)} /></div>
       {formError ? <p className="super-error" role="alert">{p.errors[formError]}</p> : null}
       <div className="super-team-row-actions">
-        <button className="ui-btn ui-btn-primary super-primary" type="submit" disabled={model.busy}>{model.busy ? p.saving : p.save}</button>
+        <button className="ui-btn ui-btn-primary" type="submit" disabled={model.busy}>{model.busy ? p.saving : p.save}</button>
         <button className="ui-btn ui-btn-sm" type="button" onClick={() => setEditing(null)}>{p.close}</button>
       </div>
     </form> : null}
-  </section>;
+  </div>;
 }

@@ -1,7 +1,8 @@
+import { CheckCircle2 } from "lucide-react";
 import { useState, type JSX } from "react";
 import { invoke } from "./teamClient";
 import type { TaskView } from "./teamTypes";
-import { ConfirmButton, type SectionProps } from "./TeamParts";
+import { ConfirmButton, EmptyState, pendingTotal, type SectionProps } from "./TeamParts";
 
 type Props = SectionProps;
 function ResubmitRow({ task, bridge, model, copy }: Props & { task: TaskView }): JSX.Element {
@@ -35,11 +36,11 @@ export function TeamInbox(props: Props): JSX.Element {
   const { memories, pendingTasks } = model.data;
   const blocked = pendingTasks.filter((task) => task.state === "blocked");
   const waiting = pendingTasks.filter((task) => task.state === "waiting");
-  const inbox = model.data.snapshot?.inbox;
-  const total = inbox ? inbox.memory_candidates + inbox.blocked + inbox.clarify : memories.length + pendingTasks.length;
-  return <details className="ui-card super-card super-team-section super-team-inbox" open>
-    <summary><h3>{copy.inbox.title} <small data-testid="team-inbox-count">{total}</small></h3></summary>
-    {memories.length + blocked.length + waiting.length === 0 ? <p className="super-empty">{copy.inbox.empty}</p> : null}
+  const total = pendingTotal(model);
+  return <section className="ui-card super-team-section super-team-inbox" aria-labelledby="super-team-inbox" data-attention={total > 0}>
+    <div className="super-team-heading"><h3 id="super-team-inbox">{copy.inbox.title}</h3>
+      <span className={`ui-badge ${total > 0 ? "ui-badge-brand" : ""}`} data-testid="team-inbox-count">{total}</span></div>
+    {memories.length + blocked.length + waiting.length === 0 ? <EmptyState icon={<CheckCircle2 size={22} />} text={copy.inbox.empty} /> : null}
     {memories.length ? <><h4>{copy.inbox.memories}</h4><ul className="super-team-list">{memories.map((memory) => <li className="super-team-item" key={memory.id}>
       <div><span className="ui-badge super-badge">{copy.layers[memory.layer] ?? memory.layer}</span>{memory.key ? <small> {memory.key}</small> : null}<p className="super-team-text">{memory.text}</p></div>
       <div className="super-team-row-actions">
@@ -57,5 +58,5 @@ export function TeamInbox(props: Props): JSX.Element {
       </div>
     </li>)}</ul></> : null}
     {waiting.length ? <><h4>{copy.inbox.clarify}</h4><ul className="super-team-list">{waiting.map((task) => <ResubmitRow key={task.id} task={task} {...props} />)}</ul></> : null}
-  </details>;
+  </section>;
 }

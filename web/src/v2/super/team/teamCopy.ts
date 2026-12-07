@@ -2,14 +2,14 @@ const zh = {
   segmentLabel: "视图", segmentOrders: "工单", segmentTeam: "团队",
   title: "Bot 团队", intro: "名册、待处理事项、任务、技能与例程，以及完整审计。所有数据只在本机。",
   unavailable: "团队功能不可用", loading: "正在加载团队…", refresh: "刷新团队", pollError: "团队数据读取失败，将自动重试。",
-  notReady: "团队尚未就绪，请先在平台配置中启用团队。",
+  notReady: "团队尚未就绪，请先在平台配置中启用团队。", overview: "团队概览", tabsLabel: "团队内容",
   errors: {
     unknown: "该条目已不存在，已刷新", conflict: "已被修改，已刷新", capacity: "已达到数量上限", invalid: "输入无效，请检查后重试", unavailable: "团队功能暂时不可用", no_eligible_bot: "没有可分派的 Bot",
   },
   roster: {
     title: "名册", empty: "还没有 Bot。新建一个，给它职责和工具授权。", create: "新建 Bot", edit: "编辑", enable: "启用", disable: "停用", disabled: "已停用",
     handle: "Handle", displayName: "显示名", role: "角色", responsibility: "职责", profile: "平台 Profile", worker: "执行", reviewer: "审查",
-    save: "保存", saving: "保存中…", close: "关闭", current: "当前任务", handleHint: "小写字母开头，仅含小写字母、数字、连字符，2–32 位，创建后不可改。",
+    save: "保存", saving: "保存中…", close: "关闭", current: "当前任务", more: "{name} 的更多操作", noCurrent: "暂无任务", handleHint: "小写字母开头，仅含小写字母、数字、连字符，2–32 位，创建后不可改。",
     errors: { handle: "Handle 格式无效", name: "请填写显示名", responsibility: "请填写职责（不超过 1000 字节）", profile: "请填写平台 Profile" },
   },
   activity: { idle: "空闲", working: "工作中", waiting: "等待中", blocked: "受阻" },
@@ -48,14 +48,14 @@ const en: TeamCopy = {
   segmentLabel: "View", segmentOrders: "Work orders", segmentTeam: "Team",
   title: "Bot team", intro: "Roster, pending items, tasks, skills and routines, and the full audit trail. All data stays on this machine.",
   unavailable: "Team features are unavailable", loading: "Loading the team…", refresh: "Refresh team", pollError: "Team data could not be read. Retrying automatically.",
-  notReady: "The team is not ready. Enable the team in the platform configuration first.",
+  notReady: "The team is not ready. Enable the team in the platform configuration first.", overview: "Team overview", tabsLabel: "Team content",
   errors: {
     unknown: "That item no longer exists. Refreshed.", conflict: "Changed elsewhere. Refreshed.", capacity: "The limit has been reached", invalid: "Invalid input. Check it and retry.", unavailable: "Team features are temporarily unavailable", no_eligible_bot: "No bot is available to take the task",
   },
   roster: {
     title: "Roster", empty: "No bots yet. Create one and give it a responsibility and tool grants.", create: "New bot", edit: "Edit", enable: "Enable", disable: "Disable", disabled: "Disabled",
     handle: "Handle", displayName: "Display name", role: "Role", responsibility: "Responsibility", profile: "Platform profile", worker: "Worker", reviewer: "Reviewer",
-    save: "Save", saving: "Saving…", close: "Close", current: "Current task", handleHint: "Starts with a lowercase letter; lowercase letters, digits and hyphens only; 2–32 characters; fixed after creation.",
+    save: "Save", saving: "Saving…", close: "Close", current: "Current task", more: "More actions for {name}", noCurrent: "No task right now", handleHint: "Starts with a lowercase letter; lowercase letters, digits and hyphens only; 2–32 characters; fixed after creation.",
     errors: { handle: "Invalid handle", name: "Enter a display name", responsibility: "Enter a responsibility (at most 1000 bytes)", profile: "Enter a platform profile" },
   },
   activity: { idle: "Idle", working: "Working", waiting: "Waiting", blocked: "Blocked" },

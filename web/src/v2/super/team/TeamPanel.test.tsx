@@ -29,6 +29,13 @@ describe("TeamPanel (fake bridge)", () => {
   }
   const section = (id: string) => host.querySelector<HTMLElement>(`[aria-labelledby="${id}"]`)!;
   const inbox = () => host.querySelector<HTMLElement>(".super-team-inbox")!;
+  const tab = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((item) => item.textContent?.startsWith(name))!;
+  const pressKey = (element: HTMLElement, key: string) => act(() => { element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); });
+  // Bot actions live in a "…" menu; open the card's menu, then pick the item.
+  async function menuAction(handleName: string, action: string) {
+    await click(host.querySelector<HTMLButtonElement>(`button[aria-label="${handleName} 的更多操作"]`)!);
+    await click([...host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) => item.textContent === action));
+  }
   const button = (scope: ParentNode, text: string) => [...scope.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.trim() === text);
   async function click(element: HTMLElement | undefined) { expect(element).toBeTruthy(); await act(async () => element!.click()); await settle(); }
   function fill(id: string, value: string) {
@@ -76,16 +83,17 @@ describe("TeamPanel (fake bridge)", () => {
     fill("team-bot-handle", "cara");
     await click(button(roster, "保存"));
     expect(fake.CreateSuperBot).toHaveBeenCalledWith({ handle: "cara", display_name: "Cara", responsibility: "测试", profile_id: "qa", role: "worker" });
-    await click(button(roster, "停用")); expect(fake.SetSuperBotEnabled).toHaveBeenCalledWith("alice", 2, false);
-    await click(button(roster, "编辑"));
+    await menuAction("Alice", "停用"); expect(fake.SetSuperBotEnabled).toHaveBeenCalledWith("alice", 2, false);
+    await menuAction("Alice", "编辑");
     expect(host.querySelector<HTMLInputElement>("#team-bot-handle")?.readOnly).toBe(true);
     fill("team-bot-name", "Alice 2"); await click(button(roster, "保存"));
     expect(fake.UpdateSuperBot).toHaveBeenCalledWith("alice", 2, expect.objectContaining({ display_name: "Alice 2" }));
   });
 
-  it("opens the pending section by default and lists candidates, blocked and waiting items", async () => {
+  it("shows the pending section right under the overview and lists candidates, blocked and waiting items", async () => {
     await render();
-    expect((inbox() as HTMLDetailsElement).open).toBe(true);
+    const order = [...host.querySelectorAll("ul.super-team-overview, .super-team-inbox, .super-team-roster-section, .super-team-tabs-card")].map((node) => ["super-team-overview", "super-team-inbox", "super-team-roster-section", "super-team-tabs-card"].find((name) => node.classList.contains(name)));
+    expect(order).toEqual(["super-team-overview", "super-team-inbox", "super-team-roster-section", "super-team-tabs-card"]);
     expect(inbox().textContent).toContain("偏好使用 Go 标准库"); expect(inbox().textContent).toContain("迁移数据库");
     expect(inbox().textContent).toContain("请整理这批资料");
     expect(host.querySelector('[data-testid="team-inbox-count"]')?.textContent).toBe("3");
@@ -175,7 +183,7 @@ describe("TeamPanel (fake bridge)", () => {
 
   it("expands task details and keeps the event timeline folded until asked", async () => {
     await render();
-    const tasks = section("super-team-tasks");
+    const tasks = section("super-team-tab-tasks");
     expect(tasks.textContent).toContain("修复登录"); expect(fake.GetSuperTask).toHaveBeenCalledTimes(1); // only the waiting task text
     await click(tasks.querySelector<HTMLButtonElement>(".super-team-task-head")!);
     expect(fake.GetSuperTask).toHaveBeenCalledWith("t-run");
@@ -189,7 +197,7 @@ describe("TeamPanel (fake bridge)", () => {
 
   it("filters tasks by state through the bridge", async () => {
     await render();
-    const select = section("super-team-tasks").querySelector("select")!;
+    const select = section("super-team-tab-tasks").querySelector("select")!;
     act(() => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, "blocked"); select.dispatchEvent(new Event("change", { bubbles: true })); });
     await settle();
     expect(fake.ListSuperTasks).toHaveBeenCalledWith(["blocked"], TEAM_LIMITS.tasks);
@@ -197,7 +205,8 @@ describe("TeamPanel (fake bridge)", () => {
 
   it("validates routines: five cron fields and a bound bot", async () => {
     await render();
-    const prompts = section("super-team-prompts");
+    await click(tab("技能与例程"));
+    const prompts = section("super-team-tab-prompts");
     expect(prompts.textContent).toContain("daily"); expect(prompts.textContent).toContain("0 9 * * *"); expect(prompts.textContent).toContain("已停用");
     await click(button(prompts, "新建"));
     fill("team-prompt-name", "nightly"); fill("team-prompt-kind", "routine"); fill("team-prompt-body", "夜间巡检"); fill("team-prompt-schedule", "* * *");
@@ -209,7 +218,8 @@ describe("TeamPanel (fake bridge)", () => {
 
   it("creates a skill without a bot or schedule and toggles prompts with their version", async () => {
     await render();
-    const prompts = section("super-team-prompts");
+    await click(tab("技能与例程"));
+    const prompts = section("super-team-tab-prompts");
     await click(button(prompts, "新建")); fill("team-prompt-name", "brief"); fill("team-prompt-body", "先写摘要"); await click(button(prompts, "保存"));
     expect(fake.CreateSuperPrompt).toHaveBeenCalledWith({ name: "brief", bot_handle: "", kind: "skill", body: "先写摘要", schedule: "" });
     await click(button(prompts, "启用")); expect(fake.SetSuperPromptEnabled).toHaveBeenCalledWith("p-s", 2, true);
@@ -226,7 +236,8 @@ describe("TeamPanel (fake bridge)", () => {
 
   it("pages and filters the audit timeline", async () => {
     await render();
-    const audit = section("super-team-audit");
+    await click(tab("审计"));
+    const audit = section("super-team-tab-audit");
     expect(audit.textContent).toContain("任务开始执行"); expect(audit.textContent).not.toContain("交接给 bob");
     await click(button(audit, "加载更多"));
     expect(fake.GetSuperAudit).toHaveBeenCalledWith("cursor-1", TEAM_LIMITS.auditPage);
@@ -234,6 +245,88 @@ describe("TeamPanel (fake bridge)", () => {
     const select = audit.querySelector("select")!;
     act(() => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, "memory"); select.dispatchEvent(new Event("change", { bubbles: true })); });
     expect(audit.textContent).toContain("提议记忆"); expect(audit.textContent).not.toContain("任务开始执行");
+  });
+
+  it("shows overview counts from the snapshot: bots by activity and pending items", async () => {
+    await render();
+    const stats = Object.fromEntries([...host.querySelectorAll<HTMLElement>(".super-team-stat")].map((item) => [item.dataset.tone, item.querySelector("strong")?.textContent]));
+    expect(stats).toEqual({ working: "1", waiting: "0", blocked: "0", idle: "1", pending: "3" });
+    expect(host.querySelector('ul[aria-label="团队概览"]')).not.toBeNull();
+  });
+
+  it("does not count disabled bots in the overview", async () => {
+    fake.state.bots = [{ ...fake.state.bots[0], enabled: false }, fake.state.bots[1]];
+    await render();
+    const working = host.querySelector<HTMLElement>('.super-team-stat[data-tone="working"] strong')!;
+    expect(working.textContent).toBe("0");
+    const card = host.querySelector<HTMLElement>('.super-team-bot-card[data-enabled="false"]')!;
+    expect(card.textContent).toContain("已停用");
+    await menuAction("Alice", "启用"); expect(fake.SetSuperBotEnabled).toHaveBeenCalledWith("alice", 2, true);
+  });
+
+  it("shows a skeleton while loading and an empty state for an empty inbox", async () => {
+    let release!: () => void;
+    fake.GetSuperTeam.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ ready: true, bots: [], counts: {}, inbox: { memory_candidates: 0, blocked: 0, clarify: 0 } }); }));
+    fake.state.tasks = []; fake.state.memories = [];
+    await act(async () => root.render(<I18nProvider><TeamPanel /></I18nProvider>));
+    expect(host.querySelector('[role="status"][aria-label="正在加载团队…"] .ui-skeleton')).not.toBeNull();
+    await act(async () => release()); await settle();
+    expect(host.querySelector(".super-team-skeleton")).toBeNull();
+    expect(inbox().querySelector(".ui-empty")?.textContent).toContain("没有需要你处理的事项");
+    expect(host.querySelector('[data-testid="team-inbox-count"]')?.textContent).toBe("0");
+    expect(section("super-team-roster").querySelector(".ui-empty")?.textContent).toContain("还没有 Bot");
+  });
+
+  it("switches secondary tabs by click and with the arrow keys", async () => {
+    await render();
+    const tablist = host.querySelector<HTMLElement>('[role="tablist"]')!;
+    const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs.map((item) => item.getAttribute("aria-selected"))).toEqual(["true", "false", "false"]);
+    expect(tabs.map((item) => item.tabIndex)).toEqual([0, -1, -1]);
+    const panels = () => [...host.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    expect(panels().map((item) => item.hidden)).toEqual([false, true, true]);
+    expect(panels()[0].getAttribute("aria-labelledby")).toBe(tabs[0].id); expect(tabs[0].getAttribute("aria-controls")).toBe(panels()[0].id);
+    tabs[0].focus(); pressKey(tabs[0], "ArrowRight");
+    expect(tabs[1].getAttribute("aria-selected")).toBe("true"); expect(document.activeElement).toBe(tabs[1]); expect(panels().map((item) => item.hidden)).toEqual([true, false, true]);
+    pressKey(tabs[1], "ArrowRight"); expect(tabs[2].getAttribute("aria-selected")).toBe("true");
+    pressKey(tabs[2], "ArrowRight"); expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    pressKey(tabs[0], "ArrowLeft"); expect(tabs[2].getAttribute("aria-selected")).toBe("true");
+    pressKey(tabs[2], "Home"); expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    await click(tabs[2]); expect(panels().map((item) => item.hidden)).toEqual([true, true, false]);
+  });
+
+  it("keeps an open prompt form when switching tabs", async () => {
+    await render();
+    await click(tab("技能与例程")); await click(button(section("super-team-tab-prompts"), "新建"));
+    fill("team-prompt-name", "keepme");
+    await click(tab("任务")); await click(tab("技能与例程"));
+    expect(host.querySelector<HTMLInputElement>("#team-prompt-name")?.value).toBe("keepme");
+  });
+
+  it("opens the bot menu from the keyboard, moves with arrows and closes with Esc", async () => {
+    await render();
+    const trigger = host.querySelector<HTMLButtonElement>('button[aria-label="Alice 的更多操作"]')!;
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu"); expect(trigger.getAttribute("aria-expanded")).toBe("false"); expect(host.querySelector('[role="menu"]')).toBeNull();
+    trigger.focus(); pressKey(trigger, "ArrowDown");
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    const items = [...host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    expect(items.map((item) => item.textContent)).toEqual(["编辑", "停用"]); expect(document.activeElement).toBe(items[0]);
+    pressKey(items[0], "ArrowDown"); expect(document.activeElement).toBe(items[1]);
+    pressKey(items[1], "ArrowDown"); expect(document.activeElement).toBe(items[0]);
+    pressKey(items[0], "ArrowUp"); expect(document.activeElement).toBe(items[1]);
+    pressKey(items[1], "Escape");
+    expect(host.querySelector('[role="menu"]')).toBeNull(); expect(trigger.getAttribute("aria-expanded")).toBe("false"); expect(document.activeElement).toBe(trigger);
+    expect(fake.SetSuperBotEnabled).not.toHaveBeenCalled();
+  });
+
+  it("closes the bot menu on an outside click and after choosing an item", async () => {
+    await render();
+    await click(host.querySelector<HTMLButtonElement>('button[aria-label="Alice 的更多操作"]')!);
+    expect(host.querySelector('[role="menu"]')).not.toBeNull();
+    act(() => { document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); });
+    expect(host.querySelector('[role="menu"]')).toBeNull();
+    await menuAction("Bob", "编辑"); expect(host.querySelector('[role="menu"]')).toBeNull();
+    expect(host.querySelector<HTMLInputElement>("#team-bot-handle")?.value).toBe("bob");
   });
 
   it("polls while visible and stops when hidden, then resumes at once", async () => {
