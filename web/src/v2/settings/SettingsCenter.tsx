@@ -2,13 +2,15 @@ import { ArrowLeft, ChevronRight, Monitor, PanelLeft, ShieldCheck, X } from "luc
 import { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import { useI18n } from "../../lib/i18n";
 import type { IdentityConfig } from "../../lib/types";
-import type { SessionRef, SettingsSection } from "../routes";
+import { isModelSettingsSection, type SessionRef, type SettingsSection } from "../routes";
 import { useSessionControlClient } from "../api/sessionControlClient";
 import type { WebUIV2Theme } from "../components/SettingsDrawer";
 import { AgentSettingsPanel } from "./AgentSettingsPanel";
 import { PromptManager } from "./PromptManager";
 import { ProfileSettingsPanel } from "./ProfileSettingsPanel";
 import { SettingsDocumentPanel } from "./SettingsDocumentPanel";
+import type { ModelDocumentSection } from "./ModelSettingsPanel";
+import { GatewayPanel } from "./GatewayPanel";
 import { useGlobalSettingsDraft } from "./globalSettingsDraft";
 import { EffectiveSettingsPanel } from "./EffectiveSettingsPanel";
 import { P2ManagementPanel } from "./P2ManagementPanel";
@@ -75,6 +77,14 @@ export function SettingsCenter(props: Props): JSX.Element {
   return <SettingsEnvironmentContent key={environment.id} {...props} identity={identity} globalIdentity={props.identity} environment={environment} selector={selector} settingsPath={environments.data?.global_settings_path || ""} sharedSettings={Boolean(environments.data?.global_settings_shared)} onDirtyChange={dirtyChanged} onBusyChange={(value) => { setBusy(value); props.onBusyChange(value); }} />;
 }
 
+// Model pages other than the gateway edit settings.json, as do these three.
+function modelDocument(section: SettingsSection): section is ModelDocumentSection {
+  return isModelSettingsSection(section) && section !== "models-gateway";
+}
+function usesSettingsDocument(section: SettingsSection): boolean {
+  return modelDocument(section) || section === "json" || section === "appearance" || section === "pet";
+}
+
 function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityConfig; environment: SettingsEnvironment; selector: JSX.Element; settingsPath: string; sharedSettings: boolean; onBusyChange: (busy: boolean) => void }): JSX.Element {
   const { identity, section, onSectionChange, onBack, onDirtyChange, selectedRef, onOpenSession } = props;
   const { language } = useI18n();
@@ -88,7 +98,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
   const [profileRevision, setProfileRevision] = useState(0);
   const [navigationError, setNavigationError] = useState("");
   const desktopBridge = getDesktopServiceBridge();
-  const draft = useGlobalSettingsDraft(props.globalIdentity, visited.has("models") || visited.has("json") || visited.has("appearance") || visited.has("pet"));
+  const draft = useGlobalSettingsDraft(props.globalIdentity, [...visited].some((key) => usesSettingsDocument(key)));
   const desktopBackground = useDesktopBackground();
   const sessionClient = useSessionControlClient();
   const isolated = props.environment.id !== CURRENT_SETTINGS_ENVIRONMENT;
@@ -97,7 +107,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
   const dirty = draft.dirty || profileDirty || agentDirty;
   const item = settingsNavItem(section);
   const activeGroup = settingsNavGroup(section);
-  const dirtyFor = (key: SettingsSection): boolean => ((key === "models" || key === "json" || key === "appearance" || key === "pet") && draft.dirty) || (key === "profiles" && profileDirty) || (key === "agent" && agentDirty);
+  const dirtyFor = (key: SettingsSection): boolean => (usesSettingsDocument(key) && draft.dirty) || (key === "profiles" && profileDirty) || (key === "agent" && agentDirty);
   const profilesChanged = useCallback(() => setProfileRevision((revision) => revision + 1), []);
 
   useEffect(() => { setVisited((previous) => previous.has(section) ? previous : new Set([...previous, section])); setNavOpen(false); }, [section]);
@@ -137,7 +147,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
         const GroupIcon = group.icon;
         return <div className="settings-nav-group" key={group.key} data-open={open}>
           <button aria-current={open && visible.length === 1 ? "page" : undefined} aria-expanded={visible.length > 1 ? open : undefined} className="settings-nav-group-button" disabled={!target} title={!target ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} onClick={() => { if (target && !open) onSectionChange(target.key); }} type="button"><GroupIcon aria-hidden="true" size={17} /><span>{zh ? group.zh : group.en}</span>{groupDirty && !open ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>
-          {open && visible.length > 1 ? <div className="settings-nav-subitems">{visible.map(({ key, zh: chinese, en }) => <button aria-current={section === key ? "page" : undefined} disabled={unavailable(key)} title={unavailable(key) ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} key={key} onClick={() => onSectionChange(key)} type="button"><span>{zh ? chinese : en}</span>{dirtyFor(key) ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>)}</div> : null}
+          {open && visible.length > 1 ? <div className="settings-nav-subitems">{visible.map(({ key, zh: chinese, en }) => <button aria-current={section === key ? "page" : undefined} disabled={unavailable(key)} title={unavailable(key) ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} key={key} onClick={() => onSectionChange(key)} type="button"><span>{zh ? chinese : en}</span>{dirtyFor(key) && !isModelSettingsSection(key) ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>)}</div> : null}
         </div>;
       })}</nav>
       <div className="settings-identity"><span className="settings-avatar">{(props.environment.user_id || "U").slice(0, 1).toUpperCase()}</span><div><strong>{props.environment.tenant_key}</strong><small>{props.environment.user_id}</small></div></div>
@@ -147,7 +157,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
       <div className={`settings-content settings-content-${section}`}>
         {isolated ? <div className="settings-active-environment">{zh ? "设置环境" : "Settings environment"}: <strong>{props.environment.label}</strong></div> : null}
         {section !== "feishu" && section !== "provisioning" ? <div className="settings-page-heading"><div><h1>{zh ? item.zh : item.en}</h1><p>{item.description[zh ? 0 : 1]}</p></div>{dirty ? <span className="settings-badge settings-badge-warning">{zh ? "有未保存的更改" : "Unsaved changes"}</span> : null}</div> : null}
-        {props.settingsPath && (section === "models" || section === "json" || section === "effective") ? section === "models" ?
+        {props.settingsPath && (modelDocument(section) || section === "json" || section === "effective") ? modelDocument(section) ?
           <details className="model-config-details">
             <summary>{zh ? "配置保存位置与生效范围" : "Storage location and when changes take effect"}</summary>
             <SettingsStorageNotice path={props.settingsPath} shared={props.sharedSettings} />
@@ -166,7 +176,9 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
         {sectionAvailable && section === "provisioning" ? <ProvisioningWizard identity={identity} onStatus={setNavigationError} onNavigate={(view) => props.onRequestNavigation(() => onSectionChange(view === "account" ? "feishu" : "provisioning"))} view="lifecycle" /> : null}
         {sectionAvailable && section === "observability" ? <ObservabilityPanel identity={identity} /> : null}
         {section === "session-backend" ? <SessionBackendSettingsPanel bridge={desktopBridge} onDirtyChange={props.onDirtyChange} onBusyChange={props.onBusyChange} /> : null}
-        {section === "models" || section === "json" ? <SettingsDocumentPanel draft={draft} view={section} /> : null}
+        {modelDocument(section) ? <SettingsDocumentPanel draft={draft} view="models" modelSection={section} onModelNavigate={onSectionChange} /> : null}
+        {section === "json" ? <SettingsDocumentPanel draft={draft} view="json" /> : null}
+        {section === "models-gateway" ? <GatewayPanel /> : null}
         {section === "effective" ? <EffectiveSettingsPanel identity={props.globalIdentity} selectedRef={isolated ? null : selectedRef} /> : null}
       </div>
     </div>

@@ -1,7 +1,13 @@
 export type SessionRef = `tenant:${string}` | `local:${string}`;
 
-export const SETTINGS_SECTIONS = ["general", "appearance", "pet", "models", "observability", "profiles", "feishu", "teams", "prompts", "memory", "skills", "agent", "provisioning", "session-backend", "json", "effective"] as const;
+export const SETTINGS_SECTIONS = ["general", "appearance", "pet", "models", "models-advanced", "models-computer", "models-images", "models-gateway", "observability", "profiles", "feishu", "teams", "prompts", "memory", "skills", "agent", "provisioning", "session-backend", "json", "effective"] as const;
 export type SettingsSection = typeof SETTINGS_SECTIONS[number];
+/** The model pages, shown as sub-items of the Models group; "models" is Quick setup. */
+export const MODEL_SETTINGS_SECTIONS = ["models", "models-advanced", "models-computer", "models-images", "models-gateway"] as const;
+export type ModelSettingsSection = typeof MODEL_SETTINGS_SECTIONS[number];
+export function isModelSettingsSection(section: string): section is ModelSettingsSection {
+  return (MODEL_SETTINGS_SECTIONS as readonly string[]).includes(section);
+}
 export type WorkflowRoute = { kind: "workflows"; page: "list" | "new" | "agents" } | { kind: "workflows"; page: "edit"; key: string } | { kind: "workflows"; page: "run"; runID: string };
 export type WebUIV2Route = WorkflowRoute | { kind: "index" } | { kind: "session"; ref: SessionRef } | { kind: "settings"; section: SettingsSection } | { kind: "invalid" };
 

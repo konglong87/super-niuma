@@ -1,9 +1,10 @@
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdentityConfig, SettingsDoc } from "../../lib/types";
 import { I18nProvider } from "../../lib/i18n";
 import { SettingsDocumentPanel } from "./SettingsDocumentPanel";
+import type { ModelDocumentSection } from "./ModelSettingsPanel";
 import { SETTINGS_SECRET_SENTINEL, parseSettingsDraft, updateSettingsValue, useGlobalSettingsDraft, type GlobalSettingsDraft } from "./globalSettingsDraft";
 
 // The quick setup also lists free models; keep this suite counting only settings requests.
@@ -25,21 +26,26 @@ let root: Root;
 let draft: GlobalSettingsDraft;
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
+// The model pages are settings sidebar sub-items; the harness plays the sidebar.
+let modelSection: ModelDocumentSection = "models";
+let goTo: (section: ModelDocumentSection) => void = () => undefined;
 function Observer({ view, currentIdentity = identity, enabled = true }: { view?: "models" | "json"; currentIdentity?: IdentityConfig; enabled?: boolean }) {
   draft = useGlobalSettingsDraft(currentIdentity, enabled);
-  return view ? <I18nProvider><SettingsDocumentPanel draft={draft} view={view} /></I18nProvider> : null;
+  const [section, setSection] = useState<ModelDocumentSection>("models");
+  modelSection = section;
+  goTo = setSection;
+  return view ? <I18nProvider><SettingsDocumentPanel draft={draft} view={view} modelSection={section} onModelNavigate={setSection} /></I18nProvider> : null;
 }
 
 async function render(view?: "models" | "json", currentIdentity = identity) {
   await act(async () => root.render(<Observer view={view} currentIdentity={currentIdentity} />));
 }
 function openAdvancedModelEditor(): void {
-  const tabs = host.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-  expect(tabs[1]).toBeDefined();
-  act(() => tabs[1].click());
+  act(() => goTo("models-advanced"));
 }
 
 beforeEach(() => {
+  modelSection = "models";
   const storage = new Map<string, string>();
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => storage.get(key) ?? null,
@@ -68,7 +74,7 @@ describe("shared global settings draft", () => {
     window.localStorage.setItem("niuma-webui.language.v1", "en");
     await render("models");
     expect(host.textContent).not.toMatch(/[\u3400-\u9fff]/);
-    const quick = host.querySelector('[role="tabpanel"]:not([hidden])')!;
+    const quick = host.querySelector('.model-settings-form')!;
     expect(quick.querySelectorAll("input")).toHaveLength(3);
     expect(quick.textContent).toContain("Catalog connection not tested");
     expect(quick.textContent).not.toContain("Needs setup"); // Env credentials may be present.
@@ -96,7 +102,7 @@ describe("shared global settings draft", () => {
     const doc = { ...fixture, provider: "custom-provider", authToken: SETTINGS_SECRET_SENTINEL };
     fetchMock.mockResolvedValueOnce(jsonResponse(snapshot(doc)));
     await render("models");
-    const quick = host.querySelector('[role="tabpanel"]:not([hidden])')!;
+    const quick = host.querySelector('.model-settings-form')!;
     expect(quick.querySelector<HTMLInputElement>('input[aria-label="Auth Token"]')?.type).toBe("password");
     expect(quick.querySelector('input[aria-label="API Key"]')).toBeNull();
     expect(quick.textContent).toContain("custom-provider");
@@ -104,8 +110,8 @@ describe("shared global settings draft", () => {
     expect(draft.dirty).toBe(false);
     act(() => draft.setField(["model"], "edited-model"));
     openAdvancedModelEditor();
-    act(() => host.querySelector<HTMLButtonElement>('[role="tab"][data-section="images"]')!.click());
-    act(() => host.querySelector<HTMLButtonElement>('[role="tab"][data-section="quick"]')!.click());
+    act(() => goTo("models-images"));
+    act(() => goTo("models"));
     expect(draft.doc).toEqual({ ...doc, model: "edited-model" });
   });
 
@@ -114,22 +120,19 @@ describe("shared global settings draft", () => {
     openAdvancedModelEditor();
     act(() => host.querySelectorAll<HTMLButtonElement>(".global-settings-provider-list button")[1].click());
     expect(host.querySelector(".global-settings-provider-heading")?.textContent).toContain("backup");
-    act(() => host.querySelector<HTMLButtonElement>('[role="tab"][data-section="quick"]')!.click());
+    act(() => goTo("models"));
     act(() => host.querySelector<HTMLButtonElement>(".model-advanced-hint > button")!.click());
     expect(host.querySelector(".global-settings-provider-heading")?.textContent).toContain("全局主模型");
     expect(draft.dirty).toBe(false);
   });
 
-  it("opens the requested capability without enabling it and supports keyboard tabs", async () => {
+  it("opens the requested capability page without enabling it", async () => {
     await render("models");
-    const quick = host.querySelector('[role="tabpanel"]:not([hidden])')!;
+    const quick = host.querySelector('.model-settings-form')!;
     const computer = [...quick.querySelectorAll<HTMLButtonElement>('.model-capability-list button')][1];
     act(() => computer.click());
-    const selected = host.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')!;
-    expect(selected.dataset.section).toBe("computer");
-    expect(document.activeElement).toBe(selected);
-    act(() => selected.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
-    expect(host.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.dataset.section).toBe("gateway");
+    expect(modelSection).toBe("models-computer");
+    expect(host.querySelector(".model-settings-form")?.getAttribute("data-section")).toBe("models-computer");
     expect(draft.doc).toEqual(fixture);
     expect(draft.dirty).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -383,9 +386,9 @@ describe("shared global settings draft", () => {
     await render("models");
     openAdvancedModelEditor();
     expect(host.textContent).toContain("普通模型 Fallback 链");
-    expect(host.textContent).toContain("Computer Use 桌面操作");
     expect(host.textContent).toContain("普通请求和 Computer Use 分开配置");
-    act(() => host.querySelector<HTMLButtonElement>('[role="tab"][data-section="computer"]')!.click());
+    act(() => goTo("models-computer"));
+    expect(host.textContent).toContain("Computer Use 桌面操作");
     const routes = host.querySelectorAll<HTMLInputElement>(".global-settings-computer-route input");
     expect(routes).toHaveLength(3);
     expect(routes[0].checked).toBe(true);
@@ -407,7 +410,9 @@ describe("shared global settings draft", () => {
     await render("models");
     openAdvancedModelEditor();
     expect(host.textContent).toContain("Primary model");
-    expect(host.textContent).toContain("Image generation");
+    expect(host.textContent).not.toMatch(/[\u3400-\u9fff]/);
+    act(() => goTo("models-images"));
+    expect(host.textContent).toContain("Legacy configuration and generation limits");
     expect(host.textContent).not.toMatch(/[\u3400-\u9fff]/);
     act(() => draft.setRaw("invalid JSON"));
     await render("json");

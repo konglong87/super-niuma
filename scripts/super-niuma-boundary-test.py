@@ -86,11 +86,13 @@ DESKTOP_UI_REFRESH_FILES = frozenset({
     "web/src/v2/workflows/i18n.ts",
     "web/src/v2/workflows/workflows.css",
 })
-# Model gateway: the Gateway tab on the model settings page. Each file still
-# needs its own exact review entry.
+# Model gateway and model sub-pages: the model settings tabs became Models
+# sidebar sub-items, one of them the Gateway page. Each file still needs its
+# own exact review entry.
 MODEL_GATEWAY_FILES = frozenset({
+    "web/src/v2/routes.ts",
     "web/src/v2/settings/ModelSettingsPanel.tsx",
-    "web/src/v2/settings/ModelSettingsTabs.tsx",
+    "web/src/v2/settings/SettingsDocumentPanel.tsx",
 })
 # Dependency pins that a security advisory forces to move. Only go.mod sits in
 # the baseline (go.sum never did); its module identity is still checked below.

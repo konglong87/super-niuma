@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { installWebUIV2Sessions } from "./fixtures/webuiV2Sessions";
@@ -78,6 +78,15 @@ test.beforeEach(async ({ page }) => {
   await page.route((url) => /\/status$/.test(url.pathname), (route) => route.fulfill({ json: { ok: true, workspace: "/workspace/project", model: "fixture-model" } }));
   await page.goto("/webui/v2/settings/appearance");
 });
+
+
+// Model pages are sub-items of the Models group; on narrow screens the settings
+// navigation is a drawer that has to be opened first.
+async function openModelPage(page: Page, name: string): Promise<void> {
+  const openNavigation = page.locator(".settings-mobile-nav-open");
+  if (await openNavigation.isVisible()) await openNavigation.click();
+  await page.locator(".settings-nav-subitems").getByRole("button", { name, exact: true }).click();
+}
 
 test("renders the compact settings registry and previews appearance changes with reset", async ({ page }, testInfo) => {
   await expect(page.getByRole("heading", { name: "Appearance · Skin", exact: true })).toBeVisible();
@@ -245,17 +254,15 @@ test("drags the desktop pet, persists position, and closes with per-device recov
 
 test("shows the beginner model setup first and keeps the full editor behind advanced setup", async ({ page }, testInfo) => {
   await page.goto("/webui/v2/settings/models");
-  await expect(page.getByRole("heading", { name: "Models", exact: true })).toBeVisible();
-  const quick = page.getByRole("tab", { name: "Quick setup", exact: true });
-  await expect(quick).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "Quick setup", exact: true })).toBeVisible();
+  await expect(page.locator('.settings-nav-subitems button[aria-current="page"]')).toHaveText("Quick setup");
   await expect(page.getByRole("heading", { name: "Quickly configure the primary model", exact: true })).toBeVisible();
   await expect(page.getByLabel("API protocol", { exact: true })).not.toBeVisible();
   await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(1);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("models-quick.png"), fullPage: true });
-  await quick.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Advanced setup", exact: true })).toHaveAttribute("aria-selected", "true");
+  await openModelPage(page, "Advanced");
+  await expect(page.locator('.settings-nav-subitems button[aria-current=\"page\"]')).toHaveText("Advanced");
   await expect(page.getByRole("heading", { name: "Advanced model settings", exact: true })).toBeVisible();
   await expect(page.getByLabel("API protocol", { exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
@@ -269,9 +276,9 @@ test("keeps Chinese quick setup readable in light and dark themes", async ({ pag
       localStorage.setItem("niuma-webui.v2.theme.v1", theme);
     }, theme);
     await page.goto("/webui/v2/settings/models");
-    await expect(page.getByRole("tab", { name: "快速配置", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.settings-nav-subitems button[aria-current=\"page\"]')).toHaveText("快速配置");
     await expect(page.getByLabel("模型名称", { exact: true })).toHaveValue("fixture-model");
-    await expect(page.getByRole("tabpanel", { name: "快速配置", exact: true }).getByLabel("API Key", { exact: true })).toHaveAttribute("type", "password");
+    await expect(page.locator(".model-settings-form").getByLabel("API Key", { exact: true })).toHaveAttribute("type", "password");
     await expectNoHorizontalOverflow(page);
     await page.getByLabel("模型名称", { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`models-quick-zh-${theme}.png`), fullPage: false });
@@ -294,15 +301,15 @@ test("quick setup saves only edited values and preserves hidden credentials and 
   });
   await page.goto("/webui/v2/settings/models");
   await page.getByLabel("Model name", { exact: true }).fill("edited-model");
-  await page.getByRole("tab", { name: "Image generation", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Image generation", exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Quick setup", exact: true }).click();
+  await openModelPage(page, "Image generation");
+  await expect(page.getByRole("heading", { level: 1, name: "Image generation", exact: true })).toBeVisible();
+  await openModelPage(page, "Quick setup");
   await expect(page.getByLabel("Model name", { exact: true })).toHaveValue("edited-model");
   expect(writes).toBe(0);
   expect(tests).toBe(0);
   await page.getByRole("button", { name: "Test connection", exact: true }).click();
   await expect(page.locator('.model-status')).toContainText("Model catalog reachable");
-  await expect(page.getByRole("tabpanel", { name: "Quick setup", exact: true }).getByText("This test checks the model catalog and sends one minimal chat request to verify the key and model. It also probes tool calling and does not verify vision capability.", { exact: true })).toBeVisible();
+  await expect(page.locator(".model-settings-form").getByText("This test checks the model catalog and sends one minimal chat request to verify the key and model. It also probes tool calling and does not verify vision capability.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved and verified by readback." })).toBeVisible();
   expect(document).toEqual({ ...original, model: "edited-model" });
@@ -316,14 +323,14 @@ test("capability links open the requested panel without granting screenshot rout
   page.on("request", request => { if (request.method() !== "GET" && request.url().includes('/runtime/settings')) requests++; });
   await page.goto("/webui/v2/settings/models");
   await page.locator('.model-capability-list button').filter({ hasText: "Computer use" }).click();
-  await expect(page.getByRole("tab", { name: "Computer use", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('.settings-nav-subitems button[aria-current=\"page\"]')).toHaveText("Computer use");
   await expect(page.getByRole("heading", { name: "Computer Use desktop operations", exact: true })).toBeVisible();
   for (const route of await page.locator('.global-settings-computer-route input').all()) await expect(route).not.toBeChecked();
   await expect(page.getByRole("button", { name: "Save changes", exact: true })).toBeDisabled();
   expect(requests).toBe(0);
-  await page.getByRole("tab", { name: "Quick setup", exact: true }).click();
+  await openModelPage(page, "Quick setup");
   await page.locator('.model-capability-list button').filter({ hasText: "Image generation" }).click();
-  await expect(page.getByRole("tab", { name: "Image generation", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('.settings-nav-subitems button[aria-current=\"page\"]')).toHaveText("Image generation");
   await expect(page.getByLabel("Worker maximum concurrency", { exact: true })).not.toBeVisible();
   await page.getByText("Image task worker", { exact: true }).click();
   await expect(page.getByLabel("Worker maximum concurrency", { exact: true })).toBeVisible();
@@ -332,8 +339,8 @@ test("capability links open the requested panel without granting screenshot rout
 
 test("promotes a selected fallback model, saves it, and confirms the new primary route", async ({ page }, testInfo) => {
   await page.goto("/webui/v2/settings/models");
-  await expect(page.getByRole("heading", { name: "Models", exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Advanced setup", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Quick setup", exact: true })).toBeVisible();
+  await openModelPage(page, "Advanced");
   await page.getByRole("button", { name: /glm-5\.2/ }).click();
   await expect(page.getByRole("button", { name: "Set as primary model", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Set as primary model", exact: true }).click();

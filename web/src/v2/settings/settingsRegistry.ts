@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, Bot, Brain, Cpu, Database, FileJson2, Layers, Link2, ListChecks, Monitor, Settings2, SlidersHorizontal, Sparkles, Star, Users, WandSparkles } from "lucide-react";
+import { Activity, Bot, Brain, Cpu, Database, FileJson2, Layers, Link2, ListChecks, Monitor, Network, Settings2, SlidersHorizontal, Sparkles, Star, Users, WandSparkles } from "lucide-react";
 import type { SettingsSection } from "../routes";
 
 export type SettingsNavItem = {
@@ -42,7 +42,11 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
     zh: "模型",
     en: "Models",
     items: [
-      item("models", Cpu, "模型", "Models", ["先配置主模型，再按需设置备用模型、电脑操作和图片生成。", "Set up your primary model first, then optional fallbacks, computer use and images."])
+      item("models", Cpu, "快速配置", "Quick setup", ["先配置主模型，再按需设置备用模型、电脑操作和图片生成。", "Set up your primary model first, then optional fallbacks, computer use and images."]),
+      item("models-advanced", Settings2, "高级配置", "Advanced", ["管理主模型连接与备用模型。", "Manage the primary connection and fallback models."]),
+      item("models-computer", Monitor, "电脑操作", "Computer use", ["选择电脑操作使用哪些能看图的模型。", "Choose which vision models computer use may call."]),
+      item("models-images", Sparkles, "图片生成", "Image generation", ["单独配置图片模型与生成限制。", "Configure the image model and generation limits."]),
+      item("models-gateway", Network, "网关", "Gateway", ["把模型和路由组开放给本机其他 Agent 使用。", "Share models and route groups with other agents on this computer."], false, true)
     ]
   },
   {

@@ -263,7 +263,8 @@ describe("WebUIV2App", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
     act(() => host.querySelector<HTMLButtonElement>('button[aria-label="账户菜单"]')?.click());
     act(() => host.querySelector<HTMLButtonElement>('[role="menuitem"][aria-label="系统设置"]')?.click());
-    const nav = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>(".settings-navigation nav button")).find((button) => button.textContent?.includes(label));
+    // Exact match: the Models group's "高级配置" sub-item would otherwise shadow the "高级" group.
+    const nav = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>(".settings-navigation nav button")).find((button) => button.textContent?.trim() === label);
     act(() => nav("高级")?.click());
     act(() => nav("配置文件")?.click());
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
