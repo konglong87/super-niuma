@@ -29,7 +29,7 @@
 > **Developer Preview, not a promise of unattended delivery.** The core control plane is implemented, with automated tests and real Desktop interaction evidence. Unified acceptance across a real model and external channels has **not** passed. Start with a small task, explicit permissions, and an inspectable artifact.
 
 <p align="center">
-  <img src="docs/images/desktop-home.png" alt="Actual Super Niuma Desktop in Chinese: the new-session home, with the Super work and Team workbench entries on the left" width="1000">
+  <img src="docs/images/desktop-home.png" alt="Actual Super Niuma Desktop in Chinese: the light home page with only a title, three task chips and the composer, which has an inline model picker; Super work and Team workflows entries on the left" width="1000">
 </p>
 <p align="center"><em>A real macOS Desktop capture, not a mockup. <a href="docs/deployment/2026-11-03-super-niuma-ui-acceptance.md">Read the acceptance record</a>.</em></p>
 
@@ -113,7 +113,7 @@ See the [Super guide](docs/usage/super-niuma.md) for details. Begin with a dispo
 To split work among several bots, turn on the bot team: tasks are assigned to bots by rules or a model, reviewed, and can use skills, scheduled routines, memory and handoffs. See the [Bot team guide](docs/usage/super-bot-team.md) (Chinese).
 
 <p align="center">
-  <img src="docs/images/desktop-bot-team.png" alt="Actual Super Niuma Desktop in Chinese: the team page in Super work, with a status overview at the top, a pending-items section below it, and roster cards showing each bot's role, status and current task" width="900">
+  <img src="docs/images/desktop-bot-team.png" alt="Actual Super Niuma Desktop in Chinese: the team page in Super work, with one row of status filter chips at the top, compact pending rows with inline actions below it, and roster cards showing each bot's role, status and current task" width="900">
 </p>
 <p align="center"><em>The team roster: each bot's role, status and current task (demo data).</em></p>
 
