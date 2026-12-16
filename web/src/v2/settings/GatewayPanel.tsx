@@ -111,6 +111,15 @@ export function GatewayPanel() {
   const shownKey = showKey ? key : `${key.slice(0, 10)}…`;
   const snippetWith = (k: string) => `OPENAI_BASE_URL=${view.base_url}\nOPENAI_API_KEY=${k}\n# ${t("模型名填路由组 ID，例如")} never-stuck`;
   const snippet = snippetWith(key);
+  // Claude Code adds /v1/messages itself, so its base URL has no /v1.
+  const claudeWith = (k: string) => [
+    `export ANTHROPIC_BASE_URL=${view.base_url.replace(/\/v1$/, "")}`,
+    `export ANTHROPIC_AUTH_TOKEN=${k}`,
+    "export ANTHROPIC_MODEL=never-stuck",
+    "export ANTHROPIC_DEFAULT_HAIKU_MODEL=never-stuck",
+    "export CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1",
+  ].join("\n");
+  const claudeSnippet = claudeWith(key);
   const statusText = view.status.error ? t("出错") : view.status.running ? t("运行中") : t("已关闭");
 
   return <section className="gateway-panel" aria-label={t("网关")}>
@@ -141,9 +150,14 @@ export function GatewayPanel() {
 
     <section className="gateway-section">
       <h4>{t("接入")}</h4>
-      <p className="gateway-muted">{t("在 Agent 里把 OpenAI 兼容地址和 Key 换成下面两行，模型名填路由组 ID 或路由名。支持 Chat Completions 和 Responses 两种接口；Claude Code 用的 Anthropic 接口下一步支持。")}</p>
+      <p className="gateway-muted">{t("模型名填路由组 ID 或路由名。三种接口都支持：Chat Completions、Responses 和 Claude Code 用的 Anthropic Messages。")}</p>
+      <h5 className="gateway-subhead">{t("OpenAI 兼容（Codex、OpenCode、Cursor 等）")}</h5>
       <pre className="gateway-snippet">{snippetWith(shownKey)}</pre>
       <button type="button" onClick={() => void copy("snippet", snippet)}><Copy size={14} />{copied === "snippet" ? t("已复制") : t("复制配置")}</button>
+      <h5 className="gateway-subhead">Claude Code</h5>
+      <p className="gateway-muted">{t("在终端执行下面几行后再启动 claude。这个终端里的 Claude Code 会改用网关，不再用你的 Claude 订阅登录；关掉终端即恢复。")}</p>
+      <pre className="gateway-snippet">{claudeWith(shownKey)}</pre>
+      <button type="button" onClick={() => void copy("claude", claudeSnippet)}><Copy size={14} />{copied === "claude" ? t("已复制") : t("复制 Claude Code 配置")}</button>
     </section>
 
     <section className="gateway-section">

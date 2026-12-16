@@ -147,8 +147,12 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.forward(w, r, snap, "/chat/completions", ProtocolChat)
 	case r.Method == http.MethodPost && r.URL.Path == "/v1/responses":
 		p.forward(w, r, snap, "/responses", ProtocolResponses)
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/messages":
+		p.messages(w, r, snap)
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/messages/count_tokens":
+		countTokens(w, r)
 	default:
-		writeError(w, http.StatusNotFound, "invalid_request_error", "supported: GET /v1/models, POST /v1/chat/completions, POST /v1/responses")
+		writeError(w, http.StatusNotFound, "invalid_request_error", "supported: GET /v1/models, POST /v1/chat/completions, /v1/responses, /v1/messages, /v1/messages/count_tokens")
 	}
 }
 
@@ -172,21 +176,30 @@ func authorized(r *http.Request, key string) bool {
 	return subtle.ConstantTimeCompare([]byte(got), []byte(key)) == 1
 }
 
+// modelEntry reads as an OpenAI model and as an Anthropic model.
 type modelEntry struct {
-	ID      string `json:"id"`
-	Object  string `json:"object"`
-	OwnedBy string `json:"owned_by"`
+	ID          string `json:"id"`
+	Object      string `json:"object"`
+	OwnedBy     string `json:"owned_by"`
+	Type        string `json:"type"`
+	DisplayName string `json:"display_name"`
+	CreatedAt   string `json:"created_at"`
 }
 
 func (p *Proxy) models(w http.ResponseWriter, snap Snapshot) {
+	const created = "2026-01-01T00:00:00Z"
 	var data []modelEntry
 	for _, g := range Groups(snap.Settings, snap.Routes) {
-		data = append(data, modelEntry{ID: g.ID, Object: "model", OwnedBy: "niuma-group"})
+		data = append(data, modelEntry{ID: g.ID, Object: "model", OwnedBy: "niuma-group", Type: "model", DisplayName: g.Name, CreatedAt: created})
 	}
 	for _, r := range snap.Routes {
-		data = append(data, modelEntry{ID: r.Name, Object: "model", OwnedBy: "niuma-route"})
+		data = append(data, modelEntry{ID: r.Name, Object: "model", OwnedBy: "niuma-route", Type: "model", DisplayName: r.Name + " · " + r.Model, CreatedAt: created})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"object": "list", "data": data})
+	out := map[string]any{"object": "list", "data": data, "has_more": false}
+	if len(data) > 0 {
+		out["first_id"], out["last_id"] = data[0].ID, data[len(data)-1].ID
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // candidates resolves a requested model to the routes to try: a group id, a
@@ -316,17 +329,23 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, snap Snapshot, s
 	writeError(w, http.StatusBadGateway, "server_error", "no route in this group could take the request: "+summarize(decision.Attempts))
 }
 
-// send posts to one route. The returned cancel must be called once the
-// response is no longer needed.
+// send posts an OpenAI-style request to one route. The returned cancel must
+// be called once the response is no longer needed.
 func (p *Proxy) send(ctx context.Context, route Route, suffix string, body []byte, in http.Header, firstByteSeconds int) (*http.Response, context.CancelFunc, error) {
+	headers := http.Header{}
+	headers.Set("Authorization", "Bearer "+route.apiKey)
+	copyHeader(headers, in, "Accept", "OpenAI-Beta")
+	return p.post(ctx, route.BaseURL+suffix, body, headers, firstByteSeconds)
+}
+
+func (p *Proxy) post(ctx context.Context, url string, body []byte, headers http.Header, firstByteSeconds int) (*http.Response, context.CancelFunc, error) {
 	ctx, cancel := context.WithCancel(ctx)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, route.BaseURL+suffix, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return nil, cancel, err
 	}
+	req.Header = headers
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+route.apiKey)
-	copyHeader(req.Header, in, "Accept", "OpenAI-Beta")
 	// The timeout covers the wait for response headers; once a route has
 	// answered, the stream is relayed for as long as it runs.
 	var fired atomic.Bool

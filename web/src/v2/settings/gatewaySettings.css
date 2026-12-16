@@ -47,3 +47,4 @@
 .gateway-members li.is-off .gateway-member-name, .gateway-members li.is-off > .gateway-muted { opacity: 0.45; text-decoration: line-through; }
 .gateway-grip { color: var(--webui2-text-muted); flex: 0 0 auto; }
 .gateway-member-actions { align-items: center; }
+.gateway-subhead { margin: 6px 0 0; font-size: 13px; }

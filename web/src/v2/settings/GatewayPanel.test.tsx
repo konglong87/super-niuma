@@ -79,6 +79,10 @@ describe("GatewayPanel", () => {
     expect(builtin.textContent).toContain("仅 Responses");
     await click(host.querySelector('input[role="switch"]')!);
     expect(lastSaved()).toMatchObject({ enabled: true });
+    const claude = [...host.querySelectorAll("pre.gateway-snippet")][1].textContent ?? "";
+    expect(claude).toContain("export ANTHROPIC_BASE_URL=http://127.0.0.1:15721\n");
+    expect(claude).toContain("ANTHROPIC_MODEL=never-stuck");
+    expect(claude).not.toContain("nm-gw-secretkey123");
     expect(lastSaved().key).toBeUndefined();
   });
 

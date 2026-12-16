@@ -50,6 +50,9 @@ type Route struct {
 	Protocol string `json:"protocol"`
 	Primary  bool   `json:"primary,omitempty"`
 	apiKey   string
+	// provider is the configured entry, used to build a converting client
+	// for Anthropic Messages callers on OpenAI-compatible routes.
+	provider config.ProviderConfig
 }
 
 // Group is an ordered list of route names.
@@ -100,7 +103,10 @@ func RoutesFromConfig(cfg config.Config) []Route {
 		if name == "" {
 			name = "primary"
 		}
-		routes = append(routes, newRoute(name, firstNonEmpty(cfg.SelectedProviderModel, cfg.Settings.Model), base, cfg.Provider, cfg.ProviderProtocol, cfg.Responses, firstNonEmpty(cfg.APIKey, cfg.AuthToken), true))
+		routes = append(routes, newRoute(name, config.ProviderConfig{
+			Name: name, Type: cfg.Provider, Protocol: cfg.ProviderProtocol, BaseURL: base, APIKey: cfg.APIKey,
+			AuthToken: cfg.AuthToken, Model: firstNonEmpty(cfg.SelectedProviderModel, cfg.Settings.Model), Responses: cfg.Responses,
+		}, true))
 	}
 	seen := map[string]bool{}
 	for _, r := range routes {
@@ -112,21 +118,26 @@ func RoutesFromConfig(cfg config.Config) []Route {
 			continue
 		}
 		seen[name] = true
-		routes = append(routes, newRoute(name, p.Model, p.BaseURL, p.Type, p.Protocol, p.Responses, firstNonEmpty(p.APIKey, p.AuthToken), false))
+		routes = append(routes, newRoute(name, p, false))
 	}
 	return routes
 }
 
-func newRoute(name, model, baseURL, kind string, protocol config.ProviderProtocol, responses *config.ResponsesProviderSettings, key string, primary bool) Route {
+func newRoute(name string, p config.ProviderConfig, primary bool) Route {
+	kind := p.Type
 	if strings.TrimSpace(kind) == "" {
 		kind = "anthropic"
 	}
-	resolved, err := config.ResolveProviderProtocol(kind, protocol, responses)
+	p.Type = kind
+	resolved, err := config.ResolveProviderProtocol(kind, p.Protocol, p.Responses)
 	proto := ""
 	if err == nil {
 		proto = string(resolved.Protocol)
 	}
-	return Route{Name: name, Model: strings.TrimSpace(model), BaseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"), Protocol: proto, Primary: primary, apiKey: key}
+	return Route{
+		Name: name, Model: strings.TrimSpace(p.Model), BaseURL: strings.TrimRight(strings.TrimSpace(p.BaseURL), "/"),
+		Protocol: proto, Primary: primary, apiKey: firstNonEmpty(p.APIKey, p.AuthToken), provider: p,
+	}
 }
 
 // Groups returns the built-in group first, then the stored groups with
