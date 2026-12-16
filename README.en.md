@@ -165,6 +165,7 @@ Built with **Go · Wails · React/TypeScript · SQLite**. Super is currently a s
 | Retries for transient model request failures | Implemented and on by default for desktop Super and phone tasks; classified as not processed / possibly processed / permanent; phone acceptance with injected 429/500 passed |
 | Android phone agent | All 35 end-to-end checks passed on an emulator with a real model (approvals, notifications, reminders, scope refusals, a killed process); **not yet verified on a physical phone**, no installer |
 | One order across native UI, a real model and external channels | **Not accepted yet**; this remains a delivery gate |
+| Desktop UI details | The Computer Use launcher can be dragged and hidden (turn it back on or reset its position in Settings); all on/off settings use capsule switches |
 | Official signing and installer distribution | No release yet; use the source-built developer preview |
 
 Read the [UI and regression evidence](docs/deployment/2026-11-03-super-niuma-ui-acceptance.md), [model recheck](docs/deployment/2026-11-03-super-niuma-model-recheck.md), and [delivery ledger](docs/plans/2026-11-03-super-niuma-platform-delivery.md). Mocks, unit tests and “adapter started” are not presented as successful real-world delivery.
