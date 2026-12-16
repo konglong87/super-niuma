@@ -77,6 +77,7 @@ DESKTOP_UI_REFRESH_FILES = frozenset({
     "web/src/v2/computer/computerUICopy.ts",
     "web/src/v2/computer/computerWorkspacePreferences.test.ts",
     "web/src/v2/computer/computerWorkspacePreferences.ts",
+    "web/src/v2/settings/ModelComputerSettings.tsx",
     "web/src/v2/settings/SettingsCenter.tsx",
     "web/src/v2/settings/globalSettings.css",
     "web/src/v2/settings/settingsCenter.css",
