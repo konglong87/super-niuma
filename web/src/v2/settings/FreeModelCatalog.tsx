@@ -126,7 +126,7 @@ function FreeModelCard({ provider, draft, verification, pending, onVerify }: {
   const [key, setKey] = useState("");
   const [openError, setOpenError] = useState(false);
   const hasLogin = provider.login?.method === "oauth_pkce";
-  const [showKey, setShowKey] = useState(!hasLogin);
+  const [keyChoice, setShowKey] = useState<boolean | null>(null);
   const login = useProviderLogin(draft.identity, provider.slug ?? "", (signedInKey) => { void onVerify(provider, signedInKey); });
   const model = provider.recommended_model;
   const baseURL = trimSlash(provider.base_url);
@@ -134,6 +134,8 @@ function FreeModelCard({ provider, draft, verification, pending, onVerify }: {
   const isPrimary = Boolean(baseURL) && trimSlash(settingsValue(draft.doc, ["baseURL"])) === baseURL && Boolean(settingsValue(draft.doc, ["model"]));
   const inChain = Array.isArray(fallbacks) && fallbacks.some((item) => settingsValue(item, ["name"]) === provider.slug);
   const connected = isPrimary || inChain;
+  // Until the user chooses, the key form shows only for paste-only providers that are not connected yet.
+  const showKey = keyChoice ?? (!hasLogin && !connected);
   const requirements = provider.requirements ?? {};
   const busy = draft.busy || pending;
   const canUse = Boolean(model && draft.doc) && !busy;
@@ -161,11 +163,12 @@ function FreeModelCard({ provider, draft, verification, pending, onVerify }: {
       {login.state.phase === "waiting"
         ? <><span role="status" className="free-model-waiting"><Loader2 size={14} className="free-model-spin" />{t("已在浏览器打开登录页，登录并授权后会自动回到这里…")}</span>
           <button type="button" onClick={login.cancel}>{t("取消")}</button></>
-        : <><button type="button" className="primary free-model-login-button" disabled={!canUse} onClick={() => void login.start()}><LogIn size={14} />{t(busy ? "验证中…" : "一键登录")}</button>
-          {!showKey && <button type="button" className="free-model-link" onClick={() => setShowKey(true)}>{t("改用粘贴 Key")}</button>}</>}
+        : <><button type="button" className={connected ? "free-model-login-button" : "primary free-model-login-button"} disabled={!canUse} onClick={() => void login.start()}><LogIn size={14} />{t(busy ? "验证中…" : connected ? "重新登录" : "一键登录")}</button>
+          {!showKey && <button type="button" className="free-model-link" onClick={() => setShowKey(true)}>{t(connected ? "更换 Key" : "改用粘贴 Key")}</button>}</>}
     </div>}
     {loginFailure && <p className="global-settings-error" role="alert">{loginFailure}</p>}
 
+    {!hasLogin && !showKey && <div className="free-model-login"><button type="button" className="free-model-link" onClick={() => setShowKey(true)}>{t("更换 Key")}</button></div>}
     {showKey && <div className="free-model-verify">
       <button type="button" onClick={() => void openSignup()}><ExternalLink size={14} />{t("打开注册页")}</button>
       <input type="password" autoComplete="off" spellCheck={false} aria-label={`${t("粘贴 API Key")} · ${provider.name}`} placeholder={t("粘贴 API Key")} value={key} onChange={(event) => setKey(event.target.value)} />

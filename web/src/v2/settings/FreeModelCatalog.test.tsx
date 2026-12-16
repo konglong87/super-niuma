@@ -40,6 +40,8 @@ async function render(language: "zh" | "en" = "zh") {
 }
 const card = (slug: string) => host.querySelector<HTMLElement>(`[data-slug="${slug}"]`)!;
 async function verify(slug: string, key = "sk-secret") {
+  const change = [...card(slug).querySelectorAll("button")].find((b) => b.textContent === "更换 Key");
+  if (change) await act(async () => { change.click(); });
   const input = card(slug).querySelector<HTMLInputElement>('input[type="password"]')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, key);
@@ -162,7 +164,9 @@ describe("FreeModelCatalog", () => {
     expect(card("zhipu-glm").textContent).toContain("已设为主模型并保存");
     expect(card("zhipu-glm").textContent).toContain("已配置为主模型");
     expect(JSON.stringify([...log.mock.calls, ...error.mock.calls])).not.toContain("sk-secret");
-    expect((card("zhipu-glm").querySelector('input[type="password"]') as HTMLInputElement).value).toBe("");
+    // Connected: the key field folds away behind "更换 Key".
+    expect(card("zhipu-glm").querySelector('input[type="password"]')).toBeNull();
+    expect(card("zhipu-glm").textContent).toContain("更换 Key");
   });
 
   it("appends to the fallback chain when a primary model exists", async () => {
@@ -236,6 +240,16 @@ describe("one-click sign-in", () => {
     await tick();
     expect(card("openrouter").textContent).toContain("你在浏览器里取消了授权");
     expect(calls.some((c) => c.url.endsWith("/runtime/settings/test-provider"))).toBe(false);
+  });
+
+  it("offers re-sign-in instead of the primary sign-in button once connected", async () => {
+    settings = { provider: "custom", model: "main", baseURL: "https://main.example", fallback: { enabled: true, providers: [{ name: "openrouter", type: "openai-compatible", model: "m", apiKey: "••••••" }] } };
+    await render();
+    expect(card("openrouter").textContent).toContain("已在备用链中");
+    expect(card("openrouter").textContent).not.toContain("一键登录");
+    expect(button("重新登录").classList.contains("primary")).toBe(false);
+    expect(button("更换 Key")).toBeTruthy();
+    expect(card("openrouter").querySelector('input[type="password"]')).toBeNull();
   });
 
   it("cancels the waiting sign-in on the server", async () => {

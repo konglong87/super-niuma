@@ -6,6 +6,8 @@ const english: Record<string, string> = {
   "点「一键登录」或粘贴 Key，验证通过后自动设为可用模型。目录为内置快照，以供应商官方页面为准。": "Click Sign in, or paste a key. Once verified, the model is set up for you. The catalog is a built-in snapshot; the provider's official pages are authoritative.",
   "一键登录": "Sign in",
   "改用粘贴 Key": "Paste a key instead",
+  "重新登录": "Sign in again",
+  "更换 Key": "Change key",
   "取消": "Cancel",
   "详情": "Details",
   "已在浏览器打开登录页，登录并授权后会自动回到这里…": "The sign-in page is open in your browser. Sign in and authorize, and this page continues by itself…",
