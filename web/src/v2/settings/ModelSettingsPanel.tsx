@@ -7,6 +7,7 @@ import { ModelQuickSetup } from "./ModelQuickSetup";
 import { ModelProviderSettings } from "./ModelProviderSettings";
 import { ComputerUseRouting } from "./ModelComputerSettings";
 import { ModelImageSettings } from "./ModelImageSettings";
+import { GatewayPanel } from "./GatewayPanel";
 
 export function ModelSettingsPanel({ draft }: { draft: GlobalSettingsDraft }) {
   const t = useModelSettingsText();
@@ -30,6 +31,7 @@ export function ModelSettingsPanel({ draft }: { draft: GlobalSettingsDraft }) {
       </>}
       {value === "computer" && <ComputerUseRouting draft={draft} providers={providers} />}
       {value === "images" && <ModelImageSettings draft={draft} />}
+      {value === "gateway" && section === value && <GatewayPanel />}
     </div>)}
   </fieldset>;
 }

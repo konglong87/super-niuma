@@ -115,8 +115,8 @@
   },
   "web/src/v2/settings/globalSettingsDraft.test.tsx": {
     "baseline_sha256": "44308d2114cd7da91cfb905a1cf1d6e96874f3e2f386b1b780cc31cab7c54d43",
-    "reviewed_sha256": "861f76f0e1024cdfabe208ee27463c9681d8349ac3df43694ee1ac0e6acf1df0",
-    "reason": "Free model onboarding: Expectations for the updated copy and exposed identity.",
+    "reviewed_sha256": "281a54a3a344fe16fa3e25c9e32a4622f54fde88d8e4f0cc8f763da4bb494510",
+    "reason": "Free model onboarding: Expectations for the updated copy and exposed identity. The End key now lands on the Gateway tab, the last model tab.",
     "verification": "web unit tests"
   },
   "web/src/v2/settings/globalSettingsDraft.ts": {
@@ -133,8 +133,8 @@
   },
   "web/src/v2/settings/modelSettingsCopy.ts": {
     "baseline_sha256": "05b1d9183f739b916f33115c3d7c61a883d9960fec9d1ee283d7452986877746",
-    "reviewed_sha256": "7e4015d84547133db059e3a0843d45725f3db8d910223481ae525a5acbf48704",
-    "reason": "Free model onboarding: Updated provider test copy.",
+    "reviewed_sha256": "30a2445f3ff34de0bf1b36f9cbea6d2dbfeda1d189a595766fa70e7d6157014b",
+    "reason": "Free model onboarding: Updated provider test copy. Plus the English label of the Gateway tab.",
     "verification": "web unit tests"
   },
   "go.mod": {
@@ -268,5 +268,17 @@
     "reviewed_sha256": "9441da1e8b32663a35bcb14e3dc9e86570c277421f760c645fc6c7766777b513",
     "reason": "Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/settings/ModelSettingsPanel.tsx": {
+    "baseline_sha256": "1aa1b39f5c71b35e3fedd5078c812b1fd4a9a500eeb668684de2412bace17ceb",
+    "reviewed_sha256": "a72d2005d93ac46a5d4d58f4dd3f2df7ea19d46bd66b555dc5da6f26e28b4865",
+    "reason": "Model gateway: render the Gateway tab panel, mounted only while the tab is open.",
+    "verification": "GatewayPanel tests + globalSettingsDraft tab tests + tsc"
+  },
+  "web/src/v2/settings/ModelSettingsTabs.tsx": {
+    "baseline_sha256": "b228e7a0d09156465fbcc4298246ece69e1d2638ee75c5566939d8d470d2ee64",
+    "reviewed_sha256": "4fe543baee35559d7d45607d940460ffbec56891bd2e70ec83dd82f346d50dc3",
+    "reason": "Model gateway: one Gateway tab after Image generation.",
+    "verification": "globalSettingsDraft keyboard tab test + tsc"
   }
 }

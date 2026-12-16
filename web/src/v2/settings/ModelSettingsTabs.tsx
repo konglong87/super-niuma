@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from "react";
-import { Cpu, Monitor, Settings2, Sparkles } from "lucide-react";
+import { Cpu, Monitor, Network, Settings2, Sparkles } from "lucide-react";
 import { useModelSettingsText } from "./modelSettingsCopy";
 
 export const MODEL_SECTIONS = [
@@ -7,6 +7,7 @@ export const MODEL_SECTIONS = [
   { id: "providers", label: "高级配置", icon: Settings2 },
   { id: "computer", label: "电脑操作", icon: Monitor },
   { id: "images", label: "图片生成", icon: Sparkles },
+  { id: "gateway", label: "网关", icon: Network },
 ] as const;
 export type ModelSection = typeof MODEL_SECTIONS[number]["id"];
 

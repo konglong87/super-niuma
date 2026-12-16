@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, Copy, KeyRound, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { getDesktopServiceBridge } from "../desktopServiceBridge";
+import { useGatewayText } from "./gatewayCopy";
+import "./gatewaySettings.css";
+
+export type GatewayRoute = { name: string; model: string; base_url: string; protocol: string; primary?: boolean };
+export type GatewayGroup = { id: string; name: string; members: string[]; builtin?: boolean };
+export type GatewayAttempt = { route: string; status?: number; reason: string; ms: number };
+export type GatewayDecision = { at: string; path: string; model: string; agent?: string; route?: string; status: number; ms: number; attempts: GatewayAttempt[]; streaming?: boolean };
+export type GatewaySettings = { enabled: boolean; port?: number; key?: string; cooldown_seconds?: number; first_byte_timeout_seconds?: number; groups?: GatewayGroup[] };
+export type GatewayView = {
+  settings: GatewaySettings; status: { running: boolean; address: string; error?: string }; base_url: string;
+  routes: GatewayRoute[]; groups: GatewayGroup[]; free_first: GatewayGroup; recent: GatewayDecision[]; requests: number; failures: number;
+};
+type GatewayBridge = {
+  GetGateway: () => Promise<GatewayView>;
+  SaveGateway: (settingsJSON: string) => Promise<GatewayView>;
+  ResetGatewayKey: () => Promise<GatewayView>;
+};
+
+/** The gateway lives in the desktop process; the plain web UI has no bridge to it. */
+export function gatewayBridge(): GatewayBridge | null {
+  const app = getDesktopServiceBridge() as unknown as Partial<GatewayBridge> | null;
+  return app?.GetGateway && app.SaveGateway && app.ResetGatewayKey ? app as GatewayBridge : null;
+}
+
+const COOLDOWNS = [0, 30, 60, 120] as const;
+const TIMEOUTS = [0, 30, 60, 120] as const;
+const POLL_MS = 3000;
+
+function durationLabel(t: (s: string) => string, seconds: number, zeroLabel: string): string {
+  if (seconds === 0) return t(zeroLabel);
+  return seconds < 60 ? `${seconds} ${t("秒")}` : `${seconds / 60} ${t("分钟")}`;
+}
+
+/** Settings without the key: the key is never sent from the page. */
+function editable(settings: GatewaySettings): GatewaySettings {
+  const { key: _key, ...rest } = settings;
+  return rest;
+}
+
+function slugFor(name: string, taken: Set<string>): string {
+  const base = name.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "group";
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+export function GatewayPanel() {
+  const t = useGatewayText();
+  const bridge = gatewayBridge();
+  const [view, setView] = useState<GatewayView | null>(null);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState("");
+  const [showKey, setShowKey] = useState(false);
+  const [adding, setAdding] = useState<Record<string, string>>({});
+
+  const refresh = useCallback(async () => {
+    if (!bridge) return;
+    try { setView(await bridge.GetGateway()); setError(""); } catch (e) { setError(String(e)); }
+  }, [bridge]);
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  if (!bridge) return <section className="gateway-panel"><p className="gateway-muted">{t("网关运行在桌面端里，请在牛马桌面版中设置。")}</p></section>;
+  if (!view) return <section className="gateway-panel"><p role="status">{error ? `${t("读取网关失败")}：${error}` : t("正在读取网关…")}</p></section>;
+
+  async function save(next: GatewaySettings): Promise<void> {
+    if (!bridge) return;
+    try { setView(await bridge.SaveGateway(JSON.stringify(editable(next)))); setError(""); } catch (e) { setError(String(e)); }
+  }
+  async function resetKey(): Promise<void> {
+    if (!bridge || !window.confirm(t("重置后，已接入的 Agent 要换成新 Key 才能继续使用。确定重置吗？"))) return;
+    try { setView(await bridge.ResetGatewayKey()); } catch (e) { setError(String(e)); }
+  }
+  async function copy(label: string, text: string): Promise<void> {
+    try { await navigator.clipboard.writeText(text); setCopied(label); window.setTimeout(() => setCopied(""), 1500); } catch { setError(t("复制失败，请手动选择复制。")); }
+  }
+
+  const settings = view.settings;
+  const stored = settings.groups ?? [];
+  const routeByName = new Map(view.routes.map((r) => [r.name, r]));
+  const key = settings.key ?? "";
+  const cooldown = settings.cooldown_seconds ?? 60;
+  const timeout = settings.first_byte_timeout_seconds ?? 0;
+  const setGroups = (groups: GatewayGroup[]) => void save({ ...settings, groups });
+  const updateGroup = (id: string, members: string[]) => setGroups(stored.map((g) => g.id === id ? { ...g, members } : g));
+  function addGroup(template: GatewayGroup | null): void {
+    const taken = new Set(view?.groups.map((g) => g.id));
+    const name = template?.name ?? t("我的路由组");
+    const id = template && !taken.has(template.id) ? template.id : slugFor(template?.id ?? "my-group", taken);
+    setGroups([...stored, { id, name, members: template ? [...template.members] : [] }]);
+  }
+  const shownKey = showKey ? key : `${key.slice(0, 10)}…`;
+  const snippetWith = (k: string) => `OPENAI_BASE_URL=${view.base_url}\nOPENAI_API_KEY=${k}\n# ${t("模型名填路由组 ID，例如")} never-stuck`;
+  const snippet = snippetWith(key);
+  const statusText = view.status.error ? t("出错") : view.status.running ? t("运行中") : t("已关闭");
+
+  return <section className="gateway-panel" aria-label={t("网关")}>
+    <header className="gateway-head">
+      <div>
+        <h3>{t("本机网关")} <span className={`gateway-state${view.status.running ? " is-on" : ""}${view.status.error ? " is-error" : ""}`}>{statusText}</span></h3>
+        <p className="gateway-muted">{t("把你配置好的模型和路由组开放给这台电脑上的其他 Agent（Codex、OpenCode、Cursor 等）。只监听本机，必须带网关 Key。")}</p>
+      </div>
+      <input type="checkbox" role="switch" aria-label={t("开启网关")} aria-checked={settings.enabled} checked={settings.enabled} onChange={(e) => void save({ ...settings, enabled: e.target.checked })} />
+    </header>
+    {view.status.error && <p className="global-settings-error" role="alert">{view.status.error}</p>}
+    {error && <p className="global-settings-error" role="alert">{error}</p>}
+
+    <dl className="gateway-facts">
+      <dt>{t("地址")}</dt>
+      <dd><code>{view.base_url}</code><button type="button" className="gateway-icon" aria-label={t("复制地址")} onClick={() => void copy("url", view.base_url)}><Copy size={14} /></button>{copied === "url" && <span className="gateway-copied">{t("已复制")}</span>}</dd>
+      <dt>{t("网关 Key")}</dt>
+      <dd>{key ? <><code>{shownKey}</code>
+        <button type="button" className="gateway-link" onClick={() => setShowKey(!showKey)}>{t(showKey ? "隐藏" : "显示")}</button>
+        <button type="button" className="gateway-icon" aria-label={t("复制 Key")} onClick={() => void copy("key", key)}><Copy size={14} /></button>
+        {copied === "key" && <span className="gateway-copied">{t("已复制")}</span>}
+        <button type="button" className="gateway-link" onClick={() => void resetKey()}><KeyRound size={13} />{t("重置 Key")}</button></>
+        : <span className="gateway-muted">{t("开启网关后自动生成")}</span>}</dd>
+      <dt>{t("端口")}</dt>
+      <dd><input className="gateway-port" type="number" min={1024} max={65535} defaultValue={settings.port || 15721} aria-label={t("端口")}
+        onBlur={(e) => { const port = Number(e.target.value); if (port && port !== (settings.port || 15721)) void save({ ...settings, port }); }} /></dd>
+    </dl>
+
+    <section className="gateway-section">
+      <h4>{t("接入")}</h4>
+      <p className="gateway-muted">{t("在 Agent 里把 OpenAI 兼容地址和 Key 换成下面两行，模型名填路由组 ID 或路由名。支持 Chat Completions 和 Responses 两种接口；Claude Code 用的 Anthropic 接口下一步支持。")}</p>
+      <pre className="gateway-snippet">{snippetWith(shownKey)}</pre>
+      <button type="button" onClick={() => void copy("snippet", snippet)}><Copy size={14} />{copied === "snippet" ? t("已复制") : t("复制配置")}</button>
+    </section>
+
+    <section className="gateway-section">
+      <div className="gateway-section-head">
+        <h4>{t("路由组")}</h4>
+        <div className="gateway-actions">
+          {!view.groups.some((g) => g.id === view.free_first.id) && <button type="button" onClick={() => addGroup(view.free_first)}><Plus size={14} />{t("添加「免费优先」")}</button>}
+          <button type="button" onClick={() => addGroup(null)}><Plus size={14} />{t("新建空组")}</button>
+        </div>
+      </div>
+      <p className="gateway-muted">{t("一个组按顺序尝试成员：前一个限流、报错或超时，在还没输出任何内容前自动换下一个。")}</p>
+      {view.groups.map((group) => {
+        const custom = !group.builtin;
+        const candidates = view.routes.filter((r) => !group.members.includes(r.name));
+        return <article key={group.id} className="gateway-group" data-group={group.id}>
+          <header>
+            <strong>{group.builtin ? t(group.name) : group.name}</strong>
+            <code className="gateway-id" title={t("模型名")}>{group.id}</code>
+            {group.builtin ? <span className="gateway-muted">{t("自动：跟随主模型和备用链")}</span>
+              : <button type="button" className="gateway-icon" aria-label={`${t("删除")} ${group.name}`} onClick={() => setGroups(stored.filter((g) => g.id !== group.id))}><Trash2 size={14} /></button>}
+          </header>
+          {group.members.length === 0 ? <p className="gateway-muted">{t("还没有成员。")}</p> : <ol className="gateway-members">
+            {group.members.map((name, index) => {
+              const route = routeByName.get(name);
+              return <li key={name}>
+                <span className="gateway-member-name">{name}</span>
+                <span className="gateway-muted">{route?.model}</span>
+                {route && route.protocol !== "openai-chat-completions" && <span className="gateway-tag">{route.protocol === "openai-responses" ? t("仅 Responses") : t("网关暂不支持")}</span>}
+                {custom && <span className="gateway-member-actions">
+                  <button type="button" className="gateway-icon" aria-label={t("上移")} disabled={index === 0} onClick={() => { const m = [...group.members]; [m[index - 1], m[index]] = [m[index], m[index - 1]]; updateGroup(group.id, m); }}><ArrowUp size={13} /></button>
+                  <button type="button" className="gateway-icon" aria-label={t("下移")} disabled={index === group.members.length - 1} onClick={() => { const m = [...group.members]; [m[index + 1], m[index]] = [m[index], m[index + 1]]; updateGroup(group.id, m); }}><ArrowDown size={13} /></button>
+                  <button type="button" className="gateway-icon" aria-label={t("移除")} onClick={() => updateGroup(group.id, group.members.filter((m) => m !== name))}><X size={13} /></button>
+                </span>}
+              </li>;
+            })}
+          </ol>}
+          {custom && candidates.length > 0 && <div className="gateway-add-member">
+            <select aria-label={t("添加成员")} value={adding[group.id] ?? ""} onChange={(e) => setAdding({ ...adding, [group.id]: e.target.value })}>
+              <option value="">{t("选择要添加的路由…")}</option>
+              {candidates.map((r) => <option key={r.name} value={r.name}>{r.name} · {r.model}</option>)}
+            </select>
+            <button type="button" disabled={!adding[group.id]} onClick={() => { updateGroup(group.id, [...group.members, adding[group.id]]); setAdding({ ...adding, [group.id]: "" }); }}>{t("添加")}</button>
+          </div>}
+        </article>;
+      })}
+    </section>
+
+    <section className="gateway-section">
+      <h4>{t("切换规则")}</h4>
+      <div className="gateway-rule"><span>{t("失败后冷却")}<small className="gateway-muted">{t("出错的成员先跳过一段时间；对方要求等更久时按对方的来。")}</small></span>
+        <fieldset className="ui-segmented" aria-label={t("失败后冷却")}>{COOLDOWNS.map((s) => <button type="button" key={s} aria-pressed={cooldown === s} onClick={() => void save({ ...settings, cooldown_seconds: s })}>{durationLabel(t, s, "关闭")}</button>)}</fieldset></div>
+      <div className="gateway-rule"><span>{t("迟迟不响应")}<small className="gateway-muted">{t("超过这个时间还没开始回应，就换下一个成员。")}</small></span>
+        <fieldset className="ui-segmented" aria-label={t("迟迟不响应")}>{TIMEOUTS.map((s) => <button type="button" key={s} aria-pressed={timeout === s} onClick={() => void save({ ...settings, first_byte_timeout_seconds: s })}>{durationLabel(t, s, "一直等")}</button>)}</fieldset></div>
+    </section>
+
+    <section className="gateway-section">
+      <div className="gateway-section-head">
+        <h4>{t("最近请求")} <span className="gateway-muted">{view.requests} {t("次")} · {view.failures} {t("次失败")}</span></h4>
+        <button type="button" className="gateway-icon" aria-label={t("刷新")} onClick={() => void refresh()}><RefreshCw size={14} /></button>
+      </div>
+      {view.recent.length === 0 ? <p className="gateway-muted">{t("网关启动以来还没有请求。")}</p> : <div className="settings-table-wrap"><table className="gateway-table">
+        <thead><tr><th>{t("时间")}</th><th>{t("来自")}</th><th>{t("模型")}</th><th>{t("最终路由")}</th><th>{t("尝试")}</th><th>{t("状态")}</th><th>{t("耗时")}</th></tr></thead>
+        <tbody>{view.recent.map((d) => <tr key={`${d.at}-${d.path}-${d.model}`}>
+          <td>{new Date(d.at).toLocaleTimeString()}</td><td>{d.agent || "—"}</td><td><code>{d.model}</code></td><td>{d.route || "—"}</td>
+          <td className="gateway-attempts">{d.attempts.map((a) => `${a.route}${a.status ? ` ${a.status}` : ""}`).join(" → ") || "—"}</td>
+          <td className={d.status >= 400 || d.status === 0 ? "gateway-bad" : "gateway-good"}>{d.status || "—"}</td><td>{d.ms} ms</td>
+        </tr>)}</tbody>
+      </table></div>}
+    </section>
+  </section>;
+}

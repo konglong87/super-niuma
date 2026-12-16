@@ -129,7 +129,7 @@ describe("shared global settings draft", () => {
     expect(selected.dataset.section).toBe("computer");
     expect(document.activeElement).toBe(selected);
     act(() => selected.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
-    expect(host.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.dataset.section).toBe("images");
+    expect(host.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.dataset.section).toBe("gateway");
     expect(draft.doc).toEqual(fixture);
     expect(draft.dirty).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(1);

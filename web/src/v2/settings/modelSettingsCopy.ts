@@ -35,6 +35,7 @@ const english: Record<string, string> = {
   "备用模型": "Fallback models",
   "电脑操作": "Computer use",
   "图片生成": "Image generation",
+  "网关": "Gateway",
   "未添加备用模型": "No fallback models added",
   "个备用连接": "fallback connections",
   "自动切换已启用": "Automatic fallback is enabled",

@@ -83,12 +83,18 @@ DESKTOP_UI_REFRESH_FILES = frozenset({
     "web/src/v2/workflows/i18n.ts",
     "web/src/v2/workflows/workflows.css",
 })
+# Model gateway: the Gateway tab on the model settings page. Each file still
+# needs its own exact review entry.
+MODEL_GATEWAY_FILES = frozenset({
+    "web/src/v2/settings/ModelSettingsPanel.tsx",
+    "web/src/v2/settings/ModelSettingsTabs.tsx",
+})
 # Dependency pins that a security advisory forces to move. Only go.mod sits in
 # the baseline (go.sum never did); its module identity is still checked below.
 DEPENDENCY_SECURITY_FILES = frozenset({
     "go.mod",
 })
-REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DESKTOP_UI_REFRESH_FILES | DEPENDENCY_SECURITY_FILES
+REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DESKTOP_UI_REFRESH_FILES | MODEL_GATEWAY_FILES | DEPENDENCY_SECURITY_FILES
 ALLOWED_NEW_GO_ROOTS = ("cmd/super-niuma/", "internal/super/")
 # Exact new Go files outside the Super roots, named one by one: the free model
 # catalog and one-click sign-in routes must live in internal/server, where swag
