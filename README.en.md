@@ -57,6 +57,15 @@ A chat window is useful for discussion. Delivery also needs ownership, permissio
 
 **A useful first experiment:** clarify a task in an ordinary session, then use a scoped Super profile to produce a small JSON artifact or delivery note with explicit assertions. “High quality” or “fully correct” is not an executable acceptance rule; translate essential requirements into checks or review them yourself.
 
+## Local model gateway: one set of models for every agent
+
+Turn it on under Settings → Models → Gateway, and Claude Code, Codex, OpenCode, Cursor and other agents on this computer can use the models you set up in Niuma:
+
+- **Never stuck**: your primary model and fallback chain form a route group that moves to the next route on rate limits, errors or timeouts, before any output; copy it into a custom group to drag the order and switch members off.
+- **Three APIs**: OpenAI Chat Completions, Responses, and the Anthropic Messages API that Claude Code uses; the settings page offers ready-to-copy setup.
+- **Visible**: Observability → Gateway traffic shows who answered each request and why it was rerouted; Observability → Usage shows token trends and the allowance providers report through their own APIs.
+- **One-click free models**: providers that offer official sign-in to apps (OpenRouter today) hand over a key after you authorize in the browser; no other client is imitated.
+
 <a id="phone-agent"></a>
 ## Phone agent (Android, developer preview)
 
@@ -165,6 +174,8 @@ Built with **Go · Wails · React/TypeScript · SQLite**. Super is currently a s
 | Retries for transient model request failures | Implemented and on by default for desktop Super and phone tasks; classified as not processed / possibly processed / permanent; phone acceptance with injected 429/500 passed |
 | Android phone agent | All 35 end-to-end checks passed on an emulator with a real model (approvals, notifications, reminders, scope refusals, a killed process); **not yet verified on a physical phone**, no installer |
 | One order across native UI, a real model and external channels | **Not accepted yet**; this remains a delivery gate |
+| Local model gateway | Implemented; Claude Code 2.1.348 completed a real tool call through it, and never-stuck rerouted on a real 400 (2026-12-16) |
+| One-click free models | OpenRouter official OAuth PKCE verified with a real account; other providers still use sign-up and paste a key |
 | Desktop UI details | The Computer Use launcher can be dragged and hidden (turn it back on or reset its position in Settings); all on/off settings use capsule switches |
 | Official signing and installer distribution | No release yet; use the source-built developer preview |
 
@@ -176,6 +187,7 @@ Read the [UI and regression evidence](docs/deployment/2026-11-03-super-niuma-ui-
 - Only authorized execution calls a model. Check whether your inputs and artifacts may be sent to the configured service.
 - Cross-channel delivery uses explicitly approved targets and defaults to safe status summaries, not source code or another channel's raw content.
 - Unknown model usage or external effects remain visible and require inspection; they are not silently refunded, resent or labeled successful.
+- The model gateway listens on `127.0.0.1` only and every request needs the gateway key; traffic records keep metadata only (no prompts or answers) for 30 days.
 - Retained Computer Use is a **macOS single-display Developer Preview**. A second physical display and formal signing remain outside the accepted scope. Super does not currently initiate Computer Use.
 
 Read [Security](SECURITY.md), the [Super guide](docs/usage/super-niuma.md), and [Computer Use scope](docs/usage/computer-use.md) before running an agent.
