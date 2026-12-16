@@ -1409,6 +1409,135 @@ const docTemplate = `{
                 }
             }
         },
+        "/runtime/free-models/login/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "status is pending, success or failed (reason: denied, exchange_failed, network, expired). On success the user's API key is returned once and the sign-in is then removed.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Runtime"
+                ],
+                "summary": "Read the outcome of a one-click sign-in",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Sign-in id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.FreeModelLoginStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.SwaggerError"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.SwaggerError"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "tags": [
+                    "Runtime"
+                ],
+                "summary": "Cancel a one-click sign-in",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Sign-in id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.SwaggerError"
+                        }
+                    }
+                }
+            }
+        },
+        "/runtime/free-models/{slug}/login": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Only for providers whose catalog entry has ` + "`" + `login` + "`" + ` (OAuth PKCE offered by the provider to third-party apps). Opens a localhost callback listener and returns the provider's authorize URL for the UI to open in the system browser. A new sign-in for the same provider replaces the previous one. Expires after 10 minutes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Runtime"
+                ],
+                "summary": "Start a one-click sign-in for a free model provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Provider slug",
+                        "name": "slug",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.FreeModelLoginStart"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/server.SwaggerError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.SwaggerError"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/server.SwaggerError"
+                        }
+                    }
+                }
+            }
+        },
         "/runtime/settings": {
             "get": {
                 "security": [
@@ -12969,6 +13098,20 @@ const docTemplate = `{
                 }
             }
         },
+        "freemodels.Login": {
+            "type": "object",
+            "properties": {
+                "authorize_url": {
+                    "type": "string"
+                },
+                "exchange_url": {
+                    "type": "string"
+                },
+                "method": {
+                    "type": "string"
+                }
+            }
+        },
         "freemodels.Model": {
             "type": "object",
             "properties": {
@@ -15198,6 +15341,31 @@ const docTemplate = `{
                 }
             }
         },
+        "server.FreeModelLoginStart": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.FreeModelLoginStatus": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "server.FreeModelProvider": {
             "type": "object",
             "properties": {
@@ -15209,6 +15377,9 @@ const docTemplate = `{
                 },
                 "free": {
                     "$ref": "#/definitions/freemodels.Free"
+                },
+                "login": {
+                    "$ref": "#/definitions/freemodels.Login"
                 },
                 "models": {
                     "type": "array",

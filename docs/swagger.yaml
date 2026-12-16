@@ -350,6 +350,15 @@ definitions:
       type:
         type: string
     type: object
+  freemodels.Login:
+    properties:
+      authorize_url:
+        type: string
+      exchange_url:
+        type: string
+      method:
+        type: string
+    type: object
   freemodels.Model:
     properties:
       capabilities:
@@ -1846,6 +1855,22 @@ definitions:
       workspace:
         type: string
     type: object
+  server.FreeModelLoginStart:
+    properties:
+      id:
+        type: string
+      url:
+        type: string
+    type: object
+  server.FreeModelLoginStatus:
+    properties:
+      key:
+        type: string
+      reason:
+        type: string
+      status:
+        type: string
+    type: object
   server.FreeModelProvider:
     properties:
       anthropic_endpoint:
@@ -1854,6 +1879,8 @@ definitions:
         type: string
       free:
         $ref: '#/definitions/freemodels.Free'
+      login:
+        $ref: '#/definitions/freemodels.Login'
       models:
         items:
           $ref: '#/definitions/freemodels.Model'
@@ -6945,6 +6972,93 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: List the built-in free model providers
+      tags:
+      - Runtime
+  /runtime/free-models/login/{id}:
+    delete:
+      parameters:
+      - description: Sign-in id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+      security:
+      - ApiKeyAuth: []
+      summary: Cancel a one-click sign-in
+      tags:
+      - Runtime
+    get:
+      description: 'status is pending, success or failed (reason: denied, exchange_failed,
+        network, expired). On success the user''s API key is returned once and the
+        sign-in is then removed.'
+      parameters:
+      - description: Sign-in id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.FreeModelLoginStatus'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+      security:
+      - ApiKeyAuth: []
+      summary: Read the outcome of a one-click sign-in
+      tags:
+      - Runtime
+  /runtime/free-models/{slug}/login:
+    post:
+      description: Only for providers whose catalog entry has `login` (OAuth PKCE
+        offered by the provider to third-party apps). Opens a localhost callback listener
+        and returns the provider's authorize URL for the UI to open in the system
+        browser. A new sign-in for the same provider replaces the previous one. Expires
+        after 10 minutes.
+      parameters:
+      - description: Provider slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.FreeModelLoginStart'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+      security:
+      - ApiKeyAuth: []
+      summary: Start a one-click sign-in for a free model provider
       tags:
       - Runtime
   /runtime/settings:

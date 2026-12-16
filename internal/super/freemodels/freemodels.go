@@ -35,6 +35,7 @@ type Provider struct {
 	Free              Free         `json:"free"`
 	Requirements      Requirements `json:"requirements"`
 	SignupURL         string       `json:"signup_url"`
+	Login             *Login       `json:"login,omitempty"`
 	Status            string       `json:"status"`
 	StatusNote        string       `json:"status_note,omitempty"`
 	VerifiedAt        string       `json:"verified_at"`
@@ -42,6 +43,18 @@ type Provider struct {
 	RecommendedModel  *Model       `json:"recommended_model"`
 	Models            []Model      `json:"models"`
 	UsageNotes        []string     `json:"usage_notes"`
+}
+
+// Login describes a one-click sign-in the provider officially offers to
+// third-party apps. Only "oauth_pkce" exists: the user authorizes in the
+// browser, the provider redirects to a localhost callback with a code, and the
+// code plus the PKCE verifier is exchanged for an API key that belongs to the
+// user's own account (the OpenRouter "OAuth PKCE" flow). Providers without
+// Login keep the paste-a-key flow.
+type Login struct {
+	Method       string `json:"method"`
+	AuthorizeURL string `json:"authorize_url"`
+	ExchangeURL  string `json:"exchange_url"`
 }
 
 type Free struct {
@@ -125,6 +138,11 @@ func SignupHosts() (map[string]struct{}, error) {
 			return nil, fmt.Errorf("freemodels: provider %q: %w", p.Slug, err)
 		}
 		hosts[strings.ToLower(u.Hostname())] = struct{}{}
+		if p.Login != nil {
+			// Validated as https with a host, so the parse cannot fail here.
+			a, _ := url.Parse(p.Login.AuthorizeURL)
+			hosts[strings.ToLower(a.Hostname())] = struct{}{}
+		}
 	}
 	return hosts, nil
 }
@@ -135,6 +153,7 @@ var (
 	requirement  = []string{"required", "none", "unknown"}
 	statuses     = []string{"ok", "pending"}
 	toolCalling  = []string{"supported", "pending", "unsupported"}
+	loginMethods = []string{"oauth_pkce"}
 )
 
 func (c *Catalog) validate() error {
@@ -172,6 +191,17 @@ func (p Provider) validate() error {
 	}
 	if p.AnthropicEndpoint != "" {
 		if err := requireHTTPS("anthropic_endpoint", p.AnthropicEndpoint); err != nil {
+			return err
+		}
+	}
+	if p.Login != nil {
+		if err := oneOf("login.method", p.Login.Method, loginMethods); err != nil {
+			return err
+		}
+		if err := requireHTTPS("login.authorize_url", p.Login.AuthorizeURL); err != nil {
+			return err
+		}
+		if err := requireHTTPS("login.exchange_url", p.Login.ExchangeURL); err != nil {
 			return err
 		}
 	}

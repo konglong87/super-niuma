@@ -83,3 +83,42 @@ func TestUnverified(t *testing.T) {
 		}
 	}
 }
+
+func TestLoginValidation(t *testing.T) {
+	withLogin := func(login string) string {
+		return strings.Replace(validProvider, `"status":"ok"`, `"login":`+login+`,"status":"ok"`, 1)
+	}
+	good := `{"method":"oauth_pkce","authorize_url":"https://a.example/auth","exchange_url":"https://a.example/keys"}`
+	c, err := Parse(catalog("1", withLogin(good)))
+	if err != nil {
+		t.Fatalf("valid login rejected: %v", err)
+	}
+	if c.Providers[0].Login == nil || c.Providers[0].Login.Method != "oauth_pkce" {
+		t.Fatalf("login not decoded: %+v", c.Providers[0].Login)
+	}
+	for name, bad := range map[string]string{
+		"unknown method":   `{"method":"password","authorize_url":"https://a.example/auth","exchange_url":"https://a.example/keys"}`,
+		"http authorize":   `{"method":"oauth_pkce","authorize_url":"http://a.example/auth","exchange_url":"https://a.example/keys"}`,
+		"missing exchange": `{"method":"oauth_pkce","authorize_url":"https://a.example/auth"}`,
+	} {
+		if _, err := Parse(catalog("1", withLogin(bad))); err == nil {
+			t.Errorf("%s: want error", name)
+		}
+	}
+}
+
+func TestEmbeddedOpenRouterHasOAuthLogin(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range c.Providers {
+		if p.Slug == "openrouter" {
+			if p.Login == nil || p.Login.Method != "oauth_pkce" {
+				t.Fatalf("openrouter login = %+v", p.Login)
+			}
+			return
+		}
+	}
+	t.Fatal("openrouter missing")
+}

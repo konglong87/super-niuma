@@ -1582,6 +1582,165 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runtime/free-models/{slug}/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a one-click sign-in for a free model provider
+         * @description Only for providers whose catalog entry has `login` (OAuth PKCE offered by the provider to third-party apps). Opens a localhost callback listener and returns the provider's authorize URL for the UI to open in the system browser. A new sign-in for the same provider replaces the previous one. Expires after 10 minutes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Provider slug */
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.FreeModelLoginStart"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.SwaggerError"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.SwaggerError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.SwaggerError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runtime/free-models/login/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the outcome of a one-click sign-in
+         * @description status is pending, success or failed (reason: denied, exchange_failed, network, expired). On success the user's API key is returned once and the sign-in is then removed.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Sign-in id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.FreeModelLoginStatus"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.SwaggerError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.SwaggerError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Cancel a one-click sign-in */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Sign-in id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["server.SwaggerError"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/runtime/settings": {
         parameters: {
             query?: never;
@@ -12273,6 +12432,11 @@ export interface components {
             note?: string;
             type?: string;
         };
+        "freemodels.Login": {
+            authorize_url?: string;
+            exchange_url?: string;
+            method?: string;
+        };
         "freemodels.Model": {
             capabilities?: string[];
             context?: string;
@@ -12987,10 +13151,20 @@ export interface components {
             scope?: string;
             workspace?: string;
         };
+        "server.FreeModelLoginStart": {
+            id?: string;
+            url?: string;
+        };
+        "server.FreeModelLoginStatus": {
+            key?: string;
+            reason?: string;
+            status?: string;
+        };
         "server.FreeModelProvider": {
             anthropic_endpoint?: string;
             base_url?: string;
             free?: components["schemas"]["freemodels.Free"];
+            login?: components["schemas"]["freemodels.Login"];
             models?: components["schemas"]["freemodels.Model"][];
             name?: string;
             openai_compatible?: string;

@@ -592,6 +592,11 @@
         "region": "unknown"
       },
       "signup_url": "https://openrouter.ai/",
+      "login": {
+        "method": "oauth_pkce",
+        "authorize_url": "https://openrouter.ai/auth",
+        "exchange_url": "https://openrouter.ai/api/v1/auth/keys"
+      },
       "status": "ok",
       "verified_at": "2026-11-26",
       "sources": [
