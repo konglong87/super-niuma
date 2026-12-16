@@ -1,9 +1,9 @@
 {
   "desktop-v2/main.go": {
     "baseline_sha256": "7fde925e0691c8443b9242624c97d83e2ae220c000985ff7e91adf93ee117530",
-    "reviewed_sha256": "0339c71b63ef0c8901f9e0b3272f5ec8894a2e6b259698f2a1482713f2b05014",
-    "reason": "One Super bridge field, shutdown closure and a background resume of an already-configured Super platform; Session startup/runtime unchanged.",
-    "verification": "Go bridge lifecycle/race tests + startup resume tests + native restart acceptance"
+    "reviewed_sha256": "6dfc26060fce0f7922c3cc1b1029e9ccd4e3ec1feee6d65df48bb9aa99281e33",
+    "reason": "One Super bridge field, shutdown closure and a background resume of an already-configured Super platform; Session startup/runtime unchanged. Plus one gateway field, starting the loopback model gateway after the config loads, and stopping it at shutdown.",
+    "verification": "Go bridge lifecycle/race tests + startup resume tests + native restart acceptance + desktop gateway tests"
   },
   "web/src/v2/WebUIV2App.tsx": {
     "baseline_sha256": "b8cb327f534c309b89cd91451876ac08a4d8d5ad7e11f9ac6b4ca93d74e39e4b",

@@ -46,6 +46,7 @@ type app struct {
 	computerPanel     computerPanel
 	computerPanelDone chan struct{}
 	computerOverlay   computerOverlayState
+	gateway           desktopGateway
 }
 
 func main() {
@@ -138,6 +139,7 @@ func (a *app) startup(ctx context.Context) {
 		}
 	}
 	a.config = config
+	a.gateway.start(a.currentWorkspace)
 
 	executable, err := locateServerExecutable()
 	if err != nil {
@@ -323,6 +325,7 @@ func desktopSQLitePath() (string, error) {
 
 func (a *app) shutdown(ctx context.Context) {
 	a.superWorkOrders.close()
+	a.gateway.stop()
 	startupLog("shutdown begin")
 	defer startupLog("shutdown complete")
 	if a.acceptanceClose != nil {

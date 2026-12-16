@@ -55,6 +55,7 @@ var packageLayers = map[string]layer{
 	"prompt":        layerFeature,
 	"botmemory":     layerFeature,
 	"handoff":       layerFeature,
+	"gateway":       layerFeature,
 
 	"app":      layerAssembly,
 	"httpapi":  layerAssembly,
