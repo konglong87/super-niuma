@@ -1,6 +1,6 @@
 .global-settings-panel { color: var(--webui2-text); font-size: 13px; min-width: 0; }
 .global-settings-panel button { align-items: center; background: var(--webui2-surface); border: 1px solid var(--webui2-border); border-radius: 7px; color: inherit; display: inline-flex; font: inherit; gap: 6px; justify-content: center; min-height: 34px; padding: 6px 11px; }
-.global-settings-panel button:hover { background: var(--webui2-surface-muted); }
+.global-settings-panel button:hover:not(:disabled):not(.primary) { background: var(--webui2-surface-muted); }
 .global-settings-panel button:disabled { cursor: not-allowed; opacity: .5; }
 .global-settings-panel svg { flex: 0 0 auto; }
 .global-settings-heading { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }

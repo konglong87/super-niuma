@@ -2,7 +2,7 @@
 .webui2-page [hidden] { display: none !important; }
 .webui2-settings-center { --surface: var(--webui2-surface); --border: var(--webui2-border); --text: var(--webui2-text); --muted: var(--webui2-text-muted); --accent: var(--webui2-accent); background: var(--webui2-surface); display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-column: 1 / -1; height: 100dvh; min-width: 0; font-size: 13px; overflow: hidden; }
 .webui2-settings-center button { align-items: center; background: var(--webui2-surface); border: 1px solid var(--webui2-border); border-radius: 7px; display: inline-flex; gap: 7px; justify-content: center; min-height: 34px; padding: 0 12px; }
-.webui2-settings-center button:hover { background: var(--webui2-surface-muted); }
+.webui2-settings-center button:hover:not(:disabled):not(.primary) { background: var(--webui2-surface-muted); }
 .webui2-settings-center button:focus-visible, .webui2-settings-center a:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 2px; }
 .webui2-settings-center svg { flex-shrink: 0; }
 .webui2-settings-center input, .webui2-settings-center select, .webui2-settings-center textarea { background: var(--webui2-surface); background-image: none; border: 1px solid var(--webui2-border); border-radius: 7px; color: var(--webui2-text); font: inherit; max-width: 100%; min-height: 38px; min-width: 0; padding: 9px 11px; }

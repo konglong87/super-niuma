@@ -106,6 +106,14 @@ describe("DesktopPet", () => {
     });
   });
 
+  it("opens the menu inside the themed page so it keeps the theme colours", () => {
+    host.className = "webui2-page";
+    host.dataset.theme = "dark";
+    render();
+    click(pet());
+    expect(menu().parentElement).toBe(host);
+  });
+
   it("ignores tiny pointer jitter as a click, not a drag", () => {
     render();
     const element = pet();

@@ -259,6 +259,7 @@
 .webui2-desktop-pet[data-placement="compact"] .webui2-pet-status { display: none; }
 .webui2-desktop-pet[data-dodge="true"] { opacity: .18; }
 .webui2-desktop-pet[data-dodge="true"] .pet-model, .webui2-desktop-pet[data-dodge="true"] .pet-model canvas { pointer-events: none; }
+.webui2-page > .webui2-pet-menu, .webui2-pet-menu { position: fixed; z-index: 120; }
 .webui2-pet-menu { align-items: stretch; background: color-mix(in srgb, var(--webui2-surface) 96%, var(--webui2-accent-surface)); border: 1px solid var(--webui2-border); border-radius: 12px; box-shadow: 0 12px 30px rgb(31 41 51 / 15%), 0 2px 6px rgb(31 41 51 / 8%); display: grid; gap: 2px; min-width: 184px; padding: 6px; position: fixed; z-index: 120; }
 .webui2-pet-menu-action { align-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--webui2-text); cursor: pointer; display: flex; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Inter", system-ui, sans-serif; font-size: 13px; font-weight: 560; gap: 10px; line-height: 20px; min-height: 38px; padding: 0 10px; text-align: left; white-space: nowrap; width: 100%; }
 .webui2-pet-menu-action svg { color: var(--webui2-accent); flex: 0 0 auto; }

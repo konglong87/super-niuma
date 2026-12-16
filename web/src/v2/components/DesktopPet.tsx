@@ -303,7 +303,9 @@ export function DesktopPet({ settings, placement = "conversation", status = "idl
       <div className="webui2-pet-menu-divider" role="separator" />
       <button className="webui2-pet-menu-action webui2-pet-menu-action--close" type="button" role="menuitem" onClick={closePet}><X aria-hidden="true" size={16} strokeWidth={2} />{zh ? "关闭宠物" : "Close pet"}</button>
     </div>,
-    document.body,
+    // Stay inside the themed page: the colour tokens live on .webui2-page, so a menu under <body> would lose
+    // its background and text colours and look washed out.
+    ref.current?.closest<HTMLElement>(".webui2-page") ?? document.body,
   ) : null;
 
   // biome-ignore lint/a11y/useSemanticElements: the pet region hosts a nested menu with buttons, which a <button> cannot contain
