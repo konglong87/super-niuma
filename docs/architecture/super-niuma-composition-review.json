@@ -157,8 +157,8 @@
   },
   "web/src/v2/styles.css": {
     "baseline_sha256": "b527d9c3b7f32cbd2074ec627eddf1d991e7539e246cf3297384683f082f61ad",
-    "reviewed_sha256": "3221b82b4c620a677153affc243b777393998d40256c7b1c76ca0f65d7743ed7",
-    "reason": "Desktop UI refresh: shared UI primitives and motion tokens, compact sidebar items, sticky Super header, launcher clearance tokens and theme contrast fixes; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Pet menu stays inside the themed page.",
+    "reviewed_sha256": "fcc7dca1ab26f88157117aa9573a432fb0c7620735bfa90da452b0495fc63d35",
+    "reason": "Desktop UI refresh: shared UI primitives and motion tokens, compact sidebar items, sticky Super header, launcher clearance tokens and theme contrast fixes; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Pet menu stays inside the themed page. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden.",
     "verification": "web vitest (1107 passing) + pet Playwright e2e + native Desktop check"
   },
   "web/src/v2/WebUIV2App.test.tsx": {
@@ -199,20 +199,20 @@
   },
   "web/src/v2/computer/ComputerWorkspace.tsx": {
     "baseline_sha256": "7d1901d497cc518ea5df5b24599a42af1770b59919681c0739fa6b6ac407241a",
-    "reviewed_sha256": "b144a0fa9d8eba87491994a8b70518c530b88d3c88d9b33b5f92c23cb5185f0d",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "reviewed_sha256": "80f5f76268008e9adbdd72d87e36d50094d8d77d94050ca37567698f8a194daf",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden.",
     "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/computer/computerUICopy.ts": {
     "baseline_sha256": "66783bbcba77d708396536329d6e4642b0581d083f19f1e59ff5f95322ebb7a9",
-    "reviewed_sha256": "b21ceb5858764f7ae488a4a27a2c15e7f80eeea30c2214aeae312482ede4da65",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "reviewed_sha256": "6c0e5dd53c5ed1bcdb9bbbcdd442dcf2908e9f4e800000ea7f1f2a1be54ea44f",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden.",
     "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/settings/SettingsCenter.tsx": {
     "baseline_sha256": "ca56960e0eede63e628faaa79c4733a5a4eaf9b094d388e2cbc76d3cacc105d0",
-    "reviewed_sha256": "6d5d70867580e53073e89d571f0c04cdcc0beb5ccc08484293938f14bae2dd8b",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "reviewed_sha256": "825e9a67bd753952b9179843020cd3269da45cf00a999aeb54355bae1a43b345",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/settings/globalSettings.css": {
@@ -280,5 +280,23 @@
     "reviewed_sha256": "4fe543baee35559d7d45607d940460ffbec56891bd2e70ec83dd82f346d50dc3",
     "reason": "Model gateway: one Gateway tab after Image generation.",
     "verification": "globalSettingsDraft keyboard tab test + tsc"
+  },
+  "web/src/v2/computer/ComputerWorkspace.test.tsx": {
+    "baseline_sha256": "f6e75015afab2c6f8b21bd1e1c330f2b007b39a811228f1b029ab1c47beab9c7",
+    "reviewed_sha256": "3441424bc32a6dbc2158f7fa8207f0a935df14cbf464c727f79a6e0b682474db",
+    "reason": "Desktop UI refresh: Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden.",
+    "verification": "ComputerWorkspace and computerWorkspacePreferences vitest suites + tsc"
+  },
+  "web/src/v2/computer/computerWorkspacePreferences.test.ts": {
+    "baseline_sha256": "63ef8e2d69658772b40a4a9bf93d4345e5e84cbec66b7d2d9c9ba5aee3c7745f",
+    "reviewed_sha256": "c8a59bdce9b2dd9368dbc524b143e7a4682a4489e873756f0f9c06dd81b6095e",
+    "reason": "Desktop UI refresh: Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden.",
+    "verification": "ComputerWorkspace and computerWorkspacePreferences vitest suites + tsc"
+  },
+  "web/src/v2/computer/computerWorkspacePreferences.ts": {
+    "baseline_sha256": "694603e96a05ba2e19a79dc87a9be7fa5387405c23804f3ac3a46f5499452b65",
+    "reviewed_sha256": "046ff17cf17c5ec05ab0190b378353429f12b2198ff3cd9297b58cd26ace694e",
+    "reason": "Desktop UI refresh: Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden.",
+    "verification": "ComputerWorkspace and computerWorkspacePreferences vitest suites + tsc"
   }
 }
