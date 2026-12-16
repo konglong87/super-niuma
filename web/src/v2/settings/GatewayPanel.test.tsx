@@ -94,6 +94,38 @@ describe("GatewayPanel", () => {
     expect(lastSaved().groups).toEqual([]);
   });
 
+  it("copies the built-in group into a custom group that can be renamed, reordered and trimmed", async () => {
+    installBridge();
+    await render();
+    expect(host.querySelector('[data-group="never-stuck"] input')).toBeNull();
+    await click(button("复制为自定义组"));
+    expect(lastSaved().groups).toEqual([{ id: "never-stuck-copy", name: "永不卡住（副本）", members: ["primary", "openrouter", "resp"] }]);
+
+    const nameInput = host.querySelector<HTMLInputElement>('[data-group="never-stuck-copy"] input.gateway-group-name')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(nameInput, "  白天用  ");
+      nameInput.dispatchEvent(new Event("input", { bubbles: true }));
+      nameInput.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    });
+    await act(async () => { await Promise.resolve(); });
+    expect(lastSaved().groups?.[0].name).toBe("白天用");
+
+    // Drag the third member onto the first.
+    const items = () => [...host.querySelectorAll('[data-group="never-stuck-copy"] li')];
+    expect(items()[0].getAttribute("draggable")).toBe("true");
+    await act(async () => { items()[2].dispatchEvent(new Event("dragstart", { bubbles: true })); });
+    await act(async () => { items()[0].dispatchEvent(new Event("dragover", { bubbles: true, cancelable: true })); items()[0].dispatchEvent(new Event("drop", { bubbles: true, cancelable: true })); });
+    await act(async () => { await Promise.resolve(); });
+    expect(lastSaved().groups?.[0].members).toEqual(["resp", "primary", "openrouter"]);
+
+    // Turning a member off keeps it in place.
+    await click(host.querySelector('[data-group="never-stuck-copy"] input[aria-label="启用 primary"]')!);
+    expect(lastSaved().groups?.[0]).toMatchObject({ members: ["resp", "primary", "openrouter"], disabled: ["primary"] });
+    expect(items()[1].className).toContain("is-off");
+    await click(host.querySelector('[data-group="never-stuck-copy"] input[aria-label="启用 primary"]')!);
+    expect(lastSaved().groups?.[0].disabled).toEqual([]);
+  });
+
   it("saves the switching rules and lists recent routing decisions", async () => {
     installBridge();
     await render();

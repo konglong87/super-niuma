@@ -39,3 +39,11 @@
 .gateway-attempts { max-width: 260px; }
 .gateway-good { color: var(--webui2-success, #2e8b57); }
 .gateway-bad { color: var(--webui2-danger, #c0392b); }
+.gateway-group-name { min-width: 0; max-width: 260px; padding: 3px 6px; font-weight: 600; }
+.gateway-copy-group { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.gateway-hint { margin: 0; font-size: 12px; }
+.gateway-members li[draggable="true"] { cursor: grab; border-radius: 6px; padding: 2px 4px; }
+.gateway-members li.is-dragging { opacity: 0.5; }
+.gateway-members li.is-off .gateway-member-name, .gateway-members li.is-off > .gateway-muted { opacity: 0.45; text-decoration: line-through; }
+.gateway-grip { color: var(--webui2-text-muted); flex: 0 0 auto; }
+.gateway-member-actions { align-items: center; }

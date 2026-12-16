@@ -198,9 +198,15 @@ func candidates(snap Snapshot, model string) ([]Route, bool) {
 	}
 	for _, g := range Groups(snap.Settings, snap.Routes) {
 		if g.ID == model || g.Name == model {
+			off := map[string]bool{}
+			for _, m := range g.Disabled {
+				off[m] = true
+			}
 			out := make([]Route, 0, len(g.Members))
 			for _, m := range g.Members {
-				out = append(out, byName[m])
+				if !off[m] {
+					out = append(out, byName[m])
+				}
 			}
 			return out, true
 		}

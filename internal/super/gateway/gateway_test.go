@@ -282,3 +282,17 @@ func TestServerAppliesSettings(t *testing.T) {
 		t.Fatalf("stop = %+v", st)
 	}
 }
+
+func TestDisabledMembersAreSkippedButKept(t *testing.T) {
+	off := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, `{"from":"off"}`) })
+	on := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, `{"from":"on"}`) })
+	routes := []Route{route("off", off, ProtocolChat), route("on", on, ProtocolChat)}
+	s := Settings{Groups: []Group{{ID: "mine", Name: "Mine", Members: []string{"off", "on"}, Disabled: []string{"off", "gone"}}}}
+	if g := Groups(s, routes)[1]; strings.Join(g.Members, ",") != "off,on" || strings.Join(g.Disabled, ",") != "off" {
+		t.Fatalf("group = %+v", g)
+	}
+	rec := call(newProxy(routes, s), http.MethodPost, "/v1/chat/completions", `{"model":"mine"}`)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"on"`) || off.calls != 0 {
+		t.Fatalf("code=%d body=%s off calls=%d", rec.Code, rec.Body, off.calls)
+	}
+}

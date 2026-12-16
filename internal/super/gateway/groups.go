@@ -57,6 +57,8 @@ type Group struct {
 	ID      string   `json:"id"`
 	Name    string   `json:"name"`
 	Members []string `json:"members"`
+	// Disabled members keep their place in the order but are skipped.
+	Disabled []string `json:"disabled,omitempty"`
 	// Builtin groups are derived from the settings on every read and are
 	// never stored.
 	Builtin bool `json:"builtin,omitempty"`
@@ -147,7 +149,13 @@ func Groups(s Settings, routes []Route) []Group {
 				members = append(members, m)
 			}
 		}
-		out = append(out, Group{ID: g.ID, Name: g.Name, Members: members})
+		var disabled []string
+		for _, m := range g.Disabled {
+			if known[m] {
+				disabled = append(disabled, m)
+			}
+		}
+		out = append(out, Group{ID: g.ID, Name: g.Name, Members: members, Disabled: disabled})
 	}
 	return out
 }

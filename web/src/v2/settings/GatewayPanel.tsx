@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, KeyRound, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, CopyPlus, GripVertical, KeyRound, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { getDesktopServiceBridge } from "../desktopServiceBridge";
 import { useGatewayText } from "./gatewayCopy";
 import "./gatewaySettings.css";
 
 export type GatewayRoute = { name: string; model: string; base_url: string; protocol: string; primary?: boolean };
-export type GatewayGroup = { id: string; name: string; members: string[]; builtin?: boolean };
+export type GatewayGroup = { id: string; name: string; members: string[]; disabled?: string[]; builtin?: boolean };
 export type GatewayAttempt = { route: string; status?: number; reason: string; ms: number };
 export type GatewayDecision = { at: string; path: string; model: string; agent?: string; route?: string; status: number; ms: number; attempts: GatewayAttempt[]; streaming?: boolean };
 export type GatewaySettings = { enabled: boolean; port?: number; key?: string; cooldown_seconds?: number; first_byte_timeout_seconds?: number; groups?: GatewayGroup[] };
@@ -55,6 +55,7 @@ export function GatewayPanel() {
   const [copied, setCopied] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [adding, setAdding] = useState<Record<string, string>>({});
+  const [drag, setDrag] = useState<{ group: string; index: number } | null>(null);
 
   const refresh = useCallback(async () => {
     if (!bridge) return;
@@ -88,7 +89,19 @@ export function GatewayPanel() {
   const cooldown = settings.cooldown_seconds ?? 60;
   const timeout = settings.first_byte_timeout_seconds ?? 0;
   const setGroups = (groups: GatewayGroup[]) => void save({ ...settings, groups });
-  const updateGroup = (id: string, members: string[]) => setGroups(stored.map((g) => g.id === id ? { ...g, members } : g));
+  const patchGroup = (id: string, patch: Partial<GatewayGroup>) => setGroups(stored.map((g) => g.id === id ? { ...g, ...patch } : g));
+  const updateGroup = (id: string, members: string[]) => patchGroup(id, { members });
+  function moveMember(group: GatewayGroup, from: number, to: number): void {
+    if (from === to || to < 0 || to >= group.members.length) return;
+    const members = [...group.members];
+    const [moved] = members.splice(from, 1);
+    members.splice(to, 0, moved);
+    updateGroup(group.id, members);
+  }
+  function toggleMember(group: GatewayGroup, name: string, on: boolean): void {
+    const disabled = (group.disabled ?? []).filter((m) => m !== name);
+    patchGroup(group.id, { disabled: on ? disabled : [...disabled, name] });
+  }
   function addGroup(template: GatewayGroup | null): void {
     const taken = new Set(view?.groups.map((g) => g.id));
     const name = template?.name ?? t("我的路由组");
@@ -144,25 +157,41 @@ export function GatewayPanel() {
       <p className="gateway-muted">{t("一个组按顺序尝试成员：前一个限流、报错或超时，在还没输出任何内容前自动换下一个。")}</p>
       {view.groups.map((group) => {
         const custom = !group.builtin;
+        const off = new Set(group.disabled ?? []);
         const candidates = view.routes.filter((r) => !group.members.includes(r.name));
         return <article key={group.id} className="gateway-group" data-group={group.id}>
           <header>
-            <strong>{group.builtin ? t(group.name) : group.name}</strong>
+            {custom
+              ? <input key={`${group.id}-${group.name}`} className="gateway-group-name" aria-label={t("路由组名称")} defaultValue={group.name}
+                  onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== group.name) patchGroup(group.id, { name }); else e.target.value = group.name; }}
+                  onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+              : <strong>{t(group.name)}</strong>}
             <code className="gateway-id" title={t("模型名")}>{group.id}</code>
-            {group.builtin ? <span className="gateway-muted">{t("自动：跟随主模型和备用链")}</span>
-              : <button type="button" className="gateway-icon" aria-label={`${t("删除")} ${group.name}`} onClick={() => setGroups(stored.filter((g) => g.id !== group.id))}><Trash2 size={14} /></button>}
+            {group.builtin ? <>
+              <span className="gateway-muted">{t("自动：跟随主模型和备用链")}</span>
+              <button type="button" className="gateway-copy-group" onClick={() => addGroup({ id: `${group.id}-copy`, name: `${t(group.name)}${t("（副本）")}`, members: [...group.members] })}><CopyPlus size={14} />{t("复制为自定义组")}</button>
+            </> : <button type="button" className="gateway-icon" aria-label={`${t("删除")} ${group.name}`} onClick={() => setGroups(stored.filter((g) => g.id !== group.id))}><Trash2 size={14} /></button>}
           </header>
+          {custom && group.members.length > 1 && <p className="gateway-muted gateway-hint">{t("拖动成员调整顺序；关掉的成员保留位置但会被跳过。")}</p>}
           {group.members.length === 0 ? <p className="gateway-muted">{t("还没有成员。")}</p> : <ol className="gateway-members">
             {group.members.map((name, index) => {
               const route = routeByName.get(name);
-              return <li key={name}>
+              const enabled = !off.has(name);
+              const dragging = drag?.group === group.id && drag.index === index;
+              return <li key={name} className={`${enabled ? "" : "is-off"}${dragging ? " is-dragging" : ""}`} draggable={custom}
+                onDragStart={custom ? (e) => { e.dataTransfer?.setData("text/plain", name); setDrag({ group: group.id, index }); } : undefined}
+                onDragOver={custom ? (e) => { if (drag?.group === group.id) e.preventDefault(); } : undefined}
+                onDrop={custom ? (e) => { e.preventDefault(); if (drag?.group === group.id) moveMember(group, drag.index, index); setDrag(null); } : undefined}
+                onDragEnd={custom ? () => setDrag(null) : undefined}>
+                {custom && <GripVertical className="gateway-grip" size={14} aria-hidden="true" />}
                 <span className="gateway-member-name">{name}</span>
                 <span className="gateway-muted">{route?.model}</span>
                 {route && route.protocol !== "openai-chat-completions" && <span className="gateway-tag">{route.protocol === "openai-responses" ? t("仅 Responses") : t("网关暂不支持")}</span>}
                 {custom && <span className="gateway-member-actions">
-                  <button type="button" className="gateway-icon" aria-label={t("上移")} disabled={index === 0} onClick={() => { const m = [...group.members]; [m[index - 1], m[index]] = [m[index], m[index - 1]]; updateGroup(group.id, m); }}><ArrowUp size={13} /></button>
-                  <button type="button" className="gateway-icon" aria-label={t("下移")} disabled={index === group.members.length - 1} onClick={() => { const m = [...group.members]; [m[index + 1], m[index]] = [m[index], m[index + 1]]; updateGroup(group.id, m); }}><ArrowDown size={13} /></button>
-                  <button type="button" className="gateway-icon" aria-label={t("移除")} onClick={() => updateGroup(group.id, group.members.filter((m) => m !== name))}><X size={13} /></button>
+                  <input type="checkbox" role="switch" aria-checked={enabled} checked={enabled} aria-label={`${t("启用")} ${name}`} onChange={(e) => toggleMember(group, name, e.target.checked)} />
+                  <button type="button" className="gateway-icon" aria-label={t("上移")} disabled={index === 0} onClick={() => moveMember(group, index, index - 1)}><ArrowUp size={13} /></button>
+                  <button type="button" className="gateway-icon" aria-label={t("下移")} disabled={index === group.members.length - 1} onClick={() => moveMember(group, index, index + 1)}><ArrowDown size={13} /></button>
+                  <button type="button" className="gateway-icon" aria-label={t("移除")} onClick={() => patchGroup(group.id, { members: group.members.filter((m) => m !== name), disabled: (group.disabled ?? []).filter((m) => m !== name) })}><X size={13} /></button>
                 </span>}
               </li>;
             })}
