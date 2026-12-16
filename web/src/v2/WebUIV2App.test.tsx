@@ -254,6 +254,32 @@ describe("WebUIV2App", () => {
     expect(host.querySelector(".webui2-settings-center")).not.toBeNull();
   });
 
+  it("keeps each settings group open until the user closes it", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ doc: { provider: "custom", model: "test-model" }, revision: "r1", path: "/settings.json", exists: true, masked: [] }), { headers: { "Content-Type": "application/json" } })));
+    renderAt("/webui/v2/settings/general", "zh");
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    const group = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>(".settings-nav-group-button")).find((button) => button.textContent?.trim() === label)!;
+    const subItems = () => Array.from(host.querySelectorAll(".settings-nav-subitems button")).map((button) => button.textContent?.trim());
+    act(() => group("模型").click());
+    expect(window.location.pathname).toBe("/webui/v2/settings/models");
+    act(() => group("高级").click());
+    expect(window.location.pathname).toBe("/webui/v2/settings/agent");
+    // Opening Advanced leaves General and Models open.
+    expect(subItems()).toEqual(expect.arrayContaining(["通用设置", "快速配置", "默认智能体", "配置文件"]));
+    expect(group("模型").getAttribute("aria-expanded")).toBe("true");
+    expect(group("通用").getAttribute("aria-expanded")).toBe("true");
+    // Clicking an open group closes only that group and stays on the current page.
+    act(() => group("模型").click());
+    expect(group("模型").getAttribute("aria-expanded")).toBe("false");
+    expect(subItems()).not.toContain("快速配置");
+    expect(subItems()).toContain("配置文件");
+    expect(window.location.pathname).toBe("/webui/v2/settings/agent");
+    // Clicking it again opens it and returns to its first page.
+    act(() => group("模型").click());
+    expect(group("模型").getAttribute("aria-expanded")).toBe("true");
+    expect(window.location.pathname).toBe("/webui/v2/settings/models");
+  });
+
   it("keeps invalid settings drafts across routes and guards browser back without closing the conversation stream", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ doc: { provider: "custom", model: "test-model" }, revision: "r1", path: "/settings.json", exists: true, masked: [] }), { headers: { "Content-Type": "application/json" } })));
     const client = createMockSessionControlClient();
@@ -274,7 +300,7 @@ describe("WebUIV2App", () => {
     act(() => { setter?.call(editor, '{"model":'); editor?.dispatchEvent(new Event("input", { bubbles: true })); });
     act(() => nav("模型")?.click());
     expect(host.querySelector(".settings-content")?.textContent).toContain("JSON");
-    act(() => nav("高级")?.click());
+    // Advanced stays open while Models is visited, so its pages are one click away.
     act(() => nav("配置文件")?.click());
     expect(host.querySelector<HTMLTextAreaElement>(".global-settings-json textarea")?.value).toBe('{"model":');
     act(() => host.querySelector<HTMLButtonElement>(".settings-back")?.click());

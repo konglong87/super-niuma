@@ -90,6 +90,8 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
   const { language } = useI18n();
   const zh = language === "zh";
   const [navOpen, setNavOpen] = useState(false);
+  // Groups open and close on their own; the group of the current page is always open.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set([settingsNavGroup(section).key]));
   const [visited, setVisited] = useState(() => new Set<SettingsSection>([section]));
   const [profileDirty, setProfileDirty] = useState(false);
   const [agentDirty, setAgentDirty] = useState(false);
@@ -111,6 +113,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
   const profilesChanged = useCallback(() => setProfileRevision((revision) => revision + 1), []);
 
   useEffect(() => { setVisited((previous) => previous.has(section) ? previous : new Set([...previous, section])); setNavOpen(false); }, [section]);
+  useEffect(() => { const key = settingsNavGroup(section).key; setExpanded((previous) => previous.has(key) ? previous : new Set([...previous, key])); }, [section]);
   useEffect(() => { onDirtyChange(dirty); props.onBusyChange(busy); }, [dirty, busy, onDirtyChange, props.onBusyChange]);
   useEffect(() => {
     props.onVisualPreview(draft.doc ? readVisualSettings(draft.doc, desktopBackground.background) : null);
@@ -142,12 +145,21 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
         if (visible.length === 0) return null;
         const unavailable = (key: SettingsSection) => isolated && currentEnvironmentSections.has(key);
         const target = visible.find(({ key }) => !unavailable(key));
-        const open = activeGroup.key === group.key;
+        const current = activeGroup.key === group.key;
+        const open = visible.length > 1 && expanded.has(group.key);
+        const toggle = (): void => {
+          if (visible.length > 1 && open) {
+            setExpanded((previous) => new Set([...previous].filter((key) => key !== group.key)));
+            return;
+          }
+          if (visible.length > 1) setExpanded((previous) => new Set([...previous, group.key]));
+          if (target && !current) onSectionChange(target.key);
+        };
         const groupDirty = visible.some(({ key }) => dirtyFor(key));
         const GroupIcon = group.icon;
-        return <div className="settings-nav-group" key={group.key} data-open={open}>
-          <button aria-current={open && visible.length === 1 ? "page" : undefined} aria-expanded={visible.length > 1 ? open : undefined} className="settings-nav-group-button" disabled={!target} title={!target ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} onClick={() => { if (target && !open) onSectionChange(target.key); }} type="button"><GroupIcon aria-hidden="true" size={17} /><span>{zh ? group.zh : group.en}</span>{groupDirty && !open ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>
-          {open && visible.length > 1 ? <div className="settings-nav-subitems">{visible.map(({ key, zh: chinese, en }) => <button aria-current={section === key ? "page" : undefined} disabled={unavailable(key)} title={unavailable(key) ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} key={key} onClick={() => onSectionChange(key)} type="button"><span>{zh ? chinese : en}</span>{dirtyFor(key) && !isModelSettingsSection(key) ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>)}</div> : null}
+        return <div className="settings-nav-group" key={group.key} data-open={open} data-current={current}>
+          <button aria-current={current && visible.length === 1 ? "page" : undefined} aria-expanded={visible.length > 1 ? open : undefined} className="settings-nav-group-button" disabled={!target} title={!target ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} onClick={toggle} type="button"><GroupIcon aria-hidden="true" size={17} /><span>{zh ? group.zh : group.en}</span>{groupDirty && !open ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>
+          {open ? <div className="settings-nav-subitems">{visible.map(({ key, zh: chinese, en }) => <button aria-current={section === key ? "page" : undefined} disabled={unavailable(key)} title={unavailable(key) ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} key={key} onClick={() => onSectionChange(key)} type="button"><span>{zh ? chinese : en}</span>{dirtyFor(key) && !isModelSettingsSection(key) ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>)}</div> : null}
         </div>;
       })}</nav>
       <div className="settings-identity"><span className="settings-avatar">{(props.environment.user_id || "U").slice(0, 1).toUpperCase()}</span><div><strong>{props.environment.tenant_key}</strong><small>{props.environment.user_id}</small></div></div>

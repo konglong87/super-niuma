@@ -163,8 +163,8 @@
   },
   "web/src/v2/WebUIV2App.test.tsx": {
     "baseline_sha256": "a84621c71850a411ca987e3b06bb2f63ae1a6142e7f4252c1c75d32f8daec8bb",
-    "reviewed_sha256": "4e65b2bddb627b6fd247b06bce96d3d9ff086fa11cccb6d507340f2e31d53d99",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Plus a test that the home page reserves no details column. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route.",
+    "reviewed_sha256": "ec2bb31c85e685b5cc6f17c5036c231ee6451bb7fd805f6f29ef21d319f8e46a",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Plus a test that the home page reserves no details column. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Settings groups open and close independently; only the current page's group is drawn bold.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/TaskFirstHomePage.tsx": {
@@ -211,8 +211,8 @@
   },
   "web/src/v2/settings/SettingsCenter.tsx": {
     "baseline_sha256": "ca56960e0eede63e628faaa79c4733a5a4eaf9b094d388e2cbc76d3cacc105d0",
-    "reviewed_sha256": "98ce5b85a3beba1a60975d7fea89f506f9d2bee276035304b68050bacf4e048c",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route.",
+    "reviewed_sha256": "bf48403bdaea2f713c85bd8962babccaacbb0ae6b476f9456ab3028f77b757f0",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Settings groups open and close independently; only the current page's group is drawn bold.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/settings/globalSettings.css": {
@@ -223,8 +223,8 @@
   },
   "web/src/v2/settings/settingsCenter.css": {
     "baseline_sha256": "fe2b811bf4bd9255efe3740d7b184590f22339a441b02f5835afda14da741557",
-    "reviewed_sha256": "d600748edeeb233ee3105673637cf24caef3f1357e13357c761c04fd007fba08",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer; Pet menu stays inside the themed page.",
+    "reviewed_sha256": "3a67a314545728c8c6d3f3cc75267f92aff1d3bb421c83f73ea2c232dc784288",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer; Pet menu stays inside the themed page. Settings groups open and close independently; only the current page's group is drawn bold.",
     "verification": "web vitest (1107 passing) + pet Playwright e2e + native Desktop check"
   },
   "web/src/v2/settings/settingsRegistry.test.ts": {

@@ -36,7 +36,7 @@
 .webui2-settings-center .settings-nav-group + .settings-nav-group { margin-top: 2px; }
 .webui2-settings-center nav button.settings-nav-group-button { min-height: 36px; width: 100%; border-radius: var(--webui2-radius-md); font-size: var(--webui2-fs-md); }
 .webui2-settings-center nav button.settings-nav-group-button:hover:not(:disabled) { background: var(--webui2-surface-muted); color: var(--webui2-text); }
-.webui2-settings-center .settings-nav-group[data-open="true"] > .settings-nav-group-button { color: var(--webui2-text); font-weight: 600; }
+.webui2-settings-center .settings-nav-group[data-current="true"] > .settings-nav-group-button { color: var(--webui2-text); font-weight: 600; }
 .webui2-settings-center .settings-nav-subitems { display: grid; gap: 1px; margin: 2px 0 6px; padding-left: 28px; }
 .webui2-settings-center .settings-nav-subitems button { min-height: 32px; width: 100%; border-radius: var(--webui2-radius-md); font-size: var(--webui2-fs-sm); padding: 0 10px; }
 .webui2-settings-center .settings-nav-subitems button:hover:not(:disabled) { background: var(--webui2-surface-muted); color: var(--webui2-text); }
