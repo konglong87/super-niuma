@@ -142,7 +142,7 @@ export function SessionSidebar({ sessions, filters, selectedRef, onFiltersChange
         </div>
         <button className="webui2-new-session" disabled={createDisabled} onClick={() => onCreateSession()} type="button"><Plus aria-hidden="true" size={17} />{t("webui2.newSession")}</button>
         {onOpenSuper ? <button aria-current={superActive ? "page" : undefined} className="ui-nav-item webui2-super-entry" onClick={onOpenSuper} type="button"><ClipboardList aria-hidden="true" size={16} />{language === "zh" ? "超级牛马干活" : "Super Niuma"}</button> : null}
-        {onOpenWorkflows ? <button aria-current={workflowsActive ? "page" : undefined} className="ui-nav-item" onClick={onOpenWorkflows} type="button"><Workflow aria-hidden="true" size={16} />{language === "zh" ? "Team 编排工作台" : "Team workflows"}</button> : null}
+        {onOpenWorkflows ? <button aria-current={workflowsActive ? "page" : undefined} className="ui-nav-item" onClick={onOpenWorkflows} type="button"><Workflow aria-hidden="true" size={16} />{language === "zh" ? "团队编排" : "Team workflows"}</button> : null}
         {/* Temporarily hide status filtering while retaining the existing controls. */}
         <details className="webui2-status-filter-disclosure" hidden>
           <summary aria-label={t("webui2.filterStatus")} onKeyDown={toggleStatusDisclosureWithKeyboard}>

@@ -1,6 +1,6 @@
 export const PLATFORM_COPY = {
   zh: {
-    title: "Super 控制台", intro: "独立执行控制面；接单登记不会自动执行，也不会改动普通会话。",
+    title: "执行控制台", intro: "独立执行控制面；接单登记不会自动执行，也不会改动普通会话。",
     unavailableBridge: "此 Desktop 尚未提供控制面 API。现有接单功能仍可使用。",
     runSource: "任务来源", runScope: "来源范围（Scope）", runOwner: "任务所有者（Owner）",
     runCancelled: "任务已取消，不会继续执行。", runCancelling: "取消请求已记录，正在等待在途 Worker 与发送操作停止。",

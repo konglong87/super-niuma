@@ -52,7 +52,7 @@ fieldset.super-team-confirm { min-width: 0; margin: 0; padding: 0; border: 0; }
 .super-team-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .super-team-current { display: flex; flex-direction: column; gap: 2px; margin: auto 0 0; padding-top: var(--webui2-space-3); border-top: 1px solid var(--webui2-border-subtle); min-width: 0; }
 .super-team-current > span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.super-team-avatar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-weight: 700; font-size: var(--webui2-fs-md); background: hsl(var(--hue) 55% 38%); user-select: none; }
+.super-team-avatar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-weight: 600; font-size: var(--webui2-fs-md); background: hsl(var(--hue) 55% 38%); user-select: none; }
 
 /* "…" menu */
 .super-team-menu-wrap { position: relative; flex: 0 0 auto; }

@@ -3,7 +3,7 @@ import type { ComputerCapabilities, ComputerFocusState, ComputerOutcome, Compute
 
 const en = {
   nativeTitle: "Computer Use", reopenNativePanel: "Show Computer Use panel",
-  workspace: "Computer workspace", controlSurface: "CONTROL SURFACE", launcher: "Open Computer Use workspace", collapseWorkspace: "Collapse Computer Use workspace", dragWorkspace: "Drag Computer Use workspace", collapse: "Collapse", backendDetecting: "detecting", idle: "idle", requested: "requested",
+  workspace: "Computer workspace", controlSurface: "Computer Use", launcher: "Open Computer Use workspace", collapseWorkspace: "Collapse Computer Use workspace", dragWorkspace: "Drag Computer Use workspace", collapse: "Collapse", backendDetecting: "detecting", idle: "idle", requested: "requested",
   startSession: "Start session", refreshScreenshot: "Refresh screenshot", pause: "Pause", resume: "Resume", stop: "Stop", refreshRuntimeStatus: "Refresh runtime status", stopRuntime: "Stop runtime", runtimeFaultTitle: "Computer Use runtime needs attention", runtimeFaultNoReplay: "The last action was not replayed. Stop the session before trying a new action.", runtimeRestartHint: "Restart the desktop app after stopping if the runtime does not recover.",
   systemPermissions: "SYSTEM PERMISSIONS", permissionsTitle: "Computer Use needs system permissions", permissionsIntro: "Open the relevant macOS settings, enable access for Computer Use, then recheck permissions.", accessibility: "Accessibility", accessibilityDescription: "Allow Computer Use to control the desktop.", screenRecording: "Screen Recording", screenRecordingDescription: "Allow Computer Use to read the desktop.", openAccessibility: "Open Accessibility settings", openScreenRecording: "Open Screen Recording settings", openingSettings: "Opening settings…", recheckPermissions: "Recheck permissions", checkingPermissions: "Checking permissions…", settingsError: "Unable to open Computer Use permission settings.",
   sessionApproval: "SESSION APPROVAL", approvalTitle: "Allow Computer Use?", approvalDescription: "Do not enter passwords, tokens, or other secrets through Computer Use.", platform: "Platform", capture: "Capture", input: "Input", target: "Target", unknown: "Unknown", unknownBackend: "Unknown backend", currentDesktop: "Current desktop", cancel: "Cancel", starting: "Starting…", approveSession: "Approve session",
@@ -32,7 +32,7 @@ const en = {
 
 const zh: typeof en = {
   nativeTitle: "电脑操作", reopenNativePanel: "显示电脑操作面板",
-  workspace: "电脑操作窗口", controlSurface: "控制界面", launcher: "展开电脑操作窗口", collapseWorkspace: "收起电脑操作窗口", dragWorkspace: "拖动电脑操作窗口", collapse: "收起", backendDetecting: "检测中", idle: "空闲", requested: "已请求",
+  workspace: "电脑操作窗口", controlSurface: "电脑操作", launcher: "展开电脑操作窗口", collapseWorkspace: "收起电脑操作窗口", dragWorkspace: "拖动电脑操作窗口", collapse: "收起", backendDetecting: "检测中", idle: "空闲", requested: "已请求",
   startSession: "开始会话", refreshScreenshot: "刷新截图", pause: "暂停", resume: "继续", stop: "停止", refreshRuntimeStatus: "刷新运行时状态", stopRuntime: "停止运行时", runtimeFaultTitle: "电脑操作运行时需要处理", runtimeFaultNoReplay: "上一次操作不会被重放。请先停止会话，再尝试新的操作。", runtimeRestartHint: "如果运行时没有恢复，请重启桌面应用。",
   systemPermissions: "系统权限", permissionsTitle: "电脑操作需要系统权限", permissionsIntro: "打开对应的 macOS 设置，为电脑操作开启权限，然后返回此处重新检测。", accessibility: "辅助功能", accessibilityDescription: "允许电脑操作控制桌面。", screenRecording: "屏幕录制", screenRecordingDescription: "允许电脑操作读取桌面画面。", openAccessibility: "打开辅助功能设置", openScreenRecording: "打开屏幕录制设置", openingSettings: "正在打开设置…", recheckPermissions: "重新检测权限", checkingPermissions: "正在检测权限…", settingsError: "无法打开电脑操作权限设置。",
   sessionApproval: "会话授权", approvalTitle: "允许电脑操作？", approvalDescription: "请勿通过电脑操作输入密码、令牌或其他敏感信息。", platform: "平台", capture: "截图", input: "输入", target: "目标", unknown: "未知", unknownBackend: "未知后端", currentDesktop: "当前桌面", cancel: "取消", starting: "正在启动…", approveSession: "授权本次会话",
@@ -60,6 +60,17 @@ const zh: typeof en = {
 };
 
 export const computerUICopy: Record<Language, typeof en> = { en, zh };
+
+// Backend identifiers are internal names; people see where the control runs.
+const BACKEND_LABELS: Record<string, Record<Language, string>> = {
+  native_host: { zh: "本机", en: "This computer" },
+  fixture: { zh: "演示", en: "Demo" },
+};
+
+export function computerBackendLabel(backend: string | undefined, language: Language): string {
+  if (!backend) return computerUICopy[language].backendDetecting;
+  return BACKEND_LABELS[backend]?.[language] ?? backend;
+}
 
 export function preferredComputerLanguage(): Language {
   try {

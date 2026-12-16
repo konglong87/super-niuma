@@ -7,7 +7,7 @@
 .workflow-workbench p { line-height: 1.6; overflow-wrap: anywhere; }
 .workflow-workbench small { overflow-wrap: anywhere; }
 .workflow-topbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
-.workflow-eyebrow { color: var(--webui2-accent); font-size: 11px; letter-spacing: .12em; font-weight: 700; margin: 0; }
+.workflow-eyebrow { color: var(--webui2-accent); font-size: 11px; letter-spacing: .12em; font-weight: 600; margin: 0; }
 .workflow-muted { color: var(--webui2-text-muted); font-size: 14px; }
 .workflow-workbench button, .workflow-workbench input, .workflow-workbench select, .workflow-workbench textarea { font: inherit; color: var(--webui2-text); border: 1px solid var(--webui2-border); border-radius: 8px; background: var(--webui2-surface); min-height: 44px; max-width: 100%; }
 .workflow-workbench button { cursor: pointer; padding: 9px 14px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
@@ -72,7 +72,7 @@
 .workflow-workbench .workflow-tabs button:hover:not(:disabled) { background: var(--webui2-accent-surface); color: var(--webui2-text); }
 .workflow-workbench .workflow-tabs [aria-current="page"] { background: var(--webui2-surface); color: var(--webui2-text); box-shadow: var(--webui2-shadow-soft); }
 .workflow-workbench .workflow-tabs [aria-current="page"]:hover:not(:disabled) { background: var(--webui2-surface); color: var(--webui2-text); }
-.workflow-workbench .workflow-primary { font-weight: 650; }
+.workflow-workbench .workflow-primary { font-weight: 600; }
 .workflow-workbench .workflow-quiet { background: transparent; border-color: transparent; color: var(--webui2-text-muted); }
 .workflow-workbench .workflow-quiet:hover:not(:disabled) { background: var(--webui2-surface-muted); color: var(--webui2-text); }
 .workflow-library { display: grid; gap: 24px; }
@@ -219,7 +219,7 @@
 .workflow-run pre { margin: 8px 0; padding: 10px 12px; max-height: 260px; font-size: 12px; line-height: 1.45; }
 .workflow-run-aside .workflow-card { padding: 10px 12px; margin: 0 0 8px; }
 .workflow-run-aside .workflow-section-heading { margin-top: 0; }
-.workflow-workbench .workflow-artifact > summary, .workflow-workbench .workflow-event-panel > summary { min-height: 36px; padding: 7px 0; font-size: 13px; font-weight: 650; }
+.workflow-workbench .workflow-artifact > summary, .workflow-workbench .workflow-event-panel > summary { min-height: 36px; padding: 7px 0; font-size: 13px; font-weight: 600; }
 .workflow-event-panel { margin-top: 14px !important; }
 .workflow-timeline { margin: 2px 0 0; padding-left: 8px; }
 .workflow-timeline li { padding: 8px 0 8px 10px; }

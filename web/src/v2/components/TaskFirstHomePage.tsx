@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type JSX } from "react";
 import { useI18n } from "../../lib/i18n";
 import type { IdentityConfig } from "../../lib/types";
 import { useCreateSession, useSendSession } from "../api/sessionControlQueries";
-import niumaBrand from "../assets/niuma-animation.svg";
 import { Composer } from "./Composer";
 import { HOME_PRESETS, WELCOME_DRAFT_REF, type HomePresetID } from "./homeExperience";
 import type { OperationResult, SendSessionInput, SessionRef, SessionSummary } from "../types";
@@ -115,17 +114,7 @@ export function TaskFirstHomePage({
 
   return <section className="webui2-task-first-home">
     <div className="webui2-task-first-heading">
-      <img
-        alt="niuma"
-        className="webui2-task-first-brand-animation"
-        decoding="async"
-        height="96"
-        src={niumaBrand}
-        width="240"
-      />
-      <span className="webui2-task-first-eyebrow">{zh ? "niuma 工作台" : "niuma workbench"}</span>
       <h1>{zh ? "今天想让我帮你做什么？" : "What would you like to work on today?"}</h1>
-      <p>{zh ? "从一个任务开始，我会在默认工作区里帮你完成。" : "Start with a task and I will help you finish it in the default workspace."}</p>
     </div>
 
     <ul aria-label={zh ? "工作方式" : "Ways to work"} className="webui2-home-presets">
@@ -139,8 +128,8 @@ export function TaskFirstHomePage({
             onClick={() => setSelectedPreset(preset.id)}
             type="button"
           >
-            <Icon aria-hidden="true" size={18} />
-            <span><strong>{preset.title[language]}</strong><small>{preset.description[language]}</small></span>
+            <Icon aria-hidden="true" size={16} />
+            <span title={preset.description[language]}>{preset.title[language]}</span>
           </button>
         </li>;
       })}

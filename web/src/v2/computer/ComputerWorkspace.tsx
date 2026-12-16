@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { ReactElement, PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n";
-import { computerReadinessMessage, computerRuntimeFaultMessage, computerUICopy, preferredComputerLanguage, localizeComputerError } from "./computerUICopy";
+import { computerBackendLabel, computerReadinessMessage, computerRuntimeFaultMessage, computerUICopy, preferredComputerLanguage, localizeComputerError } from "./computerUICopy";
 import { ComputerApprovalDialog } from "./ComputerApprovalDialog";
 import { ComputerExecutionProgress } from "./ComputerExecutionProgress";
 import { ComputerPermissionGuide } from "./ComputerPermissionGuide";
@@ -92,7 +92,7 @@ export function ComputerWorkspace({ client, selectedConversationRef = null, nati
   }, [overlay.active, overlay.show]);
 
   const status = readiness || runtimeFault ? "attention" : state;
-  const backend = computer.capabilities?.backend || copy.backendDetecting;
+  const backend = computerBackendLabel(computer.capabilities?.backend, language);
   const active = computer.session && computer.session.state !== "stopped";
   const modelManaged = computer.session?.owner_kind === "managed_conversation";
   const approvalLabel = modelManaged ? copy.modelManagedSession : computer.approvedConversationRef

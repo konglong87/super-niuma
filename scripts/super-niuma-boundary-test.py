@@ -57,12 +57,28 @@ FREE_MODEL_ONBOARDING_FILES = frozenset({
     "web/src/v2/settings/modelSettings.css",
     "web/src/v2/settings/modelSettingsCopy.ts",
 })
-# Desktop UI refresh: the pet placement, shared styles and motion tokens. Each
+# Desktop UI refresh and UX upgrade: pet placement, shared styles, design tokens,
+# plain-language labels, settings grouping and the compact home and team views. Each
 # file still needs its own exact review entry.
 DESKTOP_UI_REFRESH_FILES = frozenset({
-    "web/src/v2/components/DesktopPet.tsx",
+    "web/src/v2/WebUIV2App.test.tsx",
     "web/src/v2/components/DesktopPet.test.tsx",
+    "web/src/v2/components/DesktopPet.tsx",
+    "web/src/v2/components/TaskFirstHomePage.tsx",
+    "web/src/v2/components/messageExperience.css",
+    "web/src/v2/components/promptPicker.css",
+    "web/src/v2/components/sessionSidebarExperience.css",
+    "web/src/v2/components/skillPicker.css",
+    "web/src/v2/computer/ComputerWorkspace.tsx",
+    "web/src/v2/computer/computerUICopy.ts",
+    "web/src/v2/settings/SettingsCenter.tsx",
+    "web/src/v2/settings/globalSettings.css",
+    "web/src/v2/settings/settingsCenter.css",
+    "web/src/v2/settings/settingsRegistry.test.ts",
+    "web/src/v2/settings/settingsRegistry.ts",
     "web/src/v2/styles.css",
+    "web/src/v2/workflows/i18n.ts",
+    "web/src/v2/workflows/workflows.css",
 })
 # Dependency pins that a security advisory forces to move. Only go.mod sits in
 # the baseline (go.sum never did); its module identity is still checked below.

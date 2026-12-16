@@ -32,8 +32,8 @@
 .webui2-page .webui2-conversation-stream { grid-auto-rows: max-content; }
 .webui2-page .webui2-tool-message, .webui2-page .webui2-compact-message { border-radius: 12px; background: var(--webui2-surface); box-shadow: var(--webui2-shadow-soft); }
 .webui2-page .webui2-tool-message > summary, .webui2-page .webui2-compact-message > summary { background: var(--webui2-surface-muted); min-height: 44px; padding: 8px 13px; gap: 7px; font-size: 12px; line-height: 1.4; }
-.webui2-page .webui2-tool-message > summary strong { color: var(--webui2-text); font-weight: 720; }
-.webui2-page .webui2-tool-status { border-radius: 999px; font-weight: 700; padding: 3px 7px; }
+.webui2-page .webui2-tool-message > summary strong { color: var(--webui2-text); font-weight: 600; }
+.webui2-page .webui2-tool-status { border-radius: 999px; font-weight: 600; padding: 3px 7px; }
 .webui2-page .webui2-tool-status--running { background: var(--webui2-warning-surface); color: var(--webui2-warning); }
 .webui2-page .webui2-tool-status--completed { background: var(--webui2-success-surface); color: var(--webui2-success); }
 .webui2-page .webui2-tool-status--failed { background: var(--webui2-danger-surface); color: var(--webui2-danger); }

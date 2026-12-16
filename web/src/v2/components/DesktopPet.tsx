@@ -149,7 +149,8 @@ export function DesktopPet({ settings, placement = "conversation", status = "idl
       const statusRect = ref.current?.querySelector<HTMLElement>(".webui2-pet-status")?.getBoundingClientRect();
       const menuRect = menuRef.current?.getBoundingClientRect();
       if (!modelRect || !menuRect) return;
-      const anchorBottom = statusRect?.bottom ?? modelRect.bottom;
+      // The compact placement hides the bubble; a hidden bubble reports an empty rect at the origin.
+      const anchorBottom = statusRect && statusRect.height > 0 ? statusRect.bottom : modelRect.bottom;
       const menuWidth = menuRect.width;
       const menuHeight = menuRect.height;
       const belowTop = anchorBottom + MENU_GAP_PX;

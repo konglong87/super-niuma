@@ -256,15 +256,15 @@ describe("WebUIV2App", () => {
     act(() => host.querySelector<HTMLButtonElement>('button[aria-label="账户菜单"]')?.click());
     act(() => host.querySelector<HTMLButtonElement>('[role="menuitem"][aria-label="系统设置"]')?.click());
     const nav = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>(".settings-navigation nav button")).find((button) => button.textContent?.includes(label));
-    act(() => nav("全局 Settings JSON")?.click());
+    act(() => nav("配置文件")?.click());
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
     const editor = host.querySelector<HTMLTextAreaElement>(".global-settings-json textarea");
     expect(editor).not.toBeNull();
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
     act(() => { setter?.call(editor, '{"model":'); editor?.dispatchEvent(new Event("input", { bubbles: true })); });
-    act(() => nav("大模型设置")?.click());
+    act(() => nav("模型")?.click());
     expect(host.querySelector(".settings-content")?.textContent).toContain("JSON");
-    act(() => nav("全局 Settings JSON")?.click());
+    act(() => nav("配置文件")?.click());
     expect(host.querySelector<HTMLTextAreaElement>(".global-settings-json textarea")?.value).toBe('{"model":');
     act(() => host.querySelector<HTMLButtonElement>(".settings-back")?.click());
     expect(host.querySelector('[role="alertdialog"]')).not.toBeNull();

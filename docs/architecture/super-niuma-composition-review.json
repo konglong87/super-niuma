@@ -7,15 +7,15 @@
   },
   "web/src/v2/WebUIV2App.tsx": {
     "baseline_sha256": "b8cb327f534c309b89cd91451876ac08a4d8d5ad7e11f9ac6b4ca93d74e39e4b",
-    "reviewed_sha256": "4051ce7f017e0966a4051ef4dfed616b4a5afda44ad94fc8a3c1b0601b7af39c",
-    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings; plus the Super header, team page and work-order view refresh wiring and the desktop pet clearing of controls on non-conversation pages.",
-    "verification": "DesktopSuperNavigation (incl. hidden-pause test) + existing WebUIV2App/WorkflowShell regression + native clicks + web unit tests (1100 passing) + web build + native Desktop screenshots of the new sidebar, Super header, team page and pet placement"
+    "reviewed_sha256": "309424fa7601df49c2aead4fb86f44af9bfced044a11fcc594e4707171c6e875",
+    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings; plus the Super header, team page and work-order view refresh wiring and the desktop pet clearing of controls on non-conversation pages; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/SessionSidebar.tsx": {
     "baseline_sha256": "1e0fe5ec0d8f16ced245839e9de13ada0834082800fde6ba35d2f597693c9669",
-    "reviewed_sha256": "6e06c04bba382e6e9c4fedfca375ea55204c8a5a8984e2b2c9fd7dcca80ccc0d",
-    "reason": "Optional Super action immediately after New Session; existing callbacks unchanged; plus compact navigation items with a brand accent bar on the selected one (visual refresh, callbacks unchanged).",
-    "verification": "SessionSidebar + DesktopSuperNavigation + native sidebar screenshot + web unit tests (1100 passing) + web build + native Desktop screenshots of the new sidebar, Super header, team page and pet placement"
+    "reviewed_sha256": "dadfb0021ddada300e7d1c05f755fe1c2c49ef6e0fa0ed0b2af59195f3c41fab",
+    "reason": "Optional Super action immediately after New Session; existing callbacks unchanged; plus compact navigation items with a brand accent bar on the selected one (visual refresh, callbacks unchanged); Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/desktopServiceBridge.ts": {
     "baseline_sha256": "ab147f9605aa8784f139c5aa07d248963e5c8741694fbf228a55cc1ed41350ab",
@@ -145,9 +145,9 @@
   },
   "web/src/v2/components/DesktopPet.tsx": {
     "baseline_sha256": "db684420f6d6e9a83ce0e46eb058cf36eb3cc08c8b70aa1788a7d770472b9e08",
-    "reviewed_sha256": "5f73480bbe6f2450c46d6627eee0b7adf62618a5d233c4ce194508d9f9a664e8",
-    "reason": "Desktop UI refresh: the pet shrinks and turns translucent outside conversation pages and moves clear of interactive controls; rendering and model loading unchanged.",
-    "verification": "web unit tests (1100 passing) + web build + native Desktop screenshots of the new sidebar, Super header, team page and pet placement"
+    "reviewed_sha256": "5b9af519ce30d036724386038366172710bf26fe408de775a16ef121190798af",
+    "reason": "Desktop UI refresh: the pet shrinks and turns translucent outside conversation pages and moves clear of interactive controls; rendering and model loading unchanged; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/DesktopPet.test.tsx": {
     "baseline_sha256": "1f4339e8a7d1006c305695865bc8f2c0da75feae3fedc4d1d96a6f7a7a484977",
@@ -157,8 +157,98 @@
   },
   "web/src/v2/styles.css": {
     "baseline_sha256": "b527d9c3b7f32cbd2074ec627eddf1d991e7539e246cf3297384683f082f61ad",
-    "reviewed_sha256": "ec8c889d28f1a4e9ad41fead4d8cf800928943d37ac57c69d96cfc0b6c38ee1e",
-    "reason": "Desktop UI refresh: shared UI primitives and motion tokens, compact sidebar items, sticky Super header, launcher clearance tokens and theme contrast fixes.",
-    "verification": "web unit tests (1100 passing) + web build + native Desktop screenshots of the new sidebar, Super header, team page and pet placement"
+    "reviewed_sha256": "ce880cd0f795bea990ef70071926fb4c51d76f85fdac618870b87351ebf22bd3",
+    "reason": "Desktop UI refresh: shared UI primitives and motion tokens, compact sidebar items, sticky Super header, launcher clearance tokens and theme contrast fixes; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/WebUIV2App.test.tsx": {
+    "baseline_sha256": "a84621c71850a411ca987e3b06bb2f63ae1a6142e7f4252c1c75d32f8daec8bb",
+    "reviewed_sha256": "b07d8bb7cd6cec2f6363b459e5e3491aee23c397b9777e2dec8ee16c6f6b6915",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/components/TaskFirstHomePage.tsx": {
+    "baseline_sha256": "e25e62b838b0b595be94c9543cd454d123b1453660f2bbc37bc2d18277bceeac",
+    "reviewed_sha256": "1028d242842595995bfd502bee3b6c55fb358e963ab4eef9e6eb51c86a1dbb24",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/components/messageExperience.css": {
+    "baseline_sha256": "567f6730283d79d17d4e18c85cd3353943c4910b10332007ce4311114a111cdc",
+    "reviewed_sha256": "ee79bf145f36de9a2e3b94f710ffb0b28c8e4bfedef1be6c84d64daae2dd3ead",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/components/promptPicker.css": {
+    "baseline_sha256": "d7aaf5c2a24cfa23e4b4536b9c565f0a28625e6f0a001054a51cabbdbc626048",
+    "reviewed_sha256": "49ce143888c56bb5abf13fa45ddfe9830a2f61cdcb36e8167975a893b0a24f05",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/components/sessionSidebarExperience.css": {
+    "baseline_sha256": "f1672d00e0110acc4b597cb039321925629abf3485ae8984411b3eafcac9c7dc",
+    "reviewed_sha256": "acc2c31a21f933559470cc43726037058484139bc31aa628a325a79801144cff",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/components/skillPicker.css": {
+    "baseline_sha256": "b451b7dd15223754c296e1c6dc89461d95654a74d237f6a0d4c9b930d711f200",
+    "reviewed_sha256": "c66147e13a230ca1ac1108e05b5eaea848bd1fa9ee05b8ed3e87c24cfccf57cd",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/computer/ComputerWorkspace.tsx": {
+    "baseline_sha256": "7d1901d497cc518ea5df5b24599a42af1770b59919681c0739fa6b6ac407241a",
+    "reviewed_sha256": "b144a0fa9d8eba87491994a8b70518c530b88d3c88d9b33b5f92c23cb5185f0d",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/computer/computerUICopy.ts": {
+    "baseline_sha256": "66783bbcba77d708396536329d6e4642b0581d083f19f1e59ff5f95322ebb7a9",
+    "reviewed_sha256": "b21ceb5858764f7ae488a4a27a2c15e7f80eeea30c2214aeae312482ede4da65",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/settings/SettingsCenter.tsx": {
+    "baseline_sha256": "ca56960e0eede63e628faaa79c4733a5a4eaf9b094d388e2cbc76d3cacc105d0",
+    "reviewed_sha256": "3a37063ca7ff527b70c436a0d3ca11a46de146656d7364ffaa304b96b2f8e077",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/settings/globalSettings.css": {
+    "baseline_sha256": "c5473f7c345cd4d1275a51e595714734685b6f5aa64e2425cf0404df22a6fb46",
+    "reviewed_sha256": "0b748ab3cdda8f0e544ea37b6e56744f46a1553ebc1a29c79e5562036684ce8a",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/settings/settingsCenter.css": {
+    "baseline_sha256": "fe2b811bf4bd9255efe3740d7b184590f22339a441b02f5835afda14da741557",
+    "reviewed_sha256": "c6e708f59d2a8d23d90c62dadd395f141dac9416e06e61d3bf85b84ddafe0145",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/settings/settingsRegistry.test.ts": {
+    "baseline_sha256": "4749935a6c9a29c194d4878be0954723de4dd4c9713747068c21a53b0d66f3e2",
+    "reviewed_sha256": "c0591689b258b5f59119092ae2e6976966e8bba844c19ef405d7935197fcbbe0",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/settings/settingsRegistry.ts": {
+    "baseline_sha256": "92b1618ad56ad65ef03ace2a0675acbf591b1e1480ba5f2b54ead2d4aa1723fe",
+    "reviewed_sha256": "121d116b8620766f55e32a0cb381d84beeb98b5f3a23766f3748eccc459c2577",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/workflows/i18n.ts": {
+    "baseline_sha256": "688b3a942b3920077308d113bac96113fe0f5761a1c740c5045ffa85e3811350",
+    "reviewed_sha256": "65562426b1cee296cc29565267991089b2278dfe5bf77e3793876e94fb91212a",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/workflows/workflows.css": {
+    "baseline_sha256": "c1e4ef7c7ec00ba21159a5294c496ddede8076efcc7ac3d82ec1c5b4619395a0",
+    "reviewed_sha256": "1aef094e6d0186a181a1c44c689b336f06c68f67c012cc3fb9d7a989832ad906",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
+    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
   }
 }

@@ -2,7 +2,7 @@ import { useI18n } from "../../lib/i18n";
 
 const words = {
   chainName: ["Plan → research → review", "规划 → 调研 → 审查"], chainDescription: ["A simple chain: each agent builds on the previous result.", "串行协作：每位 Agent 基于上一步产物继续完成任务。"], joinName: ["Plan → parallel research → review", "规划 → 并行调研 → 审查"], joinDescription: ["Two independent perspectives run together, then a reviewer joins their results.", "两位 Agent 并行分析，再由审查者汇总两份产物。"],
-  title: ["Team workflows", "Team 编排工作台"], subtitle: ["Build a team, connect steps, and follow real results.", "选好 Agent、连接步骤，跟踪每一次真实执行。"],
+  title: ["Team workflows", "团队编排"], subtitle: ["Build a team, connect steps, and follow real results.", "选好 Agent、连接步骤，跟踪每一次真实执行。"],
   workflows: ["Workflows", "工作流"], agents: ["Agents", "Agent 成员"], newWorkflow: ["New workflow", "新建工作流"], newAgent: ["New agent", "新建 Agent"],
   workflowSetup: ["Workflow setup", "工作流设置"], saveHint: ["Saving never starts a run.", "保存不会启动运行。"], unsavedRunHint: ["Save changes before starting a run.", "先保存更改，再启动运行。"], technicalDetails: ["Technical details", "技术详情"], progress: ["{done} of {total} steps completed", "已完成 {done}/{total} 步"],
   agentDirectoryHint: ["Choose a member to edit, or create a new one.", "选择成员编辑，或创建新的 Agent。"], agentSaved: ["Draft saved. Publish it to use it in a workflow.", "草稿已保存，发布后即可加入工作流。"],

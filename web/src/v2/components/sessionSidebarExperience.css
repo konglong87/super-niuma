@@ -104,7 +104,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.webui2-page .webui2-session-row[data-selected="true"] .webui2-session-title { font-weight: 650; }
+.webui2-page .webui2-session-row[data-selected="true"] .webui2-session-title { font-weight: 600; }
 .webui2-page .webui2-session-row .webui2-drag-handle { align-items: center; background: transparent; border: 0; color: var(--webui2-text-muted); cursor: grab; display: inline-flex; height: var(--session-row-height); justify-content: center; opacity: 0; padding: 0; width: 16px; }
 .webui2-page .webui2-session-row:hover .webui2-drag-handle,
 .webui2-page .webui2-session-row:focus-within .webui2-drag-handle { opacity: .65; }
@@ -160,7 +160,7 @@
   position: fixed;
   z-index: 80;
 }
-.webui2-page .webui2-session-preview-title { display: block; font-size: 15px; font-weight: 650; line-height: 1.55; white-space: pre-wrap; }
+.webui2-page .webui2-session-preview-title { display: block; font-size: 15px; font-weight: 600; line-height: 1.55; white-space: pre-wrap; }
 .webui2-page .webui2-session-preview-workspace { align-items: center; color: var(--webui2-text-muted); display: flex; font-size: 12px; gap: 7px; margin: 12px 0; }
 .webui2-page .webui2-session-preview-workspace svg { flex-shrink: 0; }
 .webui2-page .webui2-session-preview-details { border-top: 1px solid var(--webui2-border-subtle); color: var(--webui2-text-muted); display: grid; font-size: 11px; gap: 8px; padding-top: 12px; }

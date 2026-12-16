@@ -249,7 +249,7 @@ test("prompt picker bounds long Chinese content and retains theme with short vie
   await page.getByRole("button", { name: "常用提示词", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "使用 功能开发需求" })).toBeVisible();
-  expect(await dialog.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(32, 36, 42)");
+  expect(await dialog.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(33, 33, 36)");
   await expectNoHorizontalOverflow(page);
   await expect(dialog).toBeInViewport();
   const overflow = await dialog.evaluate((element) => element.scrollWidth > element.clientWidth);
