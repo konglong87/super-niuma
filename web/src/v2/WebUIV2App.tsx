@@ -394,7 +394,7 @@ function WebUIV2RouteShell({ identity, workflowClient, workflowAgentClient }: { 
 
   const searchSessions = allSessions.data ?? sessions;
 
-  return <main aria-label={t("webui2.workspace")} className="webui2-page" data-appearance-enabled={visual.appearance.enabled ? "true" : "false"} data-inspector-open={!superOpen && !workflowsOpen && inspectorOpen} data-session-ref={state.selectedRef ?? undefined} data-sidebar-hidden={sidebarHidden} data-sidebar-open={sidebarOpen} data-theme={theme} style={visualSettingsStyle(visual)}>
+  return <main aria-label={t("webui2.workspace")} className="webui2-page" data-appearance-enabled={visual.appearance.enabled ? "true" : "false"} data-inspector-open={!superOpen && !workflowsOpen && inspectorOpen && Boolean(state.selectedRef)} data-session-ref={state.selectedRef ?? undefined} data-sidebar-hidden={sidebarHidden} data-sidebar-open={sidebarOpen} data-theme={theme} style={visualSettingsStyle(visual)}>
     {isDesktop && !desktopReady ? <section className="webui2-desktop-readiness" data-state={desktop.state} aria-busy={desktop.state !== "failed"} role="status">
       <div className="webui2-desktop-status-copy">
         {desktop.state === "failed" ? <AlertTriangle aria-hidden="true" size={18} /> : <LoaderCircle className="webui2-desktop-status-spinner" aria-hidden="true" size={18} />}

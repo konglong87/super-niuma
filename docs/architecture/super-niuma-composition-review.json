@@ -7,8 +7,8 @@
   },
   "web/src/v2/WebUIV2App.tsx": {
     "baseline_sha256": "b8cb327f534c309b89cd91451876ac08a4d8d5ad7e11f9ac6b4ca93d74e39e4b",
-    "reviewed_sha256": "22b84cee71e5e6b0305346f69bed84924a4fe3358cfb80aaf6acb332fe43d403",
-    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings; plus the Super header, team page and work-order view refresh wiring and the desktop pet clearing of controls on non-conversation pages; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "reviewed_sha256": "ca5964448b26513f62e642462c1d352a0ed3374cb8a8cc8936d49d3778ec94db",
+    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings; plus the Super header, team page and work-order view refresh wiring and the desktop pet clearing of controls on non-conversation pages; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. The details column is reserved only while a session is selected, so the home composer stays centred.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/SessionSidebar.tsx": {
@@ -163,8 +163,8 @@
   },
   "web/src/v2/WebUIV2App.test.tsx": {
     "baseline_sha256": "a84621c71850a411ca987e3b06bb2f63ae1a6142e7f4252c1c75d32f8daec8bb",
-    "reviewed_sha256": "e963b370b80387d59242e2239aa5097c632a8fddcc0569caf5d4fca87504592f",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "reviewed_sha256": "57c6b0b355afeeb30a782a9589325edf32fbe2067161efbdbc4839e059da3586",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Plus a test that the home page reserves no details column.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/TaskFirstHomePage.tsx": {

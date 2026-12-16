@@ -158,6 +158,14 @@ describe("WebUIV2App", () => {
     });
   });
 
+  it("does not reserve the details column on the home page when no session is selected", () => {
+    storage.set("niuma-webui.v2.inspector-default", "true");
+    renderAt("/webui/v2");
+    // The details panel only renders for a selected session; reserving its
+    // column on the home page pushed the composer off centre.
+    expect(host.querySelector("main.webui2-page")?.getAttribute("data-inspector-open")).toBe("false");
+  });
+
   it("renders the animated logo on the default index after sessions load", async () => {
 	renderAt("/webui/v2");
 	await act(async () => { await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve())); });
