@@ -603,8 +603,15 @@
 
 .webui2-computer-launcher, .webui2-computer-workspace { box-sizing: border-box; position: fixed; z-index: 15; }
 .webui2-computer-launcher { align-items: center; background: color-mix(in srgb, var(--webui2-surface) 94%, var(--webui2-accent-surface)); border: 1px solid var(--webui2-border); border-radius: 999px; box-shadow: 0 12px 28px rgb(31 41 51 / 16%), 0 2px 6px rgb(31 41 51 / 9%); color: var(--webui2-text); cursor: pointer; display: inline-flex; font: inherit; gap: 8px; min-height: var(--webui2-computer-launcher-height); padding: 0 12px; right: 20px; top: var(--webui2-computer-launcher-top); }
-.webui2-computer-launcher:hover, .webui2-computer-launcher:focus-visible { border-color: var(--webui2-accent); box-shadow: 0 14px 30px rgb(31 41 51 / 19%), 0 0 0 3px color-mix(in srgb, var(--webui2-accent) 18%, transparent); outline: none; }
+.webui2-computer-launcher:hover, .webui2-computer-launcher:focus-visible, .webui2-computer-launcher:focus-within { border-color: var(--webui2-accent); box-shadow: 0 14px 30px rgb(31 41 51 / 19%), 0 0 0 3px color-mix(in srgb, var(--webui2-accent) 18%, transparent); outline: none; }
 .webui2-computer-launcher > svg:first-child { color: var(--webui2-accent); }
+.webui2-computer-launcher-main { align-items: center; background: none; border: 0; color: inherit; cursor: grab; display: inline-flex; font: inherit; gap: 8px; min-height: inherit; padding: 0; touch-action: none; }
+.webui2-computer-launcher-main:focus-visible { outline: none; }
+.webui2-computer-launcher-main > svg:first-child { color: var(--webui2-accent); }
+.webui2-computer-launcher[data-dragging="true"], .webui2-computer-launcher[data-dragging="true"] .webui2-computer-launcher-main { cursor: grabbing; }
+.webui2-computer-launcher-hide { align-items: center; background: var(--webui2-surface); border: 1px solid var(--webui2-border); border-radius: 50%; color: var(--webui2-text-muted); cursor: pointer; display: inline-flex; height: 20px; justify-content: center; opacity: 0; padding: 0; position: absolute; right: -7px; top: -7px; transition: opacity 120ms ease; width: 20px; }
+.webui2-computer-launcher:hover .webui2-computer-launcher-hide, .webui2-computer-launcher:focus-within .webui2-computer-launcher-hide { opacity: 1; }
+.webui2-computer-launcher-hide:hover, .webui2-computer-launcher-hide:focus-visible { border-color: var(--webui2-accent); color: var(--webui2-text); outline: none; }
 .webui2-computer-launcher-label { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .webui2-computer-launcher-backend { color: var(--webui2-text-muted); font-size: 11px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .webui2-computer-launcher-dot { background: var(--webui2-text-muted); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--webui2-text-muted) 14%, transparent); height: 7px; width: 7px; }

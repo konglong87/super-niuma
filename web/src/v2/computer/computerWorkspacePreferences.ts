@@ -17,6 +17,8 @@ export type ComputerWorkspacePreferences = {
   /** @deprecated Use displayMode. Kept as a compatibility projection for existing consumers. */
   collapsed: boolean;
   position: ComputerWorkspacePoint | null;
+  /** Hides the compact launcher only; approvals, errors and running progress still appear. */
+  hidden: boolean;
 };
 
 export const DEFAULT_COMPUTER_WORKSPACE_DISPLAY_MODE: ComputerWorkspaceDisplayMode = COMPUTER_WORKSPACE_DISPLAY_MODES.AUTO;
@@ -26,6 +28,7 @@ const DEFAULT_PREFERENCES: ComputerWorkspacePreferences = {
   // The legacy UI treats `collapsed` as the compact/minimized representation.
   collapsed: true,
   position: null,
+  hidden: false,
 };
 
 export function isComputerWorkspaceDisplayMode(value: unknown): value is ComputerWorkspaceDisplayMode {
@@ -79,6 +82,7 @@ export function normalizeComputerWorkspacePreferences(value: unknown): ComputerW
     displayMode,
     collapsed: computerWorkspaceCollapsedFromDisplayMode(displayMode),
     position: finitePoint(record.position) ? clonePoint(record.position) : null,
+    hidden: record.hidden === true,
   };
 }
 

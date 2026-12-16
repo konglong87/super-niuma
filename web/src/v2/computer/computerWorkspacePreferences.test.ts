@@ -29,6 +29,7 @@ describe("computerWorkspacePreferences", () => {
       displayMode: COMPUTER_WORKSPACE_DISPLAY_MODES.AUTO,
       collapsed: true,
       position: null,
+      hidden: false,
     });
   });
 
@@ -37,11 +38,13 @@ describe("computerWorkspacePreferences", () => {
       displayMode: COMPUTER_WORKSPACE_DISPLAY_MODES.EXPANDED,
       collapsed: false,
       position: { x: 10, y: 20 },
+      hidden: false,
     });
     expect(parseComputerWorkspacePreferences(JSON.stringify({ collapsed: true, position: null }))).toEqual({
       displayMode: COMPUTER_WORKSPACE_DISPLAY_MODES.COMPACT,
       collapsed: true,
       position: null,
+      hidden: false,
     });
   });
 
@@ -50,16 +53,19 @@ describe("computerWorkspacePreferences", () => {
       displayMode: COMPUTER_WORKSPACE_DISPLAY_MODES.AUTO,
       collapsed: true,
       position: null,
+      hidden: false,
     });
     expect(parseComputerWorkspacePreferences(JSON.stringify({ displayMode: "invalid" }))).toEqual({
       displayMode: COMPUTER_WORKSPACE_DISPLAY_MODES.AUTO,
       collapsed: true,
       position: null,
+      hidden: false,
     });
     expect(parseComputerWorkspacePreferences("not-json")).toEqual({
       displayMode: COMPUTER_WORKSPACE_DISPLAY_MODES.AUTO,
       collapsed: true,
       position: null,
+      hidden: false,
     });
   });
 
@@ -68,18 +74,27 @@ describe("computerWorkspacePreferences", () => {
       displayMode: COMPUTER_WORKSPACE_DISPLAY_MODES.EXPANDED,
       collapsed: true,
       position: { x: 100, y: 200 },
+      hidden: false,
     });
 
     expect(JSON.parse(storage[COMPUTER_WORKSPACE_PREFERENCES_KEY])).toEqual({
       displayMode: COMPUTER_WORKSPACE_DISPLAY_MODES.EXPANDED,
       collapsed: false,
       position: { x: 100, y: 200 },
+      hidden: false,
     });
     expect(loadComputerWorkspacePreferences()).toEqual({
       displayMode: COMPUTER_WORKSPACE_DISPLAY_MODES.EXPANDED,
       collapsed: false,
       position: { x: 100, y: 200 },
+      hidden: false,
     });
+  });
+
+  it("keeps the launcher visible for old records and only hides on an explicit true", () => {
+    expect(normalizeComputerWorkspacePreferences({ displayMode: "compact" }).hidden).toBe(false);
+    expect(normalizeComputerWorkspacePreferences({ displayMode: "compact", hidden: "yes" }).hidden).toBe(false);
+    expect(normalizeComputerWorkspacePreferences({ displayMode: "compact", hidden: true }).hidden).toBe(true);
   });
 
   it("keeps the pure display-mode compatibility conversions deterministic", () => {

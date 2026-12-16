@@ -1,4 +1,4 @@
-import { ChevronDown, GripVertical, Monitor, Minus } from "lucide-react";
+import { ChevronDown, EyeOff, GripVertical, Monitor, Minus } from "lucide-react";
 import { createPortal } from "react-dom";
 import type { ReactElement, PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -47,8 +47,11 @@ export function ComputerWorkspace({ client, selectedConversationRef = null, nati
   const [position, setPosition] = useState<ComputerWorkspacePoint | null>(preferences.position);
   const [displayState, dispatchDisplay] = useReducer(reduceComputerWorkspaceDisplay, preferences.displayMode, createComputerWorkspaceDisplayState);
   const [dragging, setDragging] = useState(false);
-  const panelRef = useRef<HTMLElement>(null);
+  // Shared by the compact launcher and the expanded panel: both move to the same saved position.
+  const panelRef = useRef<HTMLElement | null>(null);
+  const setPanelNode = useCallback((node: HTMLElement | null): void => { panelRef.current = node; }, []);
   const dragRef = useRef<DragState | null>(null);
+  const suppressClickRef = useRef(false);
 
   useEffect(() => {
     setApproval(null);
@@ -143,8 +146,22 @@ export function ComputerWorkspace({ client, selectedConversationRef = null, nati
   const toggleCollapsed = (): void => {
     dispatchDisplay({ type: "toggle" });
   };
+  const onLauncherClick = (): void => {
+    // A drag that ends on the launcher must not also open the workspace.
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    toggleCollapsed();
+  };
+  const hideLauncher = (): void => {
+    // Write storage before notifying: listeners (this component and Settings) reload from it.
+    saveComputerWorkspacePreferences({ ...loadComputerWorkspacePreferences(), hidden: true });
+    window.dispatchEvent(new Event(COMPUTER_WORKSPACE_PREFERENCES_CHANGED_EVENT));
+  };
 
   const onDragStart = (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    suppressClickRef.current = false;
     if (event.button !== 0 || !panelRef.current) return;
     const rect = panelRef.current.getBoundingClientRect();
     dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, moved: false };
@@ -175,6 +192,7 @@ export function ComputerWorkspace({ client, selectedConversationRef = null, nati
     dragRef.current = null;
     try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* Pointer capture is unavailable in some test environments. */ }
     if (!current.moved) return;
+    suppressClickRef.current = true;
     setDragging(false);
     const rect = panelRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -194,7 +212,7 @@ export function ComputerWorkspace({ client, selectedConversationRef = null, nati
   };
 
   const nativeOverlaySession = overlay.active;
-  const panelStyle = position ? { left: position.x, top: position.y } : { right: DEFAULT_RIGHT_PX, top: DEFAULT_TOP_PX };
+  const panelStyle = position ? { left: position.x, top: position.y, right: "auto" } : { right: DEFAULT_RIGHT_PX, top: DEFAULT_TOP_PX };
   const panel = nativeOverlaySession
     ? <button
       aria-label={copy.reopenNativePanel}
@@ -209,22 +227,35 @@ export function ComputerWorkspace({ client, selectedConversationRef = null, nati
     : !projection.visible
     ? null
     : !projection.expanded
-    ? <button
-      aria-expanded={false}
-      aria-label={copy.launcher}
+    ? preferences.hidden ? null : <div
+      ref={setPanelNode}
       className="webui2-computer-launcher"
-      onClick={toggleCollapsed}
-      type="button"
+      data-dragging={dragging ? "true" : "false"}
+      style={panelStyle}
     >
-      <Monitor aria-hidden="true" size={17} strokeWidth={2.2} />
-      <span className={`webui2-computer-launcher-dot webui2-computer-launcher-dot--${status}`} />
-      <span className="webui2-computer-launcher-label">{copy.controlSurface}</span>
-      {active ? <span style={{ maxWidth: 220, overflowWrap: "anywhere", fontSize: 11 }}>{approvalLabel}</span> : null}
-      <span className="webui2-computer-launcher-backend">{backend}</span>
-      <ChevronDown aria-hidden="true" size={15} />
-    </button>
+      <button
+        aria-expanded={false}
+        aria-label={copy.launcher}
+        className="webui2-computer-launcher-main"
+        onClick={onLauncherClick}
+        onPointerCancel={onDragCancel}
+        onPointerDown={onDragStart}
+        onPointerMove={onDragMove}
+        onPointerUp={onDragEnd}
+        title={copy.dragLauncherHint}
+        type="button"
+      >
+        <Monitor aria-hidden="true" size={17} strokeWidth={2.2} />
+        <span className={`webui2-computer-launcher-dot webui2-computer-launcher-dot--${status}`} />
+        <span className="webui2-computer-launcher-label">{copy.controlSurface}</span>
+        {active ? <span style={{ maxWidth: 220, overflowWrap: "anywhere", fontSize: 11 }}>{approvalLabel}</span> : null}
+        <span className="webui2-computer-launcher-backend">{backend}</span>
+        <ChevronDown aria-hidden="true" size={15} />
+      </button>
+      <button aria-label={copy.hideLauncher} className="webui2-computer-launcher-hide" onClick={hideLauncher} title={copy.hideLauncherHint} type="button"><EyeOff aria-hidden="true" size={12} /></button>
+    </div>
     : <aside
-      ref={panelRef}
+      ref={setPanelNode}
       aria-label={copy.workspace}
       className="webui2-computer-workspace"
       data-dragging={dragging ? "true" : "false"}
@@ -246,6 +277,7 @@ export function ComputerWorkspace({ client, selectedConversationRef = null, nati
         </button>
         <div className="webui2-computer-header-actions">
           <span className="webui2-computer-backend">{backend}</span>
+          {active ? null : <button aria-label={copy.hideLauncher} className="webui2-computer-icon-button" onClick={() => { hideLauncher(); dispatchDisplay({ type: "toggle" }); }} title={copy.hideLauncherHint} type="button"><EyeOff aria-hidden="true" size={15} /></button>}
           <button aria-label={copy.collapseWorkspace} className="webui2-computer-icon-button" onClick={toggleCollapsed} title={copy.collapse} type="button"><Minus aria-hidden="true" size={16} /></button>
         </div>
       </header>

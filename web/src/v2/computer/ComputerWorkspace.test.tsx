@@ -95,6 +95,55 @@ describe("ComputerWorkspace", () => {
     expect(document.body.querySelector('[aria-label="Collapse Computer Use workspace"]')).not.toBeNull();
   });
 
+  function pointer(type: string, x: number, y: number): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperties(event, { clientX: { value: x }, clientY: { value: y }, button: { value: 0 }, pointerId: { value: 1 } });
+    return event;
+  }
+
+  it("drags the compact launcher without opening it, and remembers the spot", async () => {
+    storage = { "niuma.computer-workspace.v1": JSON.stringify({ displayMode: "compact", collapsed: true, position: null }), "niuma-webui.language.v1": "en" };
+    await act(async () => root.render(<I18nProvider><ComputerWorkspace client={createTestClient()} /></I18nProvider>));
+    const launcher = document.body.querySelector<HTMLButtonElement>('[aria-label="Open Computer Use workspace"]')!;
+    await act(async () => {
+      launcher.dispatchEvent(pointer("pointerdown", 0, 0));
+      launcher.dispatchEvent(pointer("pointermove", 200, 150));
+      launcher.dispatchEvent(pointer("pointerup", 200, 150));
+      launcher.click();
+    });
+
+    expect(document.body.querySelector('[aria-label="Computer workspace"]')).toBeNull();
+    expect(JSON.parse(storage["niuma.computer-workspace.v1"]).position).toEqual({ x: 200, y: 150 });
+    const shell = launcher.parentElement as HTMLElement;
+    expect(shell.style.left).toBe("200px");
+    expect(shell.style.top).toBe("150px");
+
+    // A plain click after the drag still opens the workspace at the same spot.
+    await act(async () => { launcher.click(); });
+    expect(document.body.querySelector<HTMLElement>('[aria-label="Computer workspace"]')?.style.left).toBe("200px");
+  });
+
+  it("hides the compact launcher and brings it back from the settings preference", async () => {
+    storage = { "niuma.computer-workspace.v1": JSON.stringify({ displayMode: "compact", collapsed: true, position: null }), "niuma-webui.language.v1": "en" };
+    await act(async () => root.render(<I18nProvider><ComputerWorkspace client={createTestClient()} /></I18nProvider>));
+    await clickAria("Hide Computer Use launcher");
+
+    expect(document.body.querySelector('[aria-label="Open Computer Use workspace"]')).toBeNull();
+    expect(JSON.parse(storage["niuma.computer-workspace.v1"]).hidden).toBe(true);
+
+    // The explicit open event still reaches the full workspace while the launcher is hidden.
+    await act(async () => { window.dispatchEvent(new Event("niuma:computer-workspace-open")); });
+    expect(document.body.querySelector('[aria-label="Computer workspace"]')).not.toBeNull();
+    await clickAria("Collapse Computer Use workspace");
+    expect(document.body.querySelector('[aria-label="Open Computer Use workspace"]')).toBeNull();
+
+    await act(async () => {
+      saveComputerWorkspacePreferences({ displayMode: "compact", collapsed: true, position: null, hidden: false });
+      window.dispatchEvent(new Event(COMPUTER_WORKSPACE_PREFERENCES_CHANGED_EVENT));
+    });
+    expect(document.body.querySelector('[aria-label="Open Computer Use workspace"]')).not.toBeNull();
+  });
+
   it("auto mode keeps idle compact, expands for a session, and collapses after Stop", async () => {
     storage = { "niuma.computer-workspace.v1": JSON.stringify({ displayMode: "auto", collapsed: false, position: null }), "niuma-webui.language.v1": "en" };
     const client = createTestClient();
@@ -223,7 +272,7 @@ describe("ComputerWorkspace", () => {
     await act(async () => vi.advanceTimersByTimeAsync(COMPUTER_SESSION_POLL_INTERVAL_MS));
     for (const displayMode of ["auto", "compact", "expanded"] as const) {
       await act(async () => {
-        saveComputerWorkspacePreferences({ displayMode, collapsed: displayMode !== "expanded", position: null });
+        saveComputerWorkspacePreferences({ displayMode, collapsed: displayMode !== "expanded", position: null, hidden: false });
         window.dispatchEvent(new Event(COMPUTER_WORKSPACE_PREFERENCES_CHANGED_EVENT));
       });
       expect(bridge.UpdateComputerOverlay).toHaveBeenLastCalledWith(expect.objectContaining({ display_mode: displayMode, expanded: false }));

@@ -23,7 +23,7 @@ import { readVisualSettings, type GlobalVisualSettings } from "./globalVisualSet
 import { SettingsSelect } from "./SettingsSelect";
 import { SessionBackendSettingsPanel } from "./SessionBackendSettingsPanel";
 import { getDesktopServiceBridge } from "../desktopServiceBridge";
-import { COMPUTER_WORKSPACE_DISPLAY_MODES, COMPUTER_WORKSPACE_PREFERENCES_CHANGED_EVENT, loadComputerWorkspacePreferences, saveComputerWorkspacePreferences, type ComputerWorkspaceDisplayMode } from "../computer/computerWorkspacePreferences";
+import { COMPUTER_WORKSPACE_DISPLAY_MODES, COMPUTER_WORKSPACE_PREFERENCES_CHANGED_EVENT, loadComputerWorkspacePreferences, saveComputerWorkspacePreferences, type ComputerWorkspaceDisplayMode, type ComputerWorkspacePreferences } from "../computer/computerWorkspacePreferences";
 import { messageExperienceCopy } from "../components/messageExperienceCopy";
 import { setThinkingMode, useThinkingMode } from "../components/thinkingPreference";
 import brandLogo from "../assets/niuma-mark.svg";
@@ -187,6 +187,17 @@ function GeneralSettings({ identity, theme, onThemeChange, inspectorOpen, onInsp
     setComputerDisplayMode(displayMode);
     window.dispatchEvent(new Event(COMPUTER_WORKSPACE_PREFERENCES_CHANGED_EVENT));
   };
+  const [computerLauncherVisible, setComputerLauncherVisible] = useState(() => !loadComputerWorkspacePreferences().hidden);
+  useEffect(() => {
+    // The launcher's own hide button writes the same preference while Settings may be open.
+    const refresh = (): void => setComputerLauncherVisible(!loadComputerWorkspacePreferences().hidden);
+    window.addEventListener(COMPUTER_WORKSPACE_PREFERENCES_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(COMPUTER_WORKSPACE_PREFERENCES_CHANGED_EVENT, refresh);
+  }, []);
+  const updateComputerLauncher = (next: Partial<ComputerWorkspacePreferences>): void => {
+    saveComputerWorkspacePreferences({ ...loadComputerWorkspacePreferences(), ...next });
+    window.dispatchEvent(new Event(COMPUTER_WORKSPACE_PREFERENCES_CHANGED_EVENT));
+  };
   return <div className="settings-general">
     <section className="settings-section"><h2>{zh ? "语言" : "Language"}</h2><div className="settings-form-grid"><label htmlFor="settings-language-select">{t("webui2.language")}<SettingsSelect id="settings-language-select" ariaLabel={t("webui2.language")} value={language} onChange={(value) => setLanguage(value === "zh" ? "zh" : "en")} options={[{ value: "zh", label: "简体中文" }, { value: "en", label: "English" }]} /></label></div></section>
     <section className="settings-section"><h2>{zh ? "外观" : "Appearance"}</h2><fieldset aria-label={t("webui2.theme")} className="settings-theme-options">{(["light", "dark"] as const).map((value) => <button aria-pressed={theme === value} key={value} onClick={() => onThemeChange(value)} type="button"><span aria-hidden="true" className="settings-theme-sample" data-theme={value}><span /></span>{t(`webui2.theme${value === "light" ? "Light" : "Dark"}`)}</button>)}</fieldset></section>
@@ -196,6 +207,8 @@ function GeneralSettings({ identity, theme, onThemeChange, inspectorOpen, onInsp
     </div></section>
     <section className="settings-section"><h2>{zh ? "电脑操作面板" : "Computer Use display"}</h2><div className="settings-preference-stack">
       <div className="settings-preference-row"><div><strong>{zh ? "显示方式" : "Display mode"}</strong><p>{zh ? "空闲时隐藏，需要操作时自动显示；也可以固定为紧凑浮层或展开面板。" : "Hide when idle and show when needed, or keep a compact launcher or expanded panel visible."}</p></div><SettingsSelect ariaLabel={zh ? "电脑操作面板显示方式" : "Computer Use display mode"} className="settings-preference-select" id="settings-computer-display-mode" value={computerDisplayMode} onChange={updateComputerDisplayMode} options={[{ value: COMPUTER_WORKSPACE_DISPLAY_MODES.AUTO, label: zh ? "自动显示（推荐）" : "Automatic (recommended)" }, { value: COMPUTER_WORKSPACE_DISPLAY_MODES.COMPACT, label: zh ? "始终显示紧凑浮层" : "Always show compact launcher" }, { value: COMPUTER_WORKSPACE_DISPLAY_MODES.EXPANDED, label: zh ? "始终展开详细面板" : "Always show expanded panel" }]} /></div>
+      <div className="settings-preference-row"><div><strong>{zh ? "显示电脑操作浮条" : "Show Computer Use launcher"}</strong><p>{zh ? "关闭后隐藏收起状态的浮条；需要你批准、出错或正在执行时，面板和进度仍会显示。" : "Hides the compact launcher. Approvals, errors and running progress still appear."}</p></div><input aria-label={zh ? "显示电脑操作浮条" : "Show Computer Use launcher"} aria-checked={computerLauncherVisible} checked={computerLauncherVisible} onChange={(event) => updateComputerLauncher({ hidden: !event.target.checked })} type="checkbox" role="switch" /></div>
+      <div className="settings-preference-row"><div><strong>{zh ? "浮条位置" : "Launcher position"}</strong><p>{zh ? "浮条可以按住拖动；拖丢了可以恢复到右上角。" : "Drag the launcher anywhere; reset it to the top-right corner."}</p></div><button className="settings-inline-button" onClick={() => updateComputerLauncher({ position: null })} type="button">{zh ? "重置位置" : "Reset position"}</button></div>
     </div></section>
     <section className="settings-section"><h2>{zh ? "连接身份" : "Connection identity"}</h2><dl className="settings-identity-fields"><div><dt>{zh ? "租户" : "Tenant"}</dt><dd>{identity.tenantKey || "—"}</dd></div><div><dt>{zh ? "用户" : "User"}</dt><dd>{identity.userId || "—"}</dd></div></dl><div className="settings-notice"><ShieldCheck size={16} /><span>{identity.apiToken ? t("webui2.authTokenPresent") : t("webui2.authTokenMissing")}</span><span>{identity.mobileJwt ? t("webui2.authMobilePresent") : t("webui2.authMobileMissing")}</span></div></section>
   </div>;
