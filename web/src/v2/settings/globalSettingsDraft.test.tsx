@@ -391,6 +391,14 @@ describe("shared global settings draft", () => {
     expect(host.textContent).toContain("Computer Use 桌面操作");
     const routes = host.querySelectorAll<HTMLInputElement>(".global-settings-computer-route input");
     expect(routes).toHaveLength(3);
+    expect([...routes].every((input) => input.getAttribute("role") === "switch")).toBe(true);
+    expect(host.querySelector(".global-settings-computer-routes-head")?.textContent).toContain("已启用 1/3");
+    // One line per model: the model name is shown only when it differs from the provider name.
+    const cards = host.querySelectorAll<HTMLLabelElement>(".global-settings-computer-route");
+    expect(cards[0].querySelector("small")?.textContent).toBe("primary-vision");
+    expect(cards[1].querySelector("small")).toBeNull();
+    expect(cards[1].title).toBe("backup-vision · backup-vision");
+    expect(host.textContent).not.toContain("未启用截图");
     expect(routes[0].checked).toBe(true);
     expect(routes[1].checked).toBe(false);
     expect(routes[2].checked).toBe(false);
@@ -402,6 +410,21 @@ describe("shared global settings draft", () => {
     act(() => routes[0].click());
     expect(draft.doc?.computerUse).toEqual({ imageInputRoutes: [{ provider: "backup-vision", model: "backup-vision" }] });
     expect(draft.doc?.fallback).toEqual(doc.fallback);
+  });
+
+  it("tags a Computer Use route that inherits the primary model", async () => {
+    const doc = {
+      ...fixture,
+      model: "primary-vision",
+      fallback: { enabled: true, providers: [{ name: "no-model", type: "custom" }] },
+    };
+    fetchMock.mockResolvedValueOnce(jsonResponse(snapshot(doc)));
+    await render("models");
+    act(() => goTo("models-computer"));
+    const cards = host.querySelectorAll<HTMLLabelElement>(".global-settings-computer-route");
+    expect(cards).toHaveLength(2);
+    expect(cards[1].querySelector("small")?.textContent).toBe("primary-vision");
+    expect(cards[1].querySelector(".global-settings-computer-route-tag")?.textContent).toBe("继承主模型");
   });
 
   it("renders English model fields, JSON errors and confirmation dialogs", async () => {

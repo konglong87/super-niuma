@@ -37,19 +37,22 @@
 .global-settings-callout > svg { color: var(--webui2-accent); margin-top: 2px; }
 .global-settings-callout strong { display: block; font-size: 12px; font-weight: 600; }
 .global-settings-callout p { color: var(--webui2-text-muted); font-size: 11px; line-height: 1.6; margin: 4px 0 0; }
-.global-settings-callout-computer { background: color-mix(in srgb, var(--webui2-text) 4%, var(--webui2-surface)); border-color: var(--webui2-border); }
-.global-settings-callout-computer > svg { color: var(--webui2-text); }
-.global-settings-computer-routes { display: grid; gap: 8px; }
-.global-settings-computer-route { align-items: center; border: 1px solid var(--webui2-border); border-radius: 8px; cursor: pointer; display: flex; gap: 11px; min-width: 0; padding: 11px 12px; transition: border-color .15s ease, background .15s ease; }
+.global-settings-computer-routes-head { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; }
+.global-settings-computer-routes-head strong { font-size: 12px; font-weight: 600; }
+.global-settings-computer-routes-head span { color: var(--webui2-text-muted); font-size: 11px; }
+.global-settings-computer-routes { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.global-settings-computer-route { align-items: center; border: 1px solid var(--webui2-border); border-radius: 8px; cursor: pointer; display: flex; gap: 8px; min-height: 38px; min-width: 0; padding: 6px 10px; transition: border-color .15s ease, background .15s ease; }
 .global-settings-computer-route:hover { background: var(--webui2-surface-muted); }
-.global-settings-computer-route.checked { background: color-mix(in srgb, var(--webui2-accent) 7%, var(--webui2-surface)); border-color: color-mix(in srgb, var(--webui2-accent) 45%, var(--webui2-border)); }
+.global-settings-computer-route.checked { background: color-mix(in srgb, var(--webui2-accent) 8%, var(--webui2-surface)); border-color: color-mix(in srgb, var(--webui2-accent) 55%, var(--webui2-border)); }
 .global-settings-computer-route.disabled { cursor: not-allowed; opacity: .55; }
-.global-settings-computer-route input { accent-color: var(--webui2-accent); flex: 0 0 auto; height: 16px; width: 16px; }
-.global-settings-computer-route-copy { display: grid; gap: 3px; min-width: 0; }
+.webui2-page .global-settings-computer-route input[type="checkbox"][role="switch"] { flex-basis: 30px; width: 30px; min-width: 30px; max-width: 30px; height: 18px; min-height: 18px; max-height: 18px; }
+.webui2-page .global-settings-computer-route input[type="checkbox"][role="switch"]::before { width: 14px; height: 14px; }
+.webui2-page .global-settings-computer-route input[type="checkbox"][role="switch"]:checked::before { transform: translateX(12px); }
+.global-settings-computer-route-copy { align-items: baseline; display: flex; flex: 1; gap: 6px; min-width: 0; }
 .global-settings-computer-route-copy strong, .global-settings-computer-route-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.global-settings-computer-route-copy strong { font-size: 12px; font-weight: 600; }
-.global-settings-computer-route-copy small { color: var(--webui2-text-muted); font-size: 11px; }
-.global-settings-computer-route-status { color: var(--webui2-text-muted); font-size: 11px; margin-left: auto; text-align: right; white-space: nowrap; }
+.global-settings-computer-route-copy strong { color: var(--webui2-text); flex: 0 1 auto; font-size: 12px; font-weight: 600; min-width: 0; }
+.global-settings-computer-route-copy small { color: var(--webui2-text-muted); flex: 0 10 auto; font-size: 11px; min-width: 0; }
+.global-settings-computer-route-tag { background: var(--webui2-surface-muted); border-radius: 999px; color: var(--webui2-text-muted); flex: 0 0 auto; font-size: 10px; font-style: normal; padding: 1px 6px; white-space: nowrap; }
 .global-settings-route-empty, .global-settings-section-footnote { color: var(--webui2-text-muted); font-size: 11px; line-height: 1.6; }
 .global-settings-section-footnote { margin: 12px 0 0; }
 .global-settings-advanced { margin-top: 20px; }
@@ -78,5 +81,4 @@
   .global-settings-grid { gap: 15px; grid-template-columns: minmax(0, 1fr); }
   .global-settings-heading h1 { font-size: 21px; }
   .global-settings-json textarea { min-height: 330px; }
-  .global-settings-computer-route-status { font-size: 10px; }
 }
