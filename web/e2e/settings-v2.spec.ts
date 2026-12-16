@@ -83,7 +83,7 @@ test("renders the compact settings registry and previews appearance changes with
   await expect(page.getByRole("heading", { name: "Appearance · Skin", exact: true })).toBeVisible();
   const openNavigation = page.getByRole("button", { name: "Open settings navigation", exact: true });
   if (await openNavigation.isVisible()) await openNavigation.click();
-  await expect(page.getByRole("navigation", { name: "Settings categories" }).getByRole("button", { name: "General", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Settings categories" }).getByRole("button", { name: "General", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Appearance · Skin", exact: true })).toHaveAttribute("aria-current", "page");
   const closeNavigation = page.getByRole("complementary").getByRole("button", { name: "Close settings navigation", exact: true });
   if (await closeNavigation.isVisible()) await closeNavigation.click();

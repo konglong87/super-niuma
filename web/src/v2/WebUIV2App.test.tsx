@@ -256,6 +256,7 @@ describe("WebUIV2App", () => {
     act(() => host.querySelector<HTMLButtonElement>('button[aria-label="账户菜单"]')?.click());
     act(() => host.querySelector<HTMLButtonElement>('[role="menuitem"][aria-label="系统设置"]')?.click());
     const nav = (label: string) => Array.from(host.querySelectorAll<HTMLButtonElement>(".settings-navigation nav button")).find((button) => button.textContent?.includes(label));
+    act(() => nav("高级")?.click());
     act(() => nav("配置文件")?.click());
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
     const editor = host.querySelector<HTMLTextAreaElement>(".global-settings-json textarea");
@@ -264,6 +265,7 @@ describe("WebUIV2App", () => {
     act(() => { setter?.call(editor, '{"model":'); editor?.dispatchEvent(new Event("input", { bubbles: true })); });
     act(() => nav("模型")?.click());
     expect(host.querySelector(".settings-content")?.textContent).toContain("JSON");
+    act(() => nav("高级")?.click());
     act(() => nav("配置文件")?.click());
     expect(host.querySelector<HTMLTextAreaElement>(".global-settings-json textarea")?.value).toBe('{"model":');
     act(() => host.querySelector<HTMLButtonElement>(".settings-back")?.click());
@@ -311,6 +313,7 @@ describe("WebUIV2App", () => {
     };
     const nav = (label: string) => act(() => Array.from(host.querySelectorAll<HTMLButtonElement>(".settings-navigation nav button")).find((button) => button.textContent === label)?.click());
     switchTo("channel");
+    nav("Agents");
     nav("Agent definitions");
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
     const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
@@ -319,6 +322,7 @@ describe("WebUIV2App", () => {
     expect(new Headers(profileCall![1].headers).get("X-Tenant-Key")).toBe("test-tenant");
     expect(new Headers(profileCall![1].headers).get("X-User-Id")).toBe("test-user");
     expect(host.querySelector(".settings-environment-selector")?.textContent).toContain("channel_db");
+    nav("Advanced");
     nav("Settings JSON");
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
     expect(calls.some(([url]) => url === "/api/runtime/settings")).toBe(true);
@@ -356,9 +360,14 @@ describe("WebUIV2App", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
     act(() => { host.querySelector<HTMLButtonElement>('button[aria-label="Settings environment"]')?.click(); });
     act(() => { host.querySelector<HTMLButtonElement>('[role="option"][data-value="channel"]')?.click(); });
-    const unsupported = ["Common prompts", "Memory", "Skills", "Teams", "Worker runtime"];
-    for (const button of host.querySelectorAll<HTMLButtonElement>(".settings-navigation nav button")) {
-      expect(button.disabled).toBe(unsupported.includes(button.textContent!));
+    // The Library group has no page this environment supports; other groups open on a supported page.
+    const unsupported = ["Library", "Common prompts", "Memory", "Skills", "Teams", "Worker runtime"];
+    const navButtons = () => Array.from(host.querySelectorAll<HTMLButtonElement>(".settings-navigation nav button"));
+    const checkNav = () => { for (const button of navButtons()) expect(button.disabled).toBe(unsupported.includes(button.textContent!)); };
+    checkNav();
+    for (const group of ["Agents", "Advanced"]) {
+      act(() => navButtons().find((button) => button.textContent === group)?.click());
+      checkNav();
     }
     fetchMock.mockClear();
     for (const section of ["prompts", "memory", "skills", "teams", "provisioning"]) {

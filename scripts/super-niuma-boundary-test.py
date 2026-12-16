@@ -62,9 +62,12 @@ FREE_MODEL_ONBOARDING_FILES = frozenset({
 # file still needs its own exact review entry.
 DESKTOP_UI_REFRESH_FILES = frozenset({
     "web/src/v2/WebUIV2App.test.tsx",
+    "web/src/v2/components/ComposerRuntimeToolbar.tsx",
     "web/src/v2/components/DesktopPet.test.tsx",
     "web/src/v2/components/DesktopPet.tsx",
+    "web/src/v2/components/TaskFirstHomePage.test.tsx",
     "web/src/v2/components/TaskFirstHomePage.tsx",
+    "web/src/v2/components/composerRuntimeControls.ts",
     "web/src/v2/components/messageExperience.css",
     "web/src/v2/components/promptPicker.css",
     "web/src/v2/components/sessionSidebarExperience.css",

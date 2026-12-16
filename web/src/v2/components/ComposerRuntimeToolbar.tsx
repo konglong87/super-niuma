@@ -22,6 +22,10 @@ export function ComposerRuntimeToolbar({ controls, disabled, language, side }: P
   const defaultOption = { value: "", label: language === "zh" ? "默认" : "Default" };
   const permissionOptions = controls.value.permissionMode ? PERMISSION_OPTIONS : [defaultOption, ...PERMISSION_OPTIONS];
   const effortOptions = controls.value.effort ? EFFORT_OPTIONS : [defaultOption, ...EFFORT_OPTIONS];
+  if (controls.compact) return side === "left" ? null : <>
+    {controls.providerOptions.length > 1 ? <RuntimeSelect value={controls.value.provider} options={controls.providerOptions} onChange={(provider) => update({ provider })} label={language === "zh" ? "供应商" : "Provider"} icon={<Bot size={13} aria-hidden="true" />} locked={locked} className="provider" /> : null}
+    <RuntimeSelect value={controls.value.model} options={controls.modelOptions} onChange={(model) => update({ model })} label={language === "zh" ? "模型" : "Model"} icon={controls.providerOptions.length > 1 ? undefined : <Bot size={13} aria-hidden="true" />} locked={locked} className="model" />
+  </>;
   if (side === "left") return <>
     <RuntimeSelect value={controls.value.permissionMode} options={permissionOptions} onChange={(permissionMode) => update({ permissionMode })} label={language === "zh" ? "权限模式" : "Permission mode"} icon={<Shield size={13} aria-hidden="true" />} locked={locked} className="permission" />
     <span className="webui2-composer-metric" title={language === "zh" ? "上下文占用" : "Context usage"}><Gauge size={13} aria-hidden="true" /><span>{language === "zh" ? "上下文" : "Context"} {percent(controls.contextPercent)}</span></span>

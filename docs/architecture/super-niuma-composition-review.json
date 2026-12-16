@@ -7,9 +7,9 @@
   },
   "web/src/v2/WebUIV2App.tsx": {
     "baseline_sha256": "b8cb327f534c309b89cd91451876ac08a4d8d5ad7e11f9ac6b4ca93d74e39e4b",
-    "reviewed_sha256": "309424fa7601df49c2aead4fb86f44af9bfced044a11fcc594e4707171c6e875",
-    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings; plus the Super header, team page and work-order view refresh wiring and the desktop pet clearing of controls on non-conversation pages; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
-    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+    "reviewed_sha256": "22b84cee71e5e6b0305346f69bed84924a4fe3358cfb80aaf6acb332fe43d403",
+    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings; plus the Super header, team page and work-order view refresh wiring and the desktop pet clearing of controls on non-conversation pages; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/SessionSidebar.tsx": {
     "baseline_sha256": "1e0fe5ec0d8f16ced245839e9de13ada0834082800fde6ba35d2f597693c9669",
@@ -163,15 +163,15 @@
   },
   "web/src/v2/WebUIV2App.test.tsx": {
     "baseline_sha256": "a84621c71850a411ca987e3b06bb2f63ae1a6142e7f4252c1c75d32f8daec8bb",
-    "reviewed_sha256": "b07d8bb7cd6cec2f6363b459e5e3491aee23c397b9777e2dec8ee16c6f6b6915",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
-    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+    "reviewed_sha256": "e963b370b80387d59242e2239aa5097c632a8fddcc0569caf5d4fca87504592f",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/TaskFirstHomePage.tsx": {
     "baseline_sha256": "e25e62b838b0b595be94c9543cd454d123b1453660f2bbc37bc2d18277bceeac",
-    "reviewed_sha256": "1028d242842595995bfd502bee3b6c55fb358e963ab4eef9e6eb51c86a1dbb24",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
-    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+    "reviewed_sha256": "e435fb4424d914c9abb4a2d27bd04e3d8bfad0c6a9d4ff9f4c9556ff65ee0288",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/messageExperience.css": {
     "baseline_sha256": "567f6730283d79d17d4e18c85cd3353943c4910b10332007ce4311114a111cdc",
@@ -211,9 +211,9 @@
   },
   "web/src/v2/settings/SettingsCenter.tsx": {
     "baseline_sha256": "ca56960e0eede63e628faaa79c4733a5a4eaf9b094d388e2cbc76d3cacc105d0",
-    "reviewed_sha256": "3a37063ca7ff527b70c436a0d3ca11a46de146656d7364ffaa304b96b2f8e077",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
-    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+    "reviewed_sha256": "6d5d70867580e53073e89d571f0c04cdcc0beb5ccc08484293938f14bae2dd8b",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/settings/globalSettings.css": {
     "baseline_sha256": "c5473f7c345cd4d1275a51e595714734685b6f5aa64e2425cf0404df22a6fb46",
@@ -223,9 +223,9 @@
   },
   "web/src/v2/settings/settingsCenter.css": {
     "baseline_sha256": "fe2b811bf4bd9255efe3740d7b184590f22339a441b02f5835afda14da741557",
-    "reviewed_sha256": "c6e708f59d2a8d23d90c62dadd395f141dac9416e06e61d3bf85b84ddafe0145",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
-    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+    "reviewed_sha256": "0906818aacd22309a5bcb8eb44cd954c417704159ac1794571cb893d5b2ca24e",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/settings/settingsRegistry.test.ts": {
     "baseline_sha256": "4749935a6c9a29c194d4878be0954723de4dd4c9713747068c21a53b0d66f3e2",
@@ -235,9 +235,9 @@
   },
   "web/src/v2/settings/settingsRegistry.ts": {
     "baseline_sha256": "92b1618ad56ad65ef03ace2a0675acbf591b1e1480ba5f2b54ead2d4aa1723fe",
-    "reviewed_sha256": "121d116b8620766f55e32a0cb381d84beeb98b5f3a23766f3748eccc459c2577",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
-    "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+    "reviewed_sha256": "e217889c510fadaebd96aa1e0de7de3877a3f4435f6e5dd3da75469684ab0d62",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/workflows/i18n.ts": {
     "baseline_sha256": "688b3a942b3920077308d113bac96113fe0f5761a1c740c5045ffa85e3811350",
@@ -250,5 +250,23 @@
     "reviewed_sha256": "1aef094e6d0186a181a1c44c689b336f06c68f67c012cc3fb9d7a989832ad906",
     "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home.",
     "verification": "web vitest (1104 passing) + typecheck + focused Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/components/ComposerRuntimeToolbar.tsx": {
+    "baseline_sha256": "99f9b65eedace5215fd034b2801792c1649f1c0a562885d71a6ffa229b15b7ba",
+    "reviewed_sha256": "c319b8178ff4f78f753e21a1de7b6c1b66f22f3d7316c1c924f59de080b7afdf",
+    "reason": "Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/components/TaskFirstHomePage.test.tsx": {
+    "baseline_sha256": "f53d72cb2b71ae404b4ccf745089bafdb58a6204d29a1124082f92c682dc355d",
+    "reviewed_sha256": "b26657c0350231e0f598df605a731fe214d3cadc1a23b2278037d8840890de41",
+    "reason": "Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
+  },
+  "web/src/v2/components/composerRuntimeControls.ts": {
+    "baseline_sha256": "6aec0787f9cabb3d904a2fcfbea2b28e52d6b757aa19f7aa7ae94ebb1243c886",
+    "reviewed_sha256": "9441da1e8b32663a35bcb14e3dc9e86570c277421f760c645fc6c7766777b513",
+    "reason": "Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer.",
+    "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   }
 }

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, Bot, Brain, Cpu, Database, FileJson2, Layers, ListChecks, Monitor, Settings2, Sparkles, Star, Users, WandSparkles } from "lucide-react";
+import { Activity, Bot, Brain, Cpu, Database, FileJson2, Layers, Link2, ListChecks, Monitor, Settings2, SlidersHorizontal, Sparkles, Star, Users, WandSparkles } from "lucide-react";
 import type { SettingsSection } from "../routes";
 
 export type SettingsNavItem = {
@@ -14,6 +14,7 @@ export type SettingsNavItem = {
 
 export type SettingsNavGroup = {
   key: string;
+  icon: LucideIcon;
   zh: string;
   en: string;
   items: readonly SettingsNavItem[];
@@ -21,11 +22,14 @@ export type SettingsNavGroup = {
 
 const item = (key: SettingsSection, icon: LucideIcon, zh: string, en: string, description: readonly [string, string], advanced = false, desktopOnly = false): SettingsNavItem => ({ key, icon, zh, en, description, advanced, desktopOnly });
 
+// Seven top-level groups. A group with several pages shows them as sub-items while it is open;
+// everything that only matters for troubleshooting or channel operation lives under "Advanced".
 export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
   {
-    key: "workspace",
-    zh: "工作区",
-    en: "Workspace",
+    key: "general",
+    icon: Settings2,
+    zh: "通用",
+    en: "General",
     items: [
       item("general", Settings2, "通用设置", "General", ["管理语言、主题和会话界面偏好。", "Manage language, theme and conversation preferences."]),
       item("appearance", WandSparkles, "外观与背景", "Appearance · Skin", ["调整背景、遮罩和内容层的视觉效果。", "Tune backgrounds, overlays and content surfaces."]),
@@ -33,19 +37,27 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
     ]
   },
   {
-    key: "operations",
-    zh: "运行配置",
-    en: "Operations",
+    key: "models",
+    icon: Cpu,
+    zh: "模型",
+    en: "Models",
     items: [
-      item("models", Cpu, "模型", "Models", ["先配置主模型，再按需设置备用模型、电脑操作和图片生成。", "Set up your primary model first, then optional fallbacks, computer use and images."]),
-      item("observability", Activity, "运行状态", "Observability", ["查看服务是否正常、用量和最近的运行记录。", "Read service health, telemetry and recorded usage."]),
+      item("models", Cpu, "模型", "Models", ["先配置主模型，再按需设置备用模型、电脑操作和图片生成。", "Set up your primary model first, then optional fallbacks, computer use and images."])
+    ]
+  },
+  {
+    key: "agents",
+    icon: Layers,
+    zh: "智能体",
+    en: "Agents",
+    items: [
       item("profiles", Layers, "智能体", "Agent definitions", ["设置智能体的身份、能力、权限和发布版本。", "Define an agent's identity, capabilities, permissions and published versions."]),
-      item("feishu", WandSparkles, "飞书", "Feishu connections", ["连接飞书账号并绑定机器人。", "Connect Feishu accounts and prepare bot bindings; Worker controls live elsewhere."]),
       item("teams", Users, "团队", "Teams", ["把多个智能体组成协作团队。", "Compose collaborative teams from profiles."])
     ]
   },
   {
     key: "library",
+    icon: Star,
     zh: "内容库",
     en: "Library",
     items: [
@@ -55,7 +67,26 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
     ]
   },
   {
+    key: "connections",
+    icon: Link2,
+    zh: "连接",
+    en: "Connections",
+    items: [
+      item("feishu", WandSparkles, "飞书", "Feishu connections", ["连接飞书账号并绑定机器人。", "Connect Feishu accounts and prepare bot bindings; Worker controls live elsewhere."])
+    ]
+  },
+  {
+    key: "status",
+    icon: Activity,
+    zh: "运行状态",
+    en: "Observability",
+    items: [
+      item("observability", Activity, "运行状态", "Observability", ["查看服务是否正常、用量和最近的运行记录。", "Read service health, telemetry and recorded usage."])
+    ]
+  },
+  {
     key: "advanced",
+    icon: SlidersHorizontal,
     zh: "高级",
     en: "Advanced",
     items: [
@@ -72,4 +103,8 @@ export const SETTINGS_NAV_ITEMS = SETTINGS_NAV_GROUPS.flatMap((group) => group.i
 
 export function settingsNavItem(section: SettingsSection): SettingsNavItem {
   return SETTINGS_NAV_ITEMS.find((item) => item.key === section) ?? SETTINGS_NAV_ITEMS[0];
+}
+
+export function settingsNavGroup(section: SettingsSection): SettingsNavGroup {
+  return SETTINGS_NAV_GROUPS.find((group) => group.items.some((item) => item.key === section)) ?? SETTINGS_NAV_GROUPS[0];
 }

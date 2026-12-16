@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type JSX } from "react";
 import { useI18n } from "../../lib/i18n";
 import type { IdentityConfig } from "../../lib/types";
 import { useCreateSession, useSendSession } from "../api/sessionControlQueries";
+import { useRuntimeCatalog } from "../api/useSessionRuntime";
+import { runtimeCatalogOptions, type ComposerRuntimeValue } from "./composerRuntimeControls";
 import { Composer } from "./Composer";
 import { HOME_PRESETS, WELCOME_DRAFT_REF, type HomePresetID } from "./homeExperience";
 import type { OperationResult, SendSessionInput, SessionRef, SessionSummary } from "../types";
@@ -37,10 +39,16 @@ export function TaskFirstHomePage({
   const [selectedPreset, setSelectedPreset] = useState<HomePresetID>("code");
   const [workspace, setWorkspace] = useState(defaultWorkspace);
   const pendingCreation = useRef<PendingCreation | null>(null);
+  // The home draft has no session yet, so the model choice lives here until the first message creates one.
+  const catalog = useRuntimeCatalog(identity, ready);
+  const [runtime, setRuntime] = useState<ComposerRuntimeValue>(EMPTY_RUNTIME);
   const selected = HOME_PRESETS.find((preset) => preset.id === selectedPreset) ?? HOME_PRESETS[0];
   const zh = language === "zh";
   const workspaceName = workspace.split(/[\\/]/).filter(Boolean).at(-1) || (zh ? "默认工作区" : "Default workspace");
   const disabled = createDisabled || !ready || !workspace || create.isPending || send.isPending;
+  const catalogOptions = runtimeCatalogOptions(runtime, catalog.providers.data ?? [], catalog.models.data ?? [], catalog.status.data?.model, language);
+  const defaultModel = catalog.status.data?.model;
+  const modelOptions = runtime.model ? catalogOptions.modelOptions : [{ value: "", label: zh ? `默认模型${defaultModel ? ` · ${defaultModel}` : ""}` : `Default model${defaultModel ? ` · ${defaultModel}` : ""}`, triggerLabel: defaultModel || (zh ? "默认模型" : "Default model") }, ...catalogOptions.modelOptions.filter((option) => option.value !== defaultModel)];
 
   useEffect(() => {
     setWorkspace(defaultWorkspace);
@@ -78,10 +86,10 @@ export function TaskFirstHomePage({
         title: titleFor(input.text, selected.title[language]),
         initialText: input.text.trim(),
         cwd: workspace,
-        provider: input.provider,
-        model: input.model,
-        permissionMode: input.permissionMode,
-        effort: input.effort,
+        provider: input.provider || undefined,
+        model: input.model || undefined,
+        permissionMode: input.permissionMode || undefined,
+        effort: input.effort || undefined,
         promptMode,
         idempotencyKey: createKey
       });
@@ -91,10 +99,10 @@ export function TaskFirstHomePage({
       created = await create.mutateAsync({
         title: titleFor(input.text, selected.title[language]),
         cwd: workspace,
-        provider: input.provider,
-        model: input.model,
-        permissionMode: input.permissionMode,
-        effort: input.effort,
+        provider: input.provider || undefined,
+        model: input.model || undefined,
+        permissionMode: input.permissionMode || undefined,
+        effort: input.effort || undefined,
         promptMode,
         idempotencyKey: createKey
       });
@@ -142,6 +150,19 @@ export function TaskFirstHomePage({
         disabled={disabled}
         drafts={new Map()}
         identity={identity}
+        runtimeControls={{
+          value: runtime,
+          providerOptions: catalogOptions.providerOptions,
+          modelOptions,
+          locked: false,
+          compact: true,
+          contextPercent: null,
+          cacheHitPercent: null,
+          onChange: (next) => {
+            const provider = catalog.providers.data?.find((item) => item.name === next.provider);
+            setRuntime(next.provider !== runtime.provider && provider?.model ? { ...next, model: provider.model } : next);
+          }
+        }}
         onSend={sendFromWelcome}
         onSent={() => undefined}
         onStopRequested={() => undefined}
@@ -169,6 +190,8 @@ export function TaskFirstHomePage({
 
   </section>;
 }
+
+const EMPTY_RUNTIME: ComposerRuntimeValue = { provider: "", model: "", permissionMode: "", effort: "", promptMode: "" };
 
 function titleFor(text: string, presetTitle: string): string {
   const firstLine = text.trim().split(/\r?\n/, 1)[0]?.trim() ?? "";

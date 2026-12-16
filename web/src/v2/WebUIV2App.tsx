@@ -14,7 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CommandPalette, type Command } from "../components/AgentCommandPalette";
 import { sessionRuntimeConfig, useRuntimeCatalog, useRuntimeDefaults, useSessionRuntimeDetails } from "./api/useSessionRuntime";
 import { collectConversationNextSteps, conversationRuntimeMetrics } from "./components/conversationViewModel";
-import type { ComposerRuntimeValue } from "./components/composerRuntimeControls";
+import { runtimeCatalogOptions, type ComposerRuntimeValue } from "./components/composerRuntimeControls";
 import { useI18n } from "../lib/i18n";
 import { isDesktopV2Host } from "../lib/config";
 import { validateAgentWorkspace } from "../lib/api";
@@ -527,10 +527,7 @@ function SelectedSessionWorkspace({ drafts, availableSources, identity, onSelect
   const taskID = detail?.activeRunID || Number(detail?.runs.at(-1)?.id) || undefined;
   const metrics = detail ? conversationRuntimeMetrics(detail, runtimeDetails.data) : {};
   const locked = !ready || send.isPending || runtimeBusy || !detail || detail.source === "local" || ["blocked", "archived"].includes(detail.status);
-  const providerOptions = (catalog.providers.data ?? []).map((provider) => ({ value: provider.name, label: `${provider.name} · ${provider.model}`, triggerLabel: provider.name }));
-  if (runtimeValue.provider && !providerOptions.some((option) => option.value === runtimeValue.provider)) providerOptions.unshift({ value: runtimeValue.provider, label: runtimeValue.provider, triggerLabel: runtimeValue.provider });
-  if (!runtimeValue.provider) providerOptions.unshift({ value: "", label: language === "zh" ? "默认 Provider" : "Default provider", triggerLabel: "Provider" });
-  const modelOptions = [...new Set([runtimeValue.model, catalog.status.data?.model, ...(catalog.providers.data ?? []).map((provider) => provider.model), ...(catalog.models.data ?? [])].filter((model): model is string => Boolean(model)))].map((model) => ({ value: model, label: model }));
+  const { providerOptions, modelOptions } = runtimeCatalogOptions(runtimeValue, catalog.providers.data ?? [], catalog.models.data ?? [], catalog.status.data?.model, language);
   async function openSideChat(result: PendingInputSideChatResponse) {
     const list = await client.list(identity, { query: "", statuses: [] });
     const session = list.find((item) => item.id === result.session_id);

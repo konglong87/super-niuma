@@ -15,7 +15,7 @@ import { P2ManagementPanel } from "./P2ManagementPanel";
 import { AgentTeamsPanel } from "../../components/AgentTeamsPanel";
 import { ProvisioningWizard } from "../../components/provisioning/ProvisioningWizard";
 import { CURRENT_SETTINGS_ENVIRONMENT, settingsEnvironmentIdentity, useSettingsEnvironments, type SettingsEnvironment } from "./settingsEnvironments";
-import { SETTINGS_NAV_GROUPS, settingsNavItem } from "./settingsRegistry";
+import { SETTINGS_NAV_GROUPS, settingsNavGroup, settingsNavItem } from "./settingsRegistry";
 import { AppearanceSettingsPanel } from "./AppearanceSettingsPanel";
 import { PetSettingsPanel } from "./PetSettingsPanel";
 import { ObservabilityPanel } from "./ObservabilityPanel";
@@ -96,6 +96,8 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
   const busy = draft.busy || profileBusy || agentBusy;
   const dirty = draft.dirty || profileDirty || agentDirty;
   const item = settingsNavItem(section);
+  const activeGroup = settingsNavGroup(section);
+  const dirtyFor = (key: SettingsSection): boolean => ((key === "models" || key === "json" || key === "appearance" || key === "pet") && draft.dirty) || (key === "profiles" && profileDirty) || (key === "agent" && agentDirty);
   const profilesChanged = useCallback(() => setProfileRevision((revision) => revision + 1), []);
 
   useEffect(() => { setVisited((previous) => previous.has(section) ? previous : new Set([...previous, section])); setNavOpen(false); }, [section]);
@@ -125,11 +127,23 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
       <div className="settings-brand"><img alt="" src={brandLogo} /><span>{zh ? "牛马 Niuma" : "Niuma"}</span><button className="settings-mobile-nav-close settings-icon-button" aria-label={zh ? "关闭设置导航" : "Close settings navigation"} onClick={() => setNavOpen(false)} type="button"><X size={18} /></button></div>
       <button className="settings-back" onClick={onBack} type="button"><ArrowLeft size={16} />{zh ? "返回会话" : "Back to chat"}</button>
       {props.selector}
-      <nav aria-label={zh ? "设置分类" : "Settings categories"}>{SETTINGS_NAV_GROUPS.map((group) => <div className="settings-nav-group" key={group.key}><div className="settings-nav-label">{zh ? group.zh : group.en}</div>{group.items.filter(({ key, desktopOnly }) => !(isolated && key === "feishu") && !(desktopOnly && !desktopBridge)).map(({ key, icon: Icon, zh: chinese, en, advanced }) => <button aria-current={section === key ? "page" : undefined} disabled={isolated && currentEnvironmentSections.has(key)} title={isolated && currentEnvironmentSections.has(key) ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} className={advanced ? "settings-nav-advanced" : undefined} key={key} onClick={() => onSectionChange(key)} type="button"><Icon aria-hidden="true" size={17} /><span>{zh ? chinese : en}</span>{((key === "models" || key === "json" || key === "appearance" || key === "pet") && draft.dirty) || (key === "profiles" && profileDirty) || (key === "agent" && agentDirty) ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>)}</div>)}</nav>
+      <nav aria-label={zh ? "设置分类" : "Settings categories"}>{SETTINGS_NAV_GROUPS.map((group) => {
+        const visible = group.items.filter(({ key, desktopOnly }) => !(isolated && key === "feishu") && !(desktopOnly && !desktopBridge));
+        if (visible.length === 0) return null;
+        const unavailable = (key: SettingsSection) => isolated && currentEnvironmentSections.has(key);
+        const target = visible.find(({ key }) => !unavailable(key));
+        const open = activeGroup.key === group.key;
+        const groupDirty = visible.some(({ key }) => dirtyFor(key));
+        const GroupIcon = group.icon;
+        return <div className="settings-nav-group" key={group.key} data-open={open}>
+          <button aria-current={open && visible.length === 1 ? "page" : undefined} aria-expanded={visible.length > 1 ? open : undefined} className="settings-nav-group-button" disabled={!target} title={!target ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} onClick={() => { if (target && !open) onSectionChange(target.key); }} type="button"><GroupIcon aria-hidden="true" size={17} /><span>{zh ? group.zh : group.en}</span>{groupDirty && !open ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>
+          {open && visible.length > 1 ? <div className="settings-nav-subitems">{visible.map(({ key, zh: chinese, en }) => <button aria-current={section === key ? "page" : undefined} disabled={unavailable(key)} title={unavailable(key) ? (zh ? "此环境不支持该设置" : "Unavailable in this environment") : undefined} key={key} onClick={() => onSectionChange(key)} type="button"><span>{zh ? chinese : en}</span>{dirtyFor(key) ? <span role="img" aria-label={zh ? "未保存" : "Unsaved"} className="settings-dirty-dot" /> : null}</button>)}</div> : null}
+        </div>;
+      })}</nav>
       <div className="settings-identity"><span className="settings-avatar">{(props.environment.user_id || "U").slice(0, 1).toUpperCase()}</span><div><strong>{props.environment.tenant_key}</strong><small>{props.environment.user_id}</small></div></div>
     </aside>
     <div className={`settings-main settings-main-${section}`}>
-      <header className="settings-topbar"><div className="settings-breadcrumb"><button className="settings-mobile-nav-open settings-icon-button" aria-label={zh ? "打开设置导航" : "Open settings navigation"} title={zh ? "设置导航" : "Settings navigation"} onClick={() => setNavOpen(true)} type="button"><PanelLeft size={18} /></button><span>{zh ? "设置" : "Settings"}</span><ChevronRight size={13} /><strong>{zh ? item.zh : item.en}</strong></div>{identity.apiBase ? <span className="settings-scope"><Monitor size={14} />{new URL(identity.apiBase, window.location.origin).host}</span> : null}</header>
+      <header className="settings-topbar"><div className="settings-breadcrumb"><button className="settings-mobile-nav-open settings-icon-button" aria-label={zh ? "打开设置导航" : "Open settings navigation"} title={zh ? "设置导航" : "Settings navigation"} onClick={() => setNavOpen(true)} type="button"><PanelLeft size={18} /></button><span>{zh ? "设置" : "Settings"}</span><ChevronRight size={13} />{activeGroup.items.length > 1 ? <><span>{zh ? activeGroup.zh : activeGroup.en}</span><ChevronRight size={13} /></> : null}<strong>{zh ? item.zh : item.en}</strong></div>{identity.apiBase ? <span className="settings-scope"><Monitor size={14} />{new URL(identity.apiBase, window.location.origin).host}</span> : null}</header>
       <div className={`settings-content settings-content-${section}`}>
         {isolated ? <div className="settings-active-environment">{zh ? "设置环境" : "Settings environment"}: <strong>{props.environment.label}</strong></div> : null}
         {section !== "feishu" && section !== "provisioning" ? <div className="settings-page-heading"><div><h1>{zh ? item.zh : item.en}</h1><p>{item.description[zh ? 0 : 1]}</p></div>{dirty ? <span className="settings-badge settings-badge-warning">{zh ? "有未保存的更改" : "Unsaved changes"}</span> : null}</div> : null}

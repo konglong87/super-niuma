@@ -3,6 +3,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../../lib/i18n";
 import type { IdentityConfig } from "../../lib/types";
+import type { SendSessionInput } from "../types";
+import type { ComposerRuntimeControls } from "./composerRuntimeControls";
 import { TaskFirstHomePage } from "./TaskFirstHomePage";
 
 const create = vi.fn();
@@ -13,8 +15,18 @@ vi.mock("../api/sessionControlQueries", () => ({
   useSendSession: () => ({ isPending: false, mutateAsync: send })
 }));
 
+vi.mock("../api/useSessionRuntime", () => ({
+  useRuntimeCatalog: () => ({
+    providers: { data: [{ name: "main", model: "model-a" }] },
+    models: { data: ["model-a", "model-b"] },
+    status: { data: { model: "model-a" } }
+  })
+}));
+
+type ComposerStubProps = { cwd?: string; runtimeControls?: ComposerRuntimeControls; onSend: (input: SendSessionInput) => Promise<unknown> };
+let lastComposer: ComposerStubProps | null = null;
 vi.mock("./Composer", () => ({
-  Composer: ({ cwd }: { cwd?: string }) => <div data-cwd={cwd} data-testid="composer" />
+  Composer: (props: ComposerStubProps) => { lastComposer = props; return <div data-cwd={props.cwd} data-testid="composer" />; }
 }));
 
 const identity: IdentityConfig = {
@@ -70,5 +82,26 @@ describe("TaskFirstHomePage", () => {
     expect(selectWorkspace).toHaveBeenCalledTimes(1);
     expect(host.querySelector("[data-testid=composer]")?.getAttribute("data-cwd")).toBe(selectedWorkspace);
     expect(host.querySelector<HTMLButtonElement>(".webui2-task-first-context-item")?.title).toBe(selectedWorkspace);
+  });
+
+  it("offers an inline model picker and creates the session with the chosen model", async () => {
+    create.mockResolvedValue({ session: { ref: "tenant:1" } });
+    const onCreated = vi.fn();
+    act(() => root.render(
+      <I18nProvider>
+        <TaskFirstHomePage availableSources={[]} defaultWorkspace="/work" identity={identity} onCreated={onCreated} ready />
+      </I18nProvider>
+    ));
+    const controls = lastComposer?.runtimeControls;
+    expect(controls?.compact).toBe(true);
+    expect(controls?.value.model).toBe("");
+    expect(controls?.modelOptions.map((option) => option.value)).toEqual(["", "model-b"]);
+    act(() => controls?.onChange({ ...controls.value, model: "model-b" }));
+    expect(lastComposer?.runtimeControls?.value.model).toBe("model-b");
+    await act(async () => {
+      await lastComposer?.onSend({ ref: "tenant:welcome-draft", text: "hello", attachments: [], sourceRefs: [], idempotencyKey: "k1", provider: "", model: "model-b", permissionMode: "", effort: "", promptMode: "" } as unknown as SendSessionInput);
+    });
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ initialText: "hello", model: "model-b", provider: undefined, effort: undefined }));
+    expect(onCreated).toHaveBeenCalled();
   });
 });
