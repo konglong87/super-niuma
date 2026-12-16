@@ -1405,3 +1405,20 @@ export type FreeModelsResponse = components["schemas"]["server.FreeModelsRespons
 export async function getFreeModels(identity: IdentityConfig, signal?: AbortSignal): Promise<FreeModelsResponse> {
   return apiRequest<FreeModelsResponse>(identity, "/runtime/free-models", { signal });
 }
+
+export type FreeModelLoginStart = components["schemas"]["server.FreeModelLoginStart"];
+export type FreeModelLoginStatus = components["schemas"]["server.FreeModelLoginStatus"];
+
+/** Starts the provider's own OAuth PKCE sign-in; open the returned url in the system browser. */
+export async function startFreeModelLogin(identity: IdentityConfig, slug: string): Promise<FreeModelLoginStart> {
+  return apiRequest<FreeModelLoginStart>(identity, `/runtime/free-models/${encodeURIComponent(slug)}/login`, { method: "POST" });
+}
+
+/** On success the key is returned once; the server forgets the sign-in after that read. */
+export async function getFreeModelLogin(identity: IdentityConfig, id: string): Promise<FreeModelLoginStatus> {
+  return apiRequest<FreeModelLoginStatus>(identity, `/runtime/free-models/login/${encodeURIComponent(id)}`);
+}
+
+export async function cancelFreeModelLogin(identity: IdentityConfig, id: string): Promise<void> {
+  await apiRequest<unknown>(identity, `/runtime/free-models/login/${encodeURIComponent(id)}`, { method: "DELETE" });
+}

@@ -3,7 +3,16 @@ import { useI18n } from "../../lib/i18n";
 // Chinese is the source text; English is looked up by the Chinese key.
 const english: Record<string, string> = {
   "免费模型": "Free models",
-  "几分钟内用免费模型跑通第一条回复：注册、粘贴 Key、验证并使用。目录为内置快照，以供应商官方页面为准。": "Get your first reply with a free model in minutes: sign up, paste a key, verify and use. The catalog is a built-in snapshot; the provider's official pages are authoritative.",
+  "点「一键登录」或粘贴 Key，验证通过后自动设为可用模型。目录为内置快照，以供应商官方页面为准。": "Click Sign in, or paste a key. Once verified, the model is set up for you. The catalog is a built-in snapshot; the provider's official pages are authoritative.",
+  "一键登录": "Sign in",
+  "改用粘贴 Key": "Paste a key instead",
+  "取消": "Cancel",
+  "详情": "Details",
+  "已在浏览器打开登录页，登录并授权后会自动回到这里…": "The sign-in page is open in your browser. Sign in and authorize, and this page continues by itself…",
+  "打开登录页失败，请改用粘贴 Key。": "Could not open the sign-in page. Paste a key instead.",
+  "你在浏览器里取消了授权。可以重新登录，或改用粘贴 Key。": "Authorization was cancelled in the browser. Sign in again, or paste a key.",
+  "登录超时（10 分钟），请重新点击登录。": "Sign-in timed out (10 minutes). Click Sign in again.",
+  "登录没有完成，请重新点击登录。": "Sign-in did not finish. Click Sign in again.",
   "正在读取免费模型目录…": "Loading the free model catalog…",
   "无法读取免费模型目录，请稍后重试。": "Could not load the free model catalog. Please try again later.",
   "重试": "Retry",

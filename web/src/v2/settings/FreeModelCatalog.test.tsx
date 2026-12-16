@@ -26,6 +26,8 @@ let draft: GlobalSettingsDraft;
 let settings: SettingsDoc;
 let testResponse: unknown;
 let calls: Array<{ url: string; method: string; body: unknown }>;
+let catalogBody: FreeModelProvider[];
+let loginPolls: unknown[];
 
 function Harness() {
   draft = useGlobalSettingsDraft(identity, true);
@@ -59,13 +61,20 @@ beforeEach(() => {
   settings = {};
   testResponse = { ok: true, kind: "chat_connection", message: "ok", tool_support: "supported" };
   calls = [];
+  catalogBody = catalog;
+  loginPolls = [];
   openExternalURL.mockReset().mockResolvedValue(undefined);
   vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (input, init) => {
     const url = String(input);
     const method = init?.method ?? "GET";
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
     calls.push({ url, method, body });
-    if (url.endsWith("/runtime/free-models")) return json({ providers: catalog });
+    if (url.endsWith("/runtime/free-models")) return json({ providers: catalogBody });
+    if (url.endsWith("/runtime/free-models/openrouter/login")) return json({ id: "login-1", url: "https://openrouter.ai/auth?code_challenge=c" });
+    if (url.endsWith("/runtime/free-models/login/login-1")) {
+      if (method === "DELETE") return new Response(null, { status: 204 });
+      return json(loginPolls.shift() ?? { status: "pending" });
+    }
     if (url.endsWith("/runtime/settings/test-provider")) return json(testResponse);
     if (url.endsWith("/runtime/settings/validate")) return json({ valid: true, issues: [] });
     if (method === "PUT") { settings = body as SettingsDoc; return json({ revision: "r2" }); }
@@ -183,5 +192,57 @@ describe("FreeModelCatalog", () => {
     await verify("zhipu-glm");
     expect(card("zhipu-glm").textContent).toContain("不支持工具调用");
     expect(putBody()?.model).toBe("zhipu-glm-model");
+  });
+});
+
+describe("one-click sign-in", () => {
+  const openrouter = provider("openrouter", { login: { method: "oauth_pkce", authorize_url: "https://openrouter.ai/auth", exchange_url: "https://openrouter.ai/api/v1/auth/keys" } });
+  beforeEach(() => { catalogBody = [openrouter]; vi.useFakeTimers({ toFake: ["setTimeout"] }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const button = (text: string) => [...card("openrouter").querySelectorAll("button")].find((b) => b.textContent?.includes(text))!;
+  async function signIn() {
+    await act(async () => { button("一键登录").click(); });
+    await act(async () => { await Promise.resolve(); });
+  }
+  async function tick() { await act(async () => { await vi.advanceTimersByTimeAsync(1600); }); }
+
+  it("hides the key field until asked and shows it for providers without sign-in", async () => {
+    await render();
+    expect(card("openrouter").querySelector('input[type="password"]')).toBeNull();
+    await act(async () => { button("改用粘贴 Key").click(); });
+    expect(card("openrouter").querySelector('input[type="password"]')).not.toBeNull();
+  });
+
+  it("opens the provider's page, waits, then verifies and saves the returned key", async () => {
+    await render();
+    await signIn();
+    expect(openExternalURL).toHaveBeenCalledWith("https://openrouter.ai/auth?code_challenge=c");
+    expect(card("openrouter").textContent).toContain("已在浏览器打开登录页");
+    await tick();
+    loginPolls.push({ status: "success", key: "sk-or-signed-in" });
+    await tick();
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    const test = calls.find((c) => c.url.endsWith("/runtime/settings/test-provider"));
+    expect((test?.body as { doc: SettingsDoc } | undefined)?.doc.apiKey).toBe("sk-or-signed-in");
+    expect(putBody()?.apiKey).toBe("sk-or-signed-in");
+    expect(putBody()?.baseURL).toBe("https://openrouter.example/v1");
+    expect(card("openrouter").textContent).not.toContain("已在浏览器打开登录页");
+  });
+
+  it("explains a cancelled authorization and keeps no key", async () => {
+    await render();
+    await signIn();
+    loginPolls.push({ status: "failed", reason: "denied" });
+    await tick();
+    expect(card("openrouter").textContent).toContain("你在浏览器里取消了授权");
+    expect(calls.some((c) => c.url.endsWith("/runtime/settings/test-provider"))).toBe(false);
+  });
+
+  it("cancels the waiting sign-in on the server", async () => {
+    await render();
+    await signIn();
+    await act(async () => { button("取消").click(); });
+    expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/runtime/free-models/login/login-1"))).toBe(true);
+    expect(button("一键登录")).toBeTruthy();
   });
 });

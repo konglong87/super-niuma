@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, ShieldAlert, TriangleAlert } from "lucide-react";
-import { ApiError, apiRequest, getFreeModels, type FreeModelProvider } from "../../lib/api";
+import { ExternalLink, Loader2, LogIn, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ApiError, apiRequest, cancelFreeModelLogin, getFreeModelLogin, getFreeModels, startFreeModelLogin, type FreeModelLoginStart, type FreeModelLoginStatus, type FreeModelProvider } from "../../lib/api";
 import { useI18n, type Language } from "../../lib/i18n";
 import { openExternalURL } from "../../lib/openExternal";
-import type { SettingsDoc } from "../../lib/types";
+import type { IdentityConfig, SettingsDoc } from "../../lib/types";
 import { SETTINGS_ENDPOINT, settingsValue, type GlobalSettingsDraft, type SettingsConnection } from "./globalSettingsDraft";
 import { useFreeModelText } from "./freeModelCopy";
 
@@ -54,6 +54,70 @@ function requirementText(t: (s: string) => string, value?: string): string {
   return t(value === "required" ? "需要" : value === "none" ? "不需要" : "未知");
 }
 
+const LOGIN_POLL_MS = 1500;
+const LOGIN_FAILURE: Record<string, string> = {
+  denied: "你在浏览器里取消了授权。可以重新登录，或改用粘贴 Key。",
+  expired: "登录超时（10 分钟），请重新点击登录。",
+  network: "网络不通，请检查网络或代理后重试。",
+  exchange_failed: "登录没有完成，请重新点击登录。",
+};
+type LoginState = { phase: "idle" } | { phase: "waiting"; id: string } | { phase: "failed"; reason: string };
+
+/** Drives the provider's own OAuth PKCE sign-in: start, open the browser, poll, hand the key to onKey once. */
+function useProviderLogin(identity: IdentityConfig, slug: string, onKey: (key: string) => void) {
+  const [state, setState] = useState<LoginState>({ phase: "idle" });
+  const active = useRef<string | null>(null);
+  const onKeyRef = useRef(onKey);
+  onKeyRef.current = onKey;
+  const identityRef = useRef(identity);
+  identityRef.current = identity;
+
+  const stop = useCallback((cancel: boolean) => {
+    const id = active.current;
+    active.current = null;
+    if (cancel && id) void cancelFreeModelLogin(identityRef.current, id).catch(() => undefined);
+  }, []);
+  // Leaving the page cancels a sign-in still waiting in the browser.
+  useEffect(() => () => stop(true), [stop]);
+
+  async function poll(id: string): Promise<void> {
+    while (active.current === id) {
+      await new Promise((resolve) => setTimeout(resolve, LOGIN_POLL_MS));
+      if (active.current !== id) return;
+      let status: FreeModelLoginStatus;
+      try { status = await getFreeModelLogin(identityRef.current, id); } catch (error) {
+        if (error instanceof ApiError && error.status === 404 && active.current === id) {
+          active.current = null;
+          setState({ phase: "failed", reason: "expired" });
+        }
+        continue;
+      }
+      if (active.current !== id || status.status === "pending") continue;
+      active.current = null;
+      if (status.status === "success" && status.key) { setState({ phase: "idle" }); onKeyRef.current(status.key); }
+      else setState({ phase: "failed", reason: status.reason ?? "exchange_failed" });
+    }
+  }
+
+  async function start(): Promise<void> {
+    stop(true);
+    let begun: FreeModelLoginStart;
+    try { begun = await startFreeModelLogin(identityRef.current, slug); } catch { setState({ phase: "failed", reason: "network" }); return; }
+    const id = begun.id ?? "";
+    active.current = id;
+    setState({ phase: "waiting", id });
+    try { await openExternalURL(begun.url ?? ""); } catch { stop(true); setState({ phase: "failed", reason: "open_failed" }); return; }
+    void poll(id);
+  }
+  function cancel(): void { stop(true); setState({ phase: "idle" }); }
+  return { state, start, cancel };
+}
+
+function freeSummary(t: (s: string) => string, provider: FreeModelProvider): string {
+  const type = provider.free?.type === "permanent" ? t("长期免费") : provider.free?.type === "daily" ? t("每日额度") : t("免费方式未核实");
+  return provider.recommended_model?.id ? `${type} · ${provider.recommended_model.id}` : type;
+}
+
 function FreeModelCard({ provider, draft, verification, pending, onVerify }: {
   provider: FreeModelProvider; draft: GlobalSettingsDraft; verification?: Verification;
   pending: boolean; onVerify: (provider: FreeModelProvider, key: string) => Promise<boolean>;
@@ -61,47 +125,72 @@ function FreeModelCard({ provider, draft, verification, pending, onVerify }: {
   const t = useFreeModelText();
   const [key, setKey] = useState("");
   const [openError, setOpenError] = useState(false);
+  const hasLogin = provider.login?.method === "oauth_pkce";
+  const [showKey, setShowKey] = useState(!hasLogin);
+  const login = useProviderLogin(draft.identity, provider.slug ?? "", (signedInKey) => { void onVerify(provider, signedInKey); });
   const model = provider.recommended_model;
   const baseURL = trimSlash(provider.base_url);
   const fallbacks = settingsValue(draft.doc, ["fallback", "providers"]);
   const isPrimary = Boolean(baseURL) && trimSlash(settingsValue(draft.doc, ["baseURL"])) === baseURL && Boolean(settingsValue(draft.doc, ["model"]));
   const inChain = Array.isArray(fallbacks) && fallbacks.some((item) => settingsValue(item, ["name"]) === provider.slug);
+  const connected = isPrimary || inChain;
   const requirements = provider.requirements ?? {};
+  const busy = draft.busy || pending;
+  const canUse = Boolean(model && draft.doc) && !busy;
 
   async function openSignup(): Promise<void> {
     setOpenError(false);
     try { await openExternalURL(provider.signup_url ?? ""); } catch { setOpenError(true); }
   }
   const failureText = verification && !verification.ok ? t(REASON_MESSAGE[verification.reason ?? ""] ?? "验证未通过，请重试。") : "";
-  return <article className="free-model-card" data-slug={provider.slug} aria-label={provider.name}>
+  const loginFailure = login.state.phase === "failed"
+    ? t(login.state.reason === "open_failed" ? "打开登录页失败，请改用粘贴 Key。" : LOGIN_FAILURE[login.state.reason] ?? LOGIN_FAILURE.exchange_failed)
+    : "";
+  return <article className={`free-model-card${connected ? " is-connected" : ""}`} data-slug={provider.slug} aria-label={provider.name}>
     <header>
-      <h4>{provider.name}</h4>
+      <div className="free-model-title">
+        <h4>{provider.name}</h4>
+        <span className="free-model-summary">{freeSummary(t, provider)}</span>
+      </div>
       {provider.unverified && <span className="free-model-badge">{t("未核实")}</span>}
-      <span className="free-model-status">{isPrimary ? t("已配置为主模型") : inChain ? t("已在备用链中") : t("未配置")}</span>
+      <span className={`free-model-status${connected ? " is-on" : ""}`}>{isPrimary ? t("已配置为主模型") : inChain ? t("已在备用链中") : t("未配置")}</span>
     </header>
-    {provider.unverified && <ul className="free-model-unverified">{unverifiedReasons(provider).map((r) => <li key={r}>{t(r)}</li>)}</ul>}
     {provider.slug === GOOGLE_SLUG && <p className="free-model-region" role="note"><ShieldAlert size={15} />{t("地区限制：中国大陆不支持，请勿在中国大陆使用。")}</p>}
-    <dl>
-      <dt>{t("推荐模型")}</dt><dd>{model?.id ?? t("未知")}</dd>
-      <dt>{t("免费方式")}</dt><dd>{provider.free?.type === "permanent" ? t("长期免费") : provider.free?.type === "daily" ? t("每日额度") : t("免费方式未核实")}{provider.free?.note ? ` · ${provider.free.note}` : ""}</dd>
-      <dt>{t("门槛")}</dt><dd>{t("绑卡")}：{requirementText(t, requirements.credit_card)} · {t("实名")}：{requirementText(t, requirements.real_name)} · {t("地区")}：{requirements.region === "required" ? t("地区限制") : requirementText(t, requirements.region)}{requirements.other ? ` · ${requirements.other}` : ""}</dd>
-      {model && <><dt>{t("能力")}</dt><dd>{(model.capabilities ?? []).map((c) => <span className="free-model-tag" key={c}>{c}</span>)}<span className="free-model-tag">{t("工具调用")}：{model.tool_calling === "supported" ? t("支持") : model.tool_calling === "unsupported" ? t("不支持") : t("待核实")}</span></dd></>}
-    </dl>
-    {(provider.usage_notes ?? []).length > 0 && <ul className="free-model-notes">{(provider.usage_notes ?? []).map((note) => <li key={note}>{note}</li>)}</ul>}
-    <div className="free-model-actions">
+
+    {hasLogin && <div className="free-model-login">
+      {login.state.phase === "waiting"
+        ? <><span role="status" className="free-model-waiting"><Loader2 size={14} className="free-model-spin" />{t("已在浏览器打开登录页，登录并授权后会自动回到这里…")}</span>
+          <button type="button" onClick={login.cancel}>{t("取消")}</button></>
+        : <><button type="button" className="primary free-model-login-button" disabled={!canUse} onClick={() => void login.start()}><LogIn size={14} />{t(busy ? "验证中…" : "一键登录")}</button>
+          {!showKey && <button type="button" className="free-model-link" onClick={() => setShowKey(true)}>{t("改用粘贴 Key")}</button>}</>}
+    </div>}
+    {loginFailure && <p className="global-settings-error" role="alert">{loginFailure}</p>}
+
+    {showKey && <div className="free-model-verify">
       <button type="button" onClick={() => void openSignup()}><ExternalLink size={14} />{t("打开注册页")}</button>
-    </div>
-    {openError && <p className="global-settings-error" role="alert">{t("打开注册页失败，请手动访问供应商官网。")}</p>}
-    <div className="free-model-verify">
       <input type="password" autoComplete="off" spellCheck={false} aria-label={`${t("粘贴 API Key")} · ${provider.name}`} placeholder={t("粘贴 API Key")} value={key} onChange={(event) => setKey(event.target.value)} />
-      <button type="button" className="primary" disabled={draft.busy || pending || !key.trim() || !model || !draft.doc} onClick={() => void onVerify(provider, key.trim()).then((ok) => { if (ok) setKey(""); })}>{t(draft.busy || pending ? "验证中…" : "验证并使用")}</button>
-    </div>
+      <button type="button" className={hasLogin ? undefined : "primary"} disabled={!canUse || !key.trim()} onClick={() => void onVerify(provider, key.trim()).then((ok) => { if (ok) setKey(""); })}>{t(busy ? "验证中…" : "验证并使用")}</button>
+    </div>}
+    {openError && <p className="global-settings-error" role="alert">{t("打开注册页失败，请手动访问供应商官网。")}</p>}
+
     {verification && <div role="status" className={verification.ok ? "global-settings-success" : "global-settings-error"}>
       <span>{t("最近一次验证")}：{verification.ok ? t("通过") : t("未通过")}</span>
       {verification.message && <p>{t(verification.message)}</p>}
       {failureText && <p>{failureText}</p>}
       {verification.toolSupport === "unsupported" && <p className="free-model-warning"><TriangleAlert size={14} />{t("该模型不支持工具调用，Agent 任务可能无法使用，但仍可保存用于普通对话。")}</p>}
     </div>}
+
+    <details className="free-model-details">
+      <summary>{t("详情")}</summary>
+      {provider.unverified && <ul className="free-model-unverified">{unverifiedReasons(provider).map((r) => <li key={r}>{t(r)}</li>)}</ul>}
+      <dl>
+        <dt>{t("推荐模型")}</dt><dd>{model?.id ?? t("未知")}</dd>
+        <dt>{t("免费方式")}</dt><dd>{provider.free?.type === "permanent" ? t("长期免费") : provider.free?.type === "daily" ? t("每日额度") : t("免费方式未核实")}{provider.free?.note ? ` · ${provider.free.note}` : ""}</dd>
+        <dt>{t("门槛")}</dt><dd>{t("绑卡")}：{requirementText(t, requirements.credit_card)} · {t("实名")}：{requirementText(t, requirements.real_name)} · {t("地区")}：{requirements.region === "required" ? t("地区限制") : requirementText(t, requirements.region)}{requirements.other ? ` · ${requirements.other}` : ""}</dd>
+        {model && <><dt>{t("能力")}</dt><dd>{(model.capabilities ?? []).map((c) => <span className="free-model-tag" key={c}>{c}</span>)}<span className="free-model-tag">{t("工具调用")}：{model.tool_calling === "supported" ? t("支持") : model.tool_calling === "unsupported" ? t("不支持") : t("待核实")}</span></dd></>}
+      </dl>
+      {(provider.usage_notes ?? []).length > 0 && <ul className="free-model-notes">{(provider.usage_notes ?? []).map((note) => <li key={note}>{note}</li>)}</ul>}
+    </details>
   </article>;
 }
 
@@ -171,7 +260,7 @@ export function FreeModelCatalog({ draft }: { draft: GlobalSettingsDraft }) {
   const sorted = providers ? sortFreeProviders(providers, language) : [];
   return <section className="free-model-catalog" aria-label={t("免费模型")}>
     <h3>{t("免费模型")}</h3>
-    <p>{t("几分钟内用免费模型跑通第一条回复：注册、粘贴 Key、验证并使用。目录为内置快照，以供应商官方页面为准。")}</p>
+    <p>{t("点「一键登录」或粘贴 Key，验证通过后自动设为可用模型。目录为内置快照，以供应商官方页面为准。")}</p>
     {providers === null && !loadError && <p role="status">{t("正在读取免费模型目录…")}</p>}
     {loadError && <div className="global-settings-error" role="alert"><span>{t("无法读取免费模型目录，请稍后重试。")}</span><button type="button" onClick={load}>{t("重试")}</button></div>}
     <div className="free-model-list">{sorted.map((provider) => <FreeModelCard key={provider.slug} provider={provider} draft={draft} verification={results[provider.slug ?? ""]} pending={pendingSave?.slug === provider.slug} onVerify={verify} />)}</div>
