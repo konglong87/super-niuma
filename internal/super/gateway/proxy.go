@@ -313,7 +313,9 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, snap Snapshot, s
 			if ra := retryAfter(resp.Header.Get("Retry-After")); ra > wait && snap.Settings.cooldown() > 0 {
 				wait = ra
 			}
-			p.trip(route.Name, wait)
+			if coolsDown(resp.StatusCode) {
+				p.trip(route.Name, wait)
+			}
 			lastBody, _ = io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 			resp.Body.Close()
 			cancel()
@@ -383,14 +385,23 @@ func (p *Proxy) post(ctx context.Context, url string, body []byte, headers http.
 	return resp, cancel, err
 }
 
-// retryable statuses are those another route may well answer.
+// retryable statuses are those another route may well answer. A 400 or 422
+// can be the route's own problem (a model the key is not bound to, a
+// parameter that provider rejects), so it moves on too; if every route
+// rejects the request, the caller gets the last answer.
 func retryable(status int) bool {
 	switch status {
-	case http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusRequestTimeout,
-		http.StatusConflict, http.StatusTooEarly, http.StatusTooManyRequests:
+	case http.StatusBadRequest, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusRequestTimeout,
+		http.StatusConflict, http.StatusTooEarly, http.StatusUnprocessableEntity, http.StatusTooManyRequests:
 		return true
 	}
 	return status >= 500
+}
+
+// coolsDown tells whether a failed status should rest the route. A 400 or
+// 422 may only mean this request was malformed, so the route stays in turn.
+func coolsDown(status int) bool {
+	return status != http.StatusBadRequest && status != http.StatusUnprocessableEntity
 }
 
 func retryAfter(v string) time.Duration {

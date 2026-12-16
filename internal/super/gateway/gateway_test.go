@@ -190,12 +190,27 @@ func TestProxyFallsBackAndCoolsDown(t *testing.T) {
 	}
 }
 
-func TestProxyDoesNotFallBackOnBadRequests(t *testing.T) {
-	bad := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { http.Error(w, `{"error":"bad"}`, http.StatusBadRequest) })
-	other := newUpstream(t, func(w http.ResponseWriter, r *http.Request) {})
+func TestProxyMovesOnFromBadRequestsWithoutCoolingDown(t *testing.T) {
+	// A provider-specific rejection, as seen live from a key with no
+	// resource pool bound to the model.
+	bad := newUpstream(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"error":{"message":"ResourcePoolNoMatchingBinding"}}`, http.StatusBadRequest)
+	})
+	other := newUpstream(t, func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, `{"ok":true}`) })
 	p := newProxy([]Route{route("bad", bad, ProtocolChat), route("other", other, ProtocolChat)}, Settings{})
-	if rec := call(p, http.MethodPost, "/v1/chat/completions", `{"model":"never-stuck"}`); rec.Code != http.StatusBadRequest || other.calls != 0 {
-		t.Fatalf("code=%d other calls=%d", rec.Code, other.calls)
+	for i := 0; i < 2; i++ {
+		if rec := call(p, http.MethodPost, "/v1/chat/completions", `{"model":"never-stuck"}`); rec.Code != http.StatusOK {
+			t.Fatalf("request %d: code=%d body=%s", i, rec.Code, rec.Body)
+		}
+	}
+	// A 400 does not rest the route: it is tried again on the next request.
+	if bad.calls != 2 || other.calls != 2 {
+		t.Fatalf("bad calls=%d other calls=%d", bad.calls, other.calls)
+	}
+	// When every route rejects the request, the caller sees the last answer.
+	only := newProxy([]Route{route("bad", bad, ProtocolChat)}, Settings{})
+	if rec := call(only, http.MethodPost, "/v1/chat/completions", `{"model":"bad"}`); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "ResourcePoolNoMatchingBinding") {
+		t.Fatalf("all rejected: %d %s", rec.Code, rec.Body)
 	}
 }
 

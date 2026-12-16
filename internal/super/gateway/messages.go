@@ -346,7 +346,9 @@ func (p *Proxy) messages(w http.ResponseWriter, r *http.Request, snap Snapshot) 
 				if ra := retryAfter(resp.Header.Get("Retry-After")); ra > wait && cooldown > 0 {
 					wait = ra
 				}
-				p.trip(route.Name, wait)
+				if coolsDown(resp.StatusCode) {
+					p.trip(route.Name, wait)
+				}
 				lastBody, _ = io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 				resp.Body.Close()
 				cancel()
