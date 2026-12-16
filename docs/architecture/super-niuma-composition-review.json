@@ -127,7 +127,7 @@
   },
   "web/src/v2/settings/modelSettings.css": {
     "baseline_sha256": "b618c2cfb91975d80a8176c38dbd0b2f22bf1fcb4636cb0892b535e5221d7ac6",
-    "reviewed_sha256": "23c7a7bd05bf0b3c174891c71ce0889663fdea92b32682b5df5bf5e1013777a6",
+    "reviewed_sha256": "1e24873bd734a1784d82d43e3e359904b814b92b3e22606718d20c5439e024d3",
     "reason": "Free model onboarding: Styles for the free model cards. Restyled as compact tiles with a status dot, sign-in row and details fold.",
     "verification": "visual only"
   },
