@@ -136,7 +136,7 @@ describe("GatewayPanel", () => {
     const cooldown = host.querySelector('fieldset[aria-label="失败后冷却"]')!;
     await click([...cooldown.querySelectorAll("button")].find((b) => b.textContent === "30 秒")!);
     expect(lastSaved().cooldown_seconds).toBe(30);
-    expect(host.querySelector(".gateway-table")?.textContent).toContain("primary 429 → openrouter 200");
-    expect(host.querySelector(".gateway-table")?.textContent).toContain("codex/1.2");
+    expect(host.textContent).toContain("最近一次");
+    expect(host.textContent).toContain("never-stuck → openrouter · 200");
   });
 });

@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/konglong87/super-niuma/internal/config"
 	"github.com/konglong87/super-niuma/internal/super/freemodels"
@@ -22,6 +24,7 @@ type desktopGateway struct {
 	workspace func() string
 	server    *gateway.Server
 	proxy     *gateway.Proxy
+	store     *gateway.Store
 }
 
 // GatewayView is what the settings page shows. Key is shown to the local
@@ -42,10 +45,18 @@ func (g *desktopGateway) init(workspace func() string) {
 	g.once.Do(func() {
 		g.workspace = workspace
 		g.path, _ = gateway.DefaultPath()
+		if g.path != "" {
+			g.store = &gateway.Store{Dir: filepath.Join(filepath.Dir(g.path), "gateway")}
+		}
 		g.proxy = &gateway.Proxy{
 			Current: g.snapshot,
 			// No overall timeout: streamed answers run as long as they need.
 			Client: &http.Client{},
+		}
+		if g.store != nil {
+			store := g.store
+			// Losing a traffic line must never fail a request.
+			g.proxy.OnRecord = func(d gateway.Decision) { _ = store.Append(d) }
 		}
 		g.server = &gateway.Server{Proxy: g.proxy}
 	})
@@ -136,6 +147,49 @@ func (g *desktopGateway) save(text string, resetKey bool) (GatewayView, error) {
 	return g.view()
 }
 
+// TrafficView is what the traffic page shows for one time range.
+type TrafficView struct {
+	Range     string             `json:"range"`
+	Summary   gateway.Traffic    `json:"summary"`
+	Decisions []gateway.Decision `json:"decisions"`
+	Truncated bool               `json:"truncated,omitempty"`
+}
+
+const trafficListLimit = 300
+
+func (g *desktopGateway) traffic(rangeKey string, now time.Time) (TrafficView, error) {
+	var decisions []gateway.Decision
+	switch rangeKey {
+	case "live":
+		decisions, _, _ = g.proxy.Recent()
+	case "today", "7d", "30d":
+		if g.store == nil {
+			return TrafficView{}, fmt.Errorf("gateway traffic store is unavailable")
+		}
+		local := now.Local()
+		since := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.Local)
+		if rangeKey == "7d" {
+			since = since.AddDate(0, 0, -6)
+		} else if rangeKey == "30d" {
+			since = since.AddDate(0, 0, -29)
+		}
+		var err error
+		if decisions, err = g.store.Since(since, now); err != nil {
+			return TrafficView{}, err
+		}
+	default:
+		return TrafficView{}, fmt.Errorf("unknown traffic range %q", rangeKey)
+	}
+	view := TrafficView{Range: rangeKey, Summary: gateway.Summarize(decisions), Decisions: decisions}
+	if len(view.Decisions) > trafficListLimit {
+		view.Decisions, view.Truncated = view.Decisions[:trafficListLimit], true
+	}
+	if view.Decisions == nil {
+		view.Decisions = []gateway.Decision{}
+	}
+	return view, nil
+}
+
 // freeModelHosts are the API hosts of the built-in free model catalog.
 func freeModelHosts() map[string]struct{} {
 	hosts := map[string]struct{}{}
@@ -162,6 +216,13 @@ func (a *app) GetGateway() (GatewayView, error) {
 func (a *app) SaveGateway(settingsJSON string) (GatewayView, error) {
 	a.gateway.init(a.currentWorkspace)
 	return a.gateway.save(settingsJSON, false)
+}
+
+// GetGatewayTraffic returns routing decisions and their summary for a range:
+// "live" (since the app started), "today", "7d" or "30d".
+func (a *app) GetGatewayTraffic(rangeKey string) (TrafficView, error) {
+	a.gateway.init(a.currentWorkspace)
+	return a.gateway.traffic(rangeKey, time.Now())
 }
 
 // ResetGatewayKey replaces the gateway key; agents must use the new one.

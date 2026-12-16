@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, CopyPlus, GripVertical, KeyRound, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, CopyPlus, GripVertical, KeyRound, Plus, Trash2, X } from "lucide-react";
 import { getDesktopServiceBridge } from "../desktopServiceBridge";
 import { useGatewayText } from "./gatewayCopy";
 import "./gatewaySettings.css";
@@ -7,7 +7,7 @@ import "./gatewaySettings.css";
 export type GatewayRoute = { name: string; model: string; base_url: string; protocol: string; primary?: boolean };
 export type GatewayGroup = { id: string; name: string; members: string[]; disabled?: string[]; builtin?: boolean };
 export type GatewayAttempt = { route: string; status?: number; reason: string; ms: number };
-export type GatewayDecision = { at: string; path: string; model: string; agent?: string; route?: string; status: number; ms: number; attempts: GatewayAttempt[]; streaming?: boolean };
+export type GatewayDecision = { at: string; path: string; model: string; agent?: string; route?: string; status: number; ms: number; attempts: GatewayAttempt[]; streaming?: boolean; input_tokens?: number; output_tokens?: number; rerouted?: boolean };
 export type GatewaySettings = { enabled: boolean; port?: number; key?: string; cooldown_seconds?: number; first_byte_timeout_seconds?: number; groups?: GatewayGroup[] };
 export type GatewayView = {
   settings: GatewaySettings; status: { running: boolean; address: string; error?: string }; base_url: string;
@@ -47,7 +47,7 @@ function slugFor(name: string, taken: Set<string>): string {
   return id;
 }
 
-export function GatewayPanel() {
+export function GatewayPanel({ onOpenTraffic }: { onOpenTraffic?: () => void } = {}) {
   const t = useGatewayText();
   const bridge = gatewayBridge();
   const [view, setView] = useState<GatewayView | null>(null);
@@ -232,16 +232,10 @@ export function GatewayPanel() {
     <section className="gateway-section">
       <div className="gateway-section-head">
         <h4>{t("最近请求")} <span className="gateway-muted">{view.requests} {t("次")} · {view.failures} {t("次失败")}</span></h4>
-        <button type="button" className="gateway-icon" aria-label={t("刷新")} onClick={() => void refresh()}><RefreshCw size={14} /></button>
+        {onOpenTraffic && <button type="button" className="gateway-link" onClick={onOpenTraffic}>{t("查看网关流量")}</button>}
       </div>
-      {view.recent.length === 0 ? <p className="gateway-muted">{t("网关启动以来还没有请求。")}</p> : <div className="settings-table-wrap"><table className="gateway-table">
-        <thead><tr><th>{t("时间")}</th><th>{t("来自")}</th><th>{t("模型")}</th><th>{t("最终路由")}</th><th>{t("尝试")}</th><th>{t("状态")}</th><th>{t("耗时")}</th></tr></thead>
-        <tbody>{view.recent.map((d) => <tr key={`${d.at}-${d.path}-${d.model}`}>
-          <td>{new Date(d.at).toLocaleTimeString()}</td><td>{d.agent || "—"}</td><td><code>{d.model}</code></td><td>{d.route || "—"}</td>
-          <td className="gateway-attempts">{d.attempts.map((a) => `${a.route}${a.status ? ` ${a.status}` : ""}`).join(" → ") || "—"}</td>
-          <td className={d.status >= 400 || d.status === 0 ? "gateway-bad" : "gateway-good"}>{d.status || "—"}</td><td>{d.ms} ms</td>
-        </tr>)}</tbody>
-      </table></div>}
+      {view.recent.length === 0 ? <p className="gateway-muted">{t("网关启动以来还没有请求。")}</p>
+        : <p className="gateway-muted">{t("最近一次")}：{new Date(view.recent[0].at).toLocaleTimeString()} · <code>{view.recent[0].model}</code> → {view.recent[0].route || "—"} · {view.recent[0].status || "—"}</p>}
     </section>
   </section>;
 }

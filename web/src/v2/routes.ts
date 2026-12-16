@@ -1,6 +1,6 @@
 export type SessionRef = `tenant:${string}` | `local:${string}`;
 
-export const SETTINGS_SECTIONS = ["general", "appearance", "pet", "models", "models-advanced", "models-computer", "models-images", "models-gateway", "observability", "profiles", "feishu", "teams", "prompts", "memory", "skills", "agent", "provisioning", "session-backend", "json", "effective"] as const;
+export const SETTINGS_SECTIONS = ["general", "appearance", "pet", "models", "models-advanced", "models-computer", "models-images", "models-gateway", "observability", "gateway-traffic", "profiles", "feishu", "teams", "prompts", "memory", "skills", "agent", "provisioning", "session-backend", "json", "effective"] as const;
 export type SettingsSection = typeof SETTINGS_SECTIONS[number];
 /** The model pages, shown as sub-items of the Models group; "models" is Quick setup. */
 export const MODEL_SETTINGS_SECTIONS = ["models", "models-advanced", "models-computer", "models-images", "models-gateway"] as const;

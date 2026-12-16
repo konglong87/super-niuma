@@ -211,8 +211,8 @@
   },
   "web/src/v2/settings/SettingsCenter.tsx": {
     "baseline_sha256": "ca56960e0eede63e628faaa79c4733a5a4eaf9b094d388e2cbc76d3cacc105d0",
-    "reviewed_sha256": "bf48403bdaea2f713c85bd8962babccaacbb0ae6b476f9456ab3028f77b757f0",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Settings groups open and close independently; only the current page's group is drawn bold.",
+    "reviewed_sha256": "e3ceb07a810c7efcbcd8b0c2128037db4e1fc6af5a5450132d467536a85f64b2",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Settings groups open and close independently; only the current page's group is drawn bold. Plus a desktop-only Gateway traffic page under Observability.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/settings/globalSettings.css": {
@@ -235,8 +235,8 @@
   },
   "web/src/v2/settings/settingsRegistry.ts": {
     "baseline_sha256": "92b1618ad56ad65ef03ace2a0675acbf591b1e1480ba5f2b54ead2d4aa1723fe",
-    "reviewed_sha256": "c468c93c351e4f80a68aff8725b0316631fb601a26a90ebb569eb58865422277",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route.",
+    "reviewed_sha256": "e0b2c3cfb072cf87f530be173354f2e050a203f021bce72196de080c83306068",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Plus a desktop-only Gateway traffic page under Observability.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/workflows/i18n.ts": {
@@ -295,8 +295,8 @@
   },
   "web/src/v2/routes.ts": {
     "baseline_sha256": "639dfa66bd69793bb545f9075f1a5fd90d62ea581def9e7fe2574ec5f367c28b",
-    "reviewed_sha256": "8be9eca461f5f153495f0fa7be6bf40c5ffe7b6bb3a793b2a12a8a5c12d54eee",
-    "reason": "Model sub-pages: four model routes beside \"models\" and an isModelSettingsSection helper.",
+    "reviewed_sha256": "08aeb19ce7f457437d46cadf02b31a6efac42401fcf21d9480f9107671c3453c",
+    "reason": "Model sub-pages: four model routes beside \"models\" and an isModelSettingsSection helper. Plus a desktop-only Gateway traffic page under Observability.",
     "verification": "route parsing tests + tsc"
   },
   "web/src/v2/settings/SettingsDocumentPanel.tsx": {

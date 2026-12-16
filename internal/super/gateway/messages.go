@@ -357,7 +357,7 @@ func (p *Proxy) messages(w http.ResponseWriter, r *http.Request, snap Snapshot) 
 			attempt.Reason = "answered"
 			decision.Attempts = append(decision.Attempts, attempt)
 			decision.Route, decision.Status = route.Name, resp.StatusCode
-			relay(w, resp)
+			decision.InputTokens, decision.OutputTokens = relay(w, resp)
 			resp.Body.Close()
 			cancel()
 			decision.MS = p.now().Sub(start).Milliseconds()
@@ -422,6 +422,9 @@ func (p *Proxy) messages(w http.ResponseWriter, r *http.Request, snap Snapshot) 
 		}
 		attempt.Reason = "answered"
 		decision.Attempts = append(decision.Attempts, attempt)
+		if result != nil {
+			decision.InputTokens, decision.OutputTokens = result.Usage.InputTokens, result.Usage.OutputTokens
+		}
 		if in.Stream {
 			_ = stream.finish(result)
 		} else {

@@ -40,6 +40,13 @@ type Decision struct {
 	MS        int64     `json:"ms"`
 	Attempts  []Attempt `json:"attempts"`
 	Streaming bool      `json:"streaming,omitempty"`
+	// Tokens as the answering provider reported them; 0 when it did not.
+	InputTokens  int `json:"input_tokens,omitempty"`
+	OutputTokens int `json:"output_tokens,omitempty"`
+	// Rerouted is set when a route failed or was cooling down before the
+	// one that answered (routes skipped for speaking another protocol do not
+	// count).
+	Rerouted bool `json:"rerouted,omitempty"`
 }
 
 // Snapshot is what a request needs from the current configuration.
@@ -54,6 +61,8 @@ type Proxy struct {
 	Current func() (Snapshot, error)
 	Client  *http.Client
 	Now     func() time.Time
+	// OnRecord, when set, receives every finished decision (for storage).
+	OnRecord func(Decision)
 
 	mu       sync.Mutex
 	cooling  map[string]time.Time
@@ -88,6 +97,14 @@ func (p *Proxy) Recent() ([]Decision, int, int) {
 }
 
 func (p *Proxy) record(d Decision) {
+	for _, a := range d.Attempts {
+		if a.Route != d.Route && !strings.HasPrefix(a.Reason, "skipped: speaks") {
+			d.Rerouted = true
+		}
+	}
+	if p.OnRecord != nil {
+		defer p.OnRecord(d)
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.requests++
@@ -307,7 +324,7 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, snap Snapshot, s
 		attempt.Reason = "answered"
 		decision.Attempts = append(decision.Attempts, attempt)
 		decision.Route, decision.Status = route.Name, resp.StatusCode
-		relay(w, resp)
+		decision.InputTokens, decision.OutputTokens = relay(w, resp)
 		resp.Body.Close()
 		cancel()
 		decision.MS = p.now().Sub(start).Milliseconds()
@@ -383,14 +400,19 @@ func retryAfter(v string) time.Duration {
 	return 0
 }
 
-func relay(w http.ResponseWriter, resp *http.Response) {
+// relay copies the answer to the caller as it arrives and returns the token
+// usage it saw on the way.
+func relay(w http.ResponseWriter, resp *http.Response) (in, out int) {
 	copyHeader(w.Header(), resp.Header, "Content-Type", "Cache-Control", "X-Request-Id")
 	w.WriteHeader(resp.StatusCode)
 	flusher, _ := w.(http.Flusher)
+	tap := &usageTap{sse: strings.Contains(resp.Header.Get("Content-Type"), "event-stream")}
+	defer func() { in, out = tap.finish() }()
 	buf := make([]byte, 32<<10)
 	for {
 		n, err := resp.Body.Read(buf)
 		if n > 0 {
+			tap.feed(buf[:n])
 			if _, werr := w.Write(buf[:n]); werr != nil {
 				return
 			}

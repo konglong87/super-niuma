@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/konglong87/super-niuma/internal/super/gateway"
 )
@@ -57,5 +58,38 @@ func TestDesktopGatewaySaveKeepsKeyAndAppliesListener(t *testing.T) {
 	view, err = g.save(`{"enabled":false}`, false)
 	if err != nil || view.Status.Running {
 		t.Fatalf("disable: %v %+v", err, view.Status)
+	}
+}
+
+func TestDesktopGatewayTrafficRanges(t *testing.T) {
+	g := &desktopGateway{}
+	g.init(func() string { return t.TempDir() })
+	g.store = &gateway.Store{Dir: t.TempDir()}
+	now := time.Date(2026, 12, 16, 12, 0, 0, 0, time.Local)
+	for _, d := range []gateway.Decision{
+		{At: now.AddDate(0, 0, -10), Model: "old", Status: 200},
+		{At: now.AddDate(0, 0, -3), Model: "week", Status: 200, InputTokens: 4},
+		{At: now.Add(-time.Hour), Model: "today", Status: 502},
+	} {
+		if err := g.store.Append(d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	counts := map[string]int{}
+	for _, r := range []string{"live", "today", "7d", "30d"} {
+		view, err := g.traffic(r, now)
+		if err != nil {
+			t.Fatalf("%s: %v", r, err)
+		}
+		counts[r] = view.Summary.Requests
+		if view.Decisions == nil {
+			t.Fatalf("%s: decisions must be a list", r)
+		}
+	}
+	if counts["live"] != 0 || counts["today"] != 1 || counts["7d"] != 2 || counts["30d"] != 3 {
+		t.Fatalf("counts = %v", counts)
+	}
+	if _, err := g.traffic("forever", now); err == nil {
+		t.Fatal("unknown range must fail")
 	}
 }
