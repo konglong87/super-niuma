@@ -91,9 +91,12 @@ DEPENDENCY_SECURITY_FILES = frozenset({
 REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DESKTOP_UI_REFRESH_FILES | DEPENDENCY_SECURITY_FILES
 ALLOWED_NEW_GO_ROOTS = ("cmd/super-niuma/", "internal/super/")
 # Exact new Go files outside the Super roots, named one by one: the free model
-# catalog route must live in internal/server, where swag finds @Router.
+# catalog and one-click sign-in routes must live in internal/server, where swag
+# finds @Router.
 ALLOWED_NEW_GO_FILES = frozenset({
     "internal/anthropic/quota_fallback_test.go",
+    "internal/server/free_model_login.go",
+    "internal/server/free_model_login_test.go",
     "internal/server/free_models.go",
     "internal/server/free_models_test.go",
     "internal/server/swagger_free_models.go",
