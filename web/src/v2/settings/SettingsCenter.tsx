@@ -12,6 +12,7 @@ import { SettingsDocumentPanel } from "./SettingsDocumentPanel";
 import type { ModelDocumentSection } from "./ModelSettingsPanel";
 import { GatewayPanel } from "./GatewayPanel";
 import { GatewayTrafficPanel } from "./GatewayTrafficPanel";
+import { GatewayUsagePanel } from "./GatewayUsagePanel";
 import { useGlobalSettingsDraft } from "./globalSettingsDraft";
 import { EffectiveSettingsPanel } from "./EffectiveSettingsPanel";
 import { P2ManagementPanel } from "./P2ManagementPanel";
@@ -193,6 +194,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
         {section === "json" ? <SettingsDocumentPanel draft={draft} view="json" /> : null}
         {section === "models-gateway" ? <GatewayPanel onOpenTraffic={() => onSectionChange("gateway-traffic")} /> : null}
         {section === "gateway-traffic" ? <GatewayTrafficPanel onOpenGateway={() => onSectionChange("models-gateway")} /> : null}
+        {section === "gateway-usage" ? <GatewayUsagePanel onOpenTraffic={() => onSectionChange("gateway-traffic")} /> : null}
         {section === "effective" ? <EffectiveSettingsPanel identity={props.globalIdentity} selectedRef={isolated ? null : selectedRef} /> : null}
       </div>
     </div>

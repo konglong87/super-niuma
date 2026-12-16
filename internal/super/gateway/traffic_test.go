@@ -114,3 +114,51 @@ func TestSummarize(t *testing.T) {
 		t.Fatalf("routes = %+v", got.Routes)
 	}
 }
+
+func TestBucketsKeepEmptySlicesAndCountTokens(t *testing.T) {
+	start := time.Date(2026, 12, 16, 0, 0, 0, 0, time.Local)
+	decisions := []Decision{
+		{At: start.Add(30 * time.Minute), Status: 200, InputTokens: 10, OutputTokens: 2},
+		{At: start.Add(2*time.Hour + time.Minute), Status: 502},
+		{At: start.Add(2*time.Hour + 5*time.Minute), Status: 200, InputTokens: 5, OutputTokens: 1},
+		{At: start.Add(-time.Minute), Status: 200, InputTokens: 99},
+	}
+	got := Buckets(decisions, start, start.Add(3*time.Hour), time.Hour)
+	if len(got) != 3 || got[0].Requests != 1 || got[0].InputTokens != 10 || got[1].Requests != 0 || got[2].Requests != 2 || got[2].Failed != 1 || got[2].InputTokens != 5 {
+		t.Fatalf("hourly = %+v", got)
+	}
+	days := Buckets(decisions, start.AddDate(0, 0, -6), start.AddDate(0, 0, 1), 24*time.Hour)
+	if len(days) != 7 || days[6].Requests != 3 || days[5].InputTokens != 99 || !days[6].Start.Equal(start) {
+		t.Fatalf("daily = %+v", days)
+	}
+}
+
+func TestOpenRouterQuota(t *testing.T) {
+	var auth string
+	or := newUpstream(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/key" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		auth = r.Header.Get("Authorization")
+		_, _ = io.WriteString(w, `{"data":{"label":"sk-or-v1-abc...","usage":0.25,"limit":null,"limit_remaining":null,"is_free_tier":true}}`)
+	})
+	openrouter := route("openrouter", or, ProtocolChat)
+	openrouter.BaseURL = or.URL
+	// Quotas only asks OpenRouter's host; point the test route there by name.
+	q := openRouterQuota(t.Context(), http.DefaultClient, openrouter)
+	if q.Error != "" || auth != "Bearer openrouter-key" || q.FreeTier == nil || !*q.FreeTier || q.FreeDailyLimit != 50 || q.Usage == nil || *q.Usage != 0.25 || q.Limit != nil {
+		t.Fatalf("quota = %+v auth=%q", q, auth)
+	}
+	routes := []Route{{Name: "a", BaseURL: "https://openrouter.ai/api/v1", apiKey: "k"}, {Name: "b", BaseURL: "https://openrouter.ai/api/v1", apiKey: "k"}, {Name: "c", BaseURL: "https://other.example/v1", apiKey: "x"}}
+	client := &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 401, Body: io.NopCloser(strings.NewReader("{}")), Header: http.Header{}}, nil
+	})}
+	got := Quotas(t.Context(), client, routes, []Decision{{Route: "a", Status: 200}, {Route: "a", Status: 200}, {Route: "a", Status: 500}})
+	if len(got) != 1 || got[0].Route != "a" || got[0].UsedToday != 2 || got[0].Error != "OpenRouter answered 401" {
+		t.Fatalf("quotas = %+v", got)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

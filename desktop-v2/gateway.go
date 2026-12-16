@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -25,6 +26,10 @@ type desktopGateway struct {
 	server    *gateway.Server
 	proxy     *gateway.Proxy
 	store     *gateway.Store
+
+	quotaMu   sync.Mutex
+	quotaAt   time.Time
+	quotaKeep []gateway.Quota
 }
 
 // GatewayView is what the settings page shows. Key is shown to the local
@@ -190,6 +195,73 @@ func (g *desktopGateway) traffic(rangeKey string, now time.Time) (TrafficView, e
 	return view, nil
 }
 
+// UsageView is what the usage page shows for one range: totals, a time
+// series in hourly (today) or daily steps, and provider quotas.
+type UsageView struct {
+	Range   string           `json:"range"`
+	Step    string           `json:"step"`
+	Summary gateway.Traffic  `json:"summary"`
+	Buckets []gateway.Bucket `json:"buckets"`
+	Quotas  []gateway.Quota  `json:"quotas"`
+}
+
+const quotaCacheFor = time.Minute
+
+func (g *desktopGateway) usage(ctx context.Context, rangeKey string, now time.Time) (UsageView, error) {
+	if g.store == nil {
+		return UsageView{}, fmt.Errorf("gateway traffic store is unavailable")
+	}
+	local := now.Local()
+	midnight := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.Local)
+	view := UsageView{Range: rangeKey}
+	var start, end time.Time
+	var step time.Duration
+	switch rangeKey {
+	case "today":
+		start, end, step, view.Step = midnight, midnight.AddDate(0, 0, 1), time.Hour, "hour"
+	case "7d":
+		start, end, step, view.Step = midnight.AddDate(0, 0, -6), midnight.AddDate(0, 0, 1), 24*time.Hour, "day"
+	case "30d":
+		start, end, step, view.Step = midnight.AddDate(0, 0, -29), midnight.AddDate(0, 0, 1), 24*time.Hour, "day"
+	default:
+		return UsageView{}, fmt.Errorf("unknown usage range %q", rangeKey)
+	}
+	decisions, err := g.store.Since(start, now)
+	if err != nil {
+		return UsageView{}, err
+	}
+	view.Summary = gateway.Summarize(decisions)
+	view.Buckets = gateway.Buckets(decisions, start, end, step)
+	today := decisions
+	if rangeKey != "today" {
+		today, _ = g.store.Since(midnight, now)
+	}
+	view.Quotas = g.quotas(ctx, today, now)
+	return view, nil
+}
+
+// quotas asks providers at most once a minute; today's counts stay fresh.
+func (g *desktopGateway) quotas(ctx context.Context, today []gateway.Decision, now time.Time) []gateway.Quota {
+	g.quotaMu.Lock()
+	defer g.quotaMu.Unlock()
+	if g.quotaKeep == nil || now.Sub(g.quotaAt) > quotaCacheFor {
+		g.quotaKeep = gateway.Quotas(ctx, &http.Client{Timeout: 15 * time.Second}, g.routes(), nil)
+		g.quotaAt = now
+	}
+	used := map[string]int{}
+	for _, d := range today {
+		if d.Status > 0 && d.Status < 400 {
+			used[d.Route]++
+		}
+	}
+	out := make([]gateway.Quota, len(g.quotaKeep))
+	for i, q := range g.quotaKeep {
+		q.UsedToday = used[q.Route]
+		out[i] = q
+	}
+	return out
+}
+
 // freeModelHosts are the API hosts of the built-in free model catalog.
 func freeModelHosts() map[string]struct{} {
 	hosts := map[string]struct{}{}
@@ -223,6 +295,13 @@ func (a *app) SaveGateway(settingsJSON string) (GatewayView, error) {
 func (a *app) GetGatewayTraffic(rangeKey string) (TrafficView, error) {
 	a.gateway.init(a.currentWorkspace)
 	return a.gateway.traffic(rangeKey, time.Now())
+}
+
+// GetGatewayUsage returns token usage over time and provider quotas for
+// "today", "7d" or "30d".
+func (a *app) GetGatewayUsage(rangeKey string) (UsageView, error) {
+	a.gateway.init(a.currentWorkspace)
+	return a.gateway.usage(context.Background(), rangeKey, time.Now())
 }
 
 // ResetGatewayKey replaces the gateway key; agents must use the new one.

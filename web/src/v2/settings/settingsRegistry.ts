@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowLeftRight, Bot, Brain, Cpu, Database, FileJson2, Layers, Link2, ListChecks, Monitor, Network, Settings2, SlidersHorizontal, Sparkles, Star, Users, WandSparkles } from "lucide-react";
+import { Activity, ArrowLeftRight, BarChart3, Bot, Brain, Cpu, Database, FileJson2, Layers, Link2, ListChecks, Monitor, Network, Settings2, SlidersHorizontal, Sparkles, Star, Users, WandSparkles } from "lucide-react";
 import type { SettingsSection } from "../routes";
 
 export type SettingsNavItem = {
@@ -86,7 +86,8 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
     en: "Observability",
     items: [
       item("observability", Activity, "服务观测", "Service health", ["查看服务是否正常、用量和最近的运行记录。", "Read service health, telemetry and recorded usage."]),
-      item("gateway-traffic", ArrowLeftRight, "网关流量", "Gateway traffic", ["看其他 Agent 经网关发出的每个请求：由谁应答、为什么改道、用了多少 Token。", "Every request other agents sent through the gateway: who answered, why it was rerouted and the tokens it used."], false, true)
+      item("gateway-traffic", ArrowLeftRight, "网关流量", "Gateway traffic", ["看其他 Agent 经网关发出的每个请求：由谁应答、为什么改道、用了多少 Token。", "Every request other agents sent through the gateway: who answered, why it was rerouted and the tokens it used."], false, true),
+      item("gateway-usage", BarChart3, "用量", "Usage", ["经网关的 Token 用量走势、按路由和来源的分布，以及供应商官方接口给出的额度。", "Gateway token usage over time, by route and by source, and the allowance providers report through their own APIs."], false, true)
     ]
   },
   {

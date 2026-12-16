@@ -3,6 +3,7 @@ package gateway
 import (
 	"sort"
 	"strings"
+	"time"
 )
 
 // Traffic sums up a set of routing decisions for the traffic view.
@@ -98,4 +99,51 @@ func Summarize(decisions []Decision) Traffic {
 		return a.Answered+a.Failed > b.Answered+b.Failed || a.Answered+a.Failed == b.Answered+b.Failed && a.Route < b.Route
 	})
 	return t
+}
+
+// Bucket is one slice of time on the usage chart.
+type Bucket struct {
+	Start        time.Time `json:"start"`
+	Requests     int       `json:"requests"`
+	Failed       int       `json:"failed"`
+	InputTokens  int       `json:"input_tokens"`
+	OutputTokens int       `json:"output_tokens"`
+}
+
+// Buckets spreads decisions over [start, end) in steps of step (an hour or a
+// day), oldest first; empty slices are kept so the chart has no gaps.
+func Buckets(decisions []Decision, start, end time.Time, step time.Duration) []Bucket {
+	if step <= 0 || !end.After(start) {
+		return []Bucket{}
+	}
+	var out []Bucket
+	for at := start; at.Before(end); at = next(at, step) {
+		out = append(out, Bucket{Start: at})
+	}
+	for _, d := range decisions {
+		if d.At.Before(start) || !d.At.Before(end) {
+			continue
+		}
+		i := sort.Search(len(out), func(i int) bool { return out[i].Start.After(d.At) }) - 1
+		if i < 0 {
+			continue
+		}
+		b := &out[i]
+		b.Requests++
+		b.InputTokens += d.InputTokens
+		b.OutputTokens += d.OutputTokens
+		if failed(d) {
+			b.Failed++
+		}
+	}
+	return out
+}
+
+// next steps by calendar day for daily buckets, so days stay aligned to
+// local midnight across daylight saving changes.
+func next(t time.Time, step time.Duration) time.Time {
+	if step == 24*time.Hour {
+		return t.AddDate(0, 0, 1)
+	}
+	return t.Add(step)
 }
