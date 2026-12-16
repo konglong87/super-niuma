@@ -17,7 +17,7 @@ const usage: UsageView = {
     routes: [{ route: "openrouter", answered: 3, failed: 0, input_tokens: 22500, output_tokens: 1000 }, { route: "glm-5.1", answered: 0, failed: 1, input_tokens: 7500, output_tokens: 500 }],
   },
   buckets: Array.from({ length: 24 }, (_, h) => ({ start: hour(h), requests: h === 9 ? 3 : h === 10 ? 1 : 0, failed: h === 10 ? 1 : 0, input_tokens: h === 9 ? 30000 : 0, output_tokens: h === 9 ? 1500 : 0 })),
-  quotas: [{ route: "openrouter", provider: "OpenRouter", free_tier: true, usage: 0.25, free_daily_limit: 50, used_today: 3 }],
+  quotas: [{ route: "openrouter", provider: "OpenRouter", free_tier: true, usage: 0.25, free_daily_limit: 50, free_used: 9, used_today: 3 }],
 };
 
 function installBridge() {
@@ -61,9 +61,10 @@ describe("GatewayUsagePanel", () => {
     expect(ranges).toEqual(["today"]);
     const quota = host.querySelector('[data-route="openrouter"]')!;
     expect(quota.textContent).toContain("免费层");
-    expect(quota.textContent).toContain("3 / 50");
+    expect(quota.textContent).toContain("今天已用的免费请求9 / 50");
+    expect(quota.textContent).toContain("其中经网关 3");
     expect(quota.textContent).toContain("$0.2500");
-    expect(quota.querySelector("meter")?.getAttribute("value")).toBe("3");
+    expect(quota.querySelector("meter")?.getAttribute("value")).toBe("9");
     expect(host.querySelector(".gateway-stats")?.textContent).toContain("输入 Token30.0K");
     expect(host.querySelector('section[aria-label="按路由"]')?.textContent).toContain("75%");
     expect(host.textContent).toContain("只统计经过网关的请求");

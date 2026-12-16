@@ -9,7 +9,7 @@ export type UsageRange = "today" | "7d" | "30d";
 export type UsageBucket = { start: string; requests: number; failed: number; input_tokens: number; output_tokens: number };
 export type GatewayQuota = {
   route: string; provider: string; label?: string; free_tier?: boolean; usage?: number; limit?: number; limit_remaining?: number;
-  free_daily_limit?: number; used_today: number; error?: string;
+  free_daily_limit?: number; free_used?: number; used_today: number; error?: string;
 };
 export type UsageView = { range: UsageRange; step: "hour" | "day"; summary: GatewayTraffic; buckets: UsageBucket[]; quotas: GatewayQuota[] };
 type UsageBridge = { GetGatewayUsage: (range: UsageRange) => Promise<UsageView> };
@@ -94,13 +94,17 @@ function UsageChart({ buckets, step }: { buckets: UsageBucket[]; step: "hour" | 
 function QuotaCard({ quota }: { quota: GatewayQuota }) {
   const t = useGatewayText();
   const limit = quota.free_daily_limit ?? 0;
+  // The provider's own count covers every client of the key; without it, only gateway requests are known.
+  const official = quota.free_used !== undefined;
+  const used = official ? quota.free_used ?? 0 : quota.used_today;
   return <article className="gateway-quota" data-route={quota.route}>
     <header><strong>{quota.provider}</strong><span className="gateway-muted">{quota.route}</span>
       {quota.free_tier !== undefined && <span className="gateway-tag">{quota.free_tier ? t("免费层") : t("已充值")}</span>}</header>
     {quota.error ? <p className="global-settings-error">{t("读取额度失败")}：{quota.error}</p> : <>
       {limit > 0 && <div className="gateway-meter-row">
-        <span>{t("今天经网关用掉的免费请求")}</span><strong>{quota.used_today} / {limit}</strong>
-        <meter className="gateway-meter" min={0} max={limit} value={Math.min(quota.used_today, limit)} aria-label={t("今天经网关用掉的免费请求")} />
+        <span>{t(official ? "今天已用的免费请求" : "今天经网关用掉的免费请求")}</span><strong>{used} / {limit}</strong>
+        <meter className="gateway-meter" min={0} max={limit} value={Math.min(used, limit)} aria-label={t(official ? "今天已用的免费请求" : "今天经网关用掉的免费请求")} />
+        {official && <small className="gateway-muted">{t("供应商官方统计，含所有使用这个 Key 的客户端；其中经网关")} {quota.used_today}</small>}
       </div>}
       <dl className="gateway-quota-facts">
         <dt>{t("累计花费")}</dt><dd>{quota.usage !== undefined ? `$${quota.usage.toFixed(4)}` : "—"}</dd>

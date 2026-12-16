@@ -136,6 +136,8 @@ const english: Record<string, string> = {
   "已充值": "Paid",
   "读取额度失败": "Could not read the allowance",
   "今天经网关用掉的免费请求": "Free requests used today through the gateway",
+  "今天已用的免费请求": "Free requests used today",
+  "供应商官方统计，含所有使用这个 Key 的客户端；其中经网关": "Counted by the provider across every client of this key; through the gateway:",
   "累计花费": "Spent so far",
   "额度上限": "Limit",
   "不限": "None",

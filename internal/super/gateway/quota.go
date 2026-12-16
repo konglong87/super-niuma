@@ -21,8 +21,10 @@ type Quota struct {
 	Limit          *float64 `json:"limit,omitempty"`
 	LimitRemaining *float64 `json:"limit_remaining,omitempty"`
 	// FreeDailyLimit is OpenRouter's daily allowance for :free models: 50
-	// requests on the free tier, 1,000 once 10 credits were bought.
-	FreeDailyLimit int `json:"free_daily_limit,omitempty"`
+	// requests on the free tier, 1,000 once 10 credits were bought. The key
+	// endpoint reports it, with the day's use across every client of the key.
+	FreeDailyLimit int  `json:"free_daily_limit,omitempty"`
+	FreeUsed       *int `json:"free_used,omitempty"`
 	// UsedToday counts today's requests this route answered through the
 	// gateway; the agent's own calls and other clients are not included.
 	UsedToday int    `json:"used_today"`
@@ -78,6 +80,10 @@ func openRouterQuota(ctx context.Context, client *http.Client, r Route) Quota {
 			Limit          *float64 `json:"limit"`
 			LimitRemaining *float64 `json:"limit_remaining"`
 			IsFreeTier     *bool    `json:"is_free_tier"`
+			FreeDaily      *struct {
+				Used  int `json:"used"`
+				Limit int `json:"limit"`
+			} `json:"free_model_daily_requests"`
 		} `json:"data"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
@@ -86,7 +92,11 @@ func openRouterQuota(ctx context.Context, client *http.Client, r Route) Quota {
 	}
 	d := body.Data
 	q.Label, q.Usage, q.Limit, q.LimitRemaining, q.FreeTier = d.Label, d.Usage, d.Limit, d.LimitRemaining, d.IsFreeTier
-	if d.IsFreeTier != nil {
+	switch {
+	case d.FreeDaily != nil && d.FreeDaily.Limit > 0:
+		used := d.FreeDaily.Used
+		q.FreeDailyLimit, q.FreeUsed = d.FreeDaily.Limit, &used
+	case d.IsFreeTier != nil:
 		q.FreeDailyLimit = 1000
 		if *d.IsFreeTier {
 			q.FreeDailyLimit = 50

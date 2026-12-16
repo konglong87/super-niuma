@@ -140,13 +140,13 @@ func TestOpenRouterQuota(t *testing.T) {
 			t.Errorf("path = %s", r.URL.Path)
 		}
 		auth = r.Header.Get("Authorization")
-		_, _ = io.WriteString(w, `{"data":{"label":"sk-or-v1-abc...","usage":0.25,"limit":null,"limit_remaining":null,"is_free_tier":true}}`)
+		_, _ = io.WriteString(w, `{"data":{"label":"sk-or-v1-abc...","usage":0.25,"limit":null,"limit_remaining":null,"is_free_tier":true,"free_model_daily_requests":{"used":9,"limit":50,"remaining":41}}}`)
 	})
 	openrouter := route("openrouter", or, ProtocolChat)
 	openrouter.BaseURL = or.URL
 	// Quotas only asks OpenRouter's host; point the test route there by name.
 	q := openRouterQuota(t.Context(), http.DefaultClient, openrouter)
-	if q.Error != "" || auth != "Bearer openrouter-key" || q.FreeTier == nil || !*q.FreeTier || q.FreeDailyLimit != 50 || q.Usage == nil || *q.Usage != 0.25 || q.Limit != nil {
+	if q.Error != "" || auth != "Bearer openrouter-key" || q.FreeTier == nil || !*q.FreeTier || q.FreeDailyLimit != 50 || q.FreeUsed == nil || *q.FreeUsed != 9 || q.Usage == nil || *q.Usage != 0.25 || q.Limit != nil {
 		t.Fatalf("quota = %+v auth=%q", q, auth)
 	}
 	routes := []Route{{Name: "a", BaseURL: "https://openrouter.ai/api/v1", apiKey: "k"}, {Name: "b", BaseURL: "https://openrouter.ai/api/v1", apiKey: "k"}, {Name: "c", BaseURL: "https://other.example/v1", apiKey: "x"}}
