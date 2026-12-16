@@ -1,5 +1,5 @@
 /* Team page. Built on the shared primitives (../../ui/primitives.css); only team-specific layout lives here.
-   Candidates for promotion to shared styles: .super-team-overview/.super-team-stat (stat tiles),
+   Candidates for promotion to shared styles: .super-team-overview/.super-team-chip (filter chips),
    .super-team-menu (dropdown menu), .super-team-timeline-list (vertical timeline), .super-team-grid (card grid). */
 fieldset.super-team-confirm { min-width: 0; margin: 0; padding: 0; border: 0; }
 .super-team { margin-top: var(--webui2-space-6); font-size: var(--webui2-fs-sm); line-height: 1.6; min-width: 0; max-width: 100%; }
@@ -20,23 +20,35 @@ fieldset.super-team-confirm { min-width: 0; margin: 0; padding: 0; border: 0; }
 .super-team-empty { padding: var(--webui2-space-5) var(--webui2-space-4); }
 .super-team-list, .super-team-roster, .super-team-audit, .super-team-timeline, .super-team-overview { list-style: none; margin: 0; padding: 0; min-width: 0; }
 
-/* Overview strip */
-.super-team-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--webui2-space-3); margin-top: var(--webui2-space-4); }
-.webui2-page .super-team-stat { display: flex; flex-direction: column; align-items: flex-start; gap: var(--webui2-space-2); padding: var(--webui2-space-3) var(--webui2-space-4); background: var(--webui2-surface); border: 1px solid var(--webui2-border-subtle); border-radius: var(--webui2-radius-md); min-width: 0; }
-.super-team-stat > strong { font-size: var(--webui2-fs-xl); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.webui2-page .super-team-status-pending { background: var(--webui2-accent-surface); color: var(--webui2-accent); }
-.super-team-stat[data-tone="pending"][data-attention="true"] { border-color: color-mix(in srgb, var(--webui2-brand) 55%, var(--webui2-border)); }
+/* Overview: one row of filter chips */
+.super-team-overview { display: flex; flex-wrap: wrap; gap: var(--webui2-space-2); margin-top: var(--webui2-space-4); }
+.webui2-page .super-team-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--webui2-border); border-radius: 999px; background: var(--webui2-surface); color: var(--webui2-text-muted); font: inherit; font-size: var(--webui2-fs-sm); cursor: pointer; }
+.webui2-page .super-team-chip:hover { background: var(--webui2-surface-muted); color: var(--webui2-text); }
+.webui2-page .super-team-chip:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 2px; }
+.webui2-page .super-team-chip[aria-pressed="true"] { background: var(--webui2-accent-surface); border-color: color-mix(in srgb, var(--webui2-accent) 45%, var(--webui2-border)); color: var(--webui2-accent); }
+.super-team-chip > strong { color: var(--webui2-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.super-team-chip-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--webui2-text-muted); }
+.super-team-chip-dot.super-team-status-working { background: var(--webui2-success); }
+.super-team-chip-dot.super-team-status-waiting { background: var(--webui2-warning); }
+.super-team-chip-dot.super-team-status-blocked { background: var(--webui2-danger); }
+.super-team-stat-pending { margin-left: auto; }
+.webui2-page .super-team-stat-pending[data-attention="true"] .super-team-chip { border-color: color-mix(in srgb, var(--webui2-accent) 45%, var(--webui2-border)); color: var(--webui2-accent); }
 
-/* Inbox */
-.webui2-page .super-team-inbox { margin-top: var(--webui2-space-4); }
-.webui2-page .super-team-inbox[data-attention="true"] { border-left: 3px solid var(--webui2-brand); }
-.super-team-item { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; padding: var(--webui2-space-3) 0; border-bottom: 1px solid var(--webui2-border-subtle); min-width: 0; overflow-wrap: anywhere; }
+/* Inbox: compact rows, actions inline on the right */
+.webui2-page .super-team-inbox { margin-top: var(--webui2-space-4); padding: var(--webui2-space-3) var(--webui2-space-4); }
+.webui2-page .super-team-inbox .super-team-heading { margin-bottom: 0; }
+.webui2-page .super-team-inbox h3:focus { outline: none; }
+.webui2-page .super-team-inbox h4 { margin: var(--webui2-space-3) 0 0; font-size: var(--webui2-fs-xs); font-weight: 500; }
+.super-team-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: var(--webui2-space-2) 0; border-bottom: 1px solid var(--webui2-border-subtle); min-width: 0; overflow-wrap: anywhere; }
 .super-team-list > .super-team-item:last-child { border-bottom: 0; }
 .super-team-item > div:first-child { flex: 1 1 260px; min-width: 0; }
+.super-team-inbox .super-team-item .super-team-text { margin: 0; }
+.super-team-text-clamp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--webui2-text-muted); }
 .super-team-item[data-enabled="false"] { opacity: .65; }
 .super-team-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--webui2-space-2); }
 .super-team-row-actions label, .super-team-filter { display: inline-flex; align-items: center; gap: var(--webui2-space-2); font-size: var(--webui2-fs-xs); color: var(--webui2-text-muted); }
 .super-team-text { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.super-team-text.super-team-text-clamp { white-space: nowrap; overflow-wrap: normal; }
 .super-team-text-line { overflow-wrap: anywhere; }
 .super-team-confirm { display: inline-flex; flex-wrap: wrap; gap: var(--webui2-space-2); }
 
@@ -102,7 +114,7 @@ fieldset.super-team-confirm { min-width: 0; margin: 0; padding: 0; border: 0; }
 
 /* Loading skeleton */
 .super-team-skeleton { display: grid; gap: var(--webui2-space-4); margin-top: var(--webui2-space-4); }
-.webui2-page .super-team-skeleton-stat { height: 72px; border-radius: var(--webui2-radius-md); }
+.webui2-page .super-team-skeleton-stat { width: 88px; height: 28px; border-radius: 999px; }
 
 @media (max-width: 480px) {
   .super-team-row-actions { width: 100%; }

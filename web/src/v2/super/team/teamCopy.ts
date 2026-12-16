@@ -2,7 +2,7 @@ const zh = {
   segmentLabel: "视图", segmentOrders: "工单", segmentTeam: "团队",
   title: "Bot 团队", intro: "名册、待处理事项、任务、技能与例程，以及完整审计。所有数据只在本机。",
   unavailable: "团队功能不可用", loading: "正在加载团队…", refresh: "刷新团队", pollError: "团队数据读取失败，将自动重试。",
-  notReady: "团队尚未就绪，请先在平台配置中启用团队。", overview: "团队概览", tabsLabel: "团队内容",
+  notReady: "团队尚未就绪，请先在平台配置中启用团队。", overview: "团队概览", filterAll: "全部", tabsLabel: "团队内容",
   errors: {
     unknown: "该条目已不存在，已刷新", conflict: "已被修改，已刷新", capacity: "已达到数量上限", invalid: "输入无效，请检查后重试", unavailable: "团队功能暂时不可用", no_eligible_bot: "没有可分派的 Bot",
   },
@@ -48,7 +48,7 @@ const en: TeamCopy = {
   segmentLabel: "View", segmentOrders: "Work orders", segmentTeam: "Team",
   title: "Bot team", intro: "Roster, pending items, tasks, skills and routines, and the full audit trail. All data stays on this machine.",
   unavailable: "Team features are unavailable", loading: "Loading the team…", refresh: "Refresh team", pollError: "Team data could not be read. Retrying automatically.",
-  notReady: "The team is not ready. Enable the team in the platform configuration first.", overview: "Team overview", tabsLabel: "Team content",
+  notReady: "The team is not ready. Enable the team in the platform configuration first.", overview: "Team overview", filterAll: "All", tabsLabel: "Team content",
   errors: {
     unknown: "That item no longer exists. Refreshed.", conflict: "Changed elsewhere. Refreshed.", capacity: "The limit has been reached", invalid: "Invalid input. Check it and retry.", unavailable: "Team features are temporarily unavailable", no_eligible_bot: "No bot is available to take the task",
   },

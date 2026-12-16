@@ -1,12 +1,12 @@
 import "../../ui/primitives.css";
 import { RefreshCw } from "lucide-react";
-import type { JSX } from "react";
+import { useRef, useState, type JSX } from "react";
 import { useI18n } from "../../../lib/i18n";
 import { getTeamBridge } from "./teamClient";
 import { TEAM_COPY } from "./teamCopy";
 import { ErrorLine } from "./TeamParts";
 import { TeamInbox } from "./TeamInbox";
-import { TeamOverview } from "./TeamOverview";
+import { TeamOverview, type RosterFilter } from "./TeamOverview";
 import { TeamRoster } from "./TeamRoster";
 import { TeamSubTabs } from "./TeamSubTabs";
 import { useSuperTeam } from "./useSuperTeam";
@@ -19,6 +19,9 @@ export function TeamPanel({ active = true }: { active?: boolean }): JSX.Element 
   // The bridge is resolved once per mount; the page is rebuilt when it changes.
   const bridge = getTeamBridge();
   const model = useSuperTeam(bridge, active);
+  const [filter, setFilter] = useState<RosterFilter>("all");
+  const inboxRef = useRef<HTMLDivElement>(null);
+  const showPending = () => { inboxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); inboxRef.current?.querySelector<HTMLElement>("h3")?.focus(); };
   if (!bridge) return <section className="super-team" aria-labelledby="super-team-heading">
     <h2 id="super-team-heading">{copy.title}</h2><p className="super-team-muted" role="status">{copy.unavailable}</p></section>;
   const props = { bridge, model, copy, language };
@@ -34,9 +37,9 @@ export function TeamPanel({ active = true }: { active?: boolean }): JSX.Element 
     <ErrorLine model={model} copy={copy} />
     {snapshot && !snapshot.ready ? <p className="super-team-muted" role="status">{copy.notReady}</p> : null}
     {snapshot ? <>
-      <TeamOverview model={model} copy={copy} />
-      <TeamInbox {...props} />
-      <TeamRoster {...props} />
+      <TeamOverview model={model} copy={copy} filter={filter} onFilter={setFilter} onShowPending={showPending} />
+      <div ref={inboxRef}><TeamInbox {...props} /></div>
+      <TeamRoster {...props} filter={filter} />
       <TeamSubTabs {...props} />
     </> : null}
   </section>;

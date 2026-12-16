@@ -2,15 +2,17 @@ import { Users } from "lucide-react";
 import { useState, type FormEvent, type JSX } from "react";
 import { invoke } from "./teamClient";
 import { validateBot, type BotFormError } from "./teamFormat";
-import type { BotInput, BotRole, BotView } from "./teamTypes";
+import type { BotActivity, BotInput, BotRole, BotView } from "./teamTypes";
 import { BotMenu } from "./TeamBotMenu";
 import { Avatar, EmptyState, StatusDot, type SectionProps } from "./TeamParts";
 
 const BLANK: BotInput = { handle: "", display_name: "", responsibility: "", profile_id: "", role: "worker" };
 type Editing = { creating: true } | { creating: false; bot: BotView } | null;
 
-export function TeamRoster({ bridge, model, copy }: SectionProps): JSX.Element {
-  const bots = model.data.snapshot?.bots ?? [];
+export function TeamRoster({ bridge, model, copy, filter = "all" }: SectionProps & { filter?: BotActivity | "all" }): JSX.Element {
+  const allBots = model.data.snapshot?.bots ?? [];
+  // A status filter shows the enabled bots in that state; disabled bots only appear under "all".
+  const bots = filter === "all" ? allBots : allBots.filter((bot) => bot.enabled && (bot.activity in copy.activity ? bot.activity : "idle") === filter);
   const [editing, setEditing] = useState<Editing>(null);
   const [input, setInput] = useState<BotInput>(BLANK);
   const [formError, setFormError] = useState<BotFormError | null>(null);
@@ -52,7 +54,7 @@ export function TeamRoster({ bridge, model, copy }: SectionProps): JSX.Element {
         <button className="ui-btn ui-btn-sm" type="button" onClick={() => setEditing(null)}>{copy.roster.close}</button>
       </div>
     </form> : null}
-    {bots.length === 0 ? <EmptyState icon={<Users size={22} />} text={copy.roster.empty} /> : null}
+    {allBots.length === 0 ? <EmptyState icon={<Users size={22} />} text={copy.roster.empty} /> : null}
     <ul className="super-team-grid super-team-roster">{bots.map((bot) => <li key={bot.handle} className="ui-card super-team-bot-card" data-enabled={bot.enabled}>
       <div className="super-team-bot-top">
         <Avatar handle={bot.handle} />

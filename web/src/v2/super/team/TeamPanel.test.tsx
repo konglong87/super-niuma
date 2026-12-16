@@ -250,8 +250,23 @@ describe("TeamPanel (fake bridge)", () => {
   it("shows overview counts from the snapshot: bots by activity and pending items", async () => {
     await render();
     const stats = Object.fromEntries([...host.querySelectorAll<HTMLElement>(".super-team-stat")].map((item) => [item.dataset.tone, item.querySelector("strong")?.textContent]));
-    expect(stats).toEqual({ working: "1", waiting: "0", blocked: "0", idle: "1", pending: "3" });
+    expect(stats).toEqual({ all: "2", working: "1", waiting: "0", blocked: "0", idle: "1", pending: "3" });
     expect(host.querySelector('ul[aria-label="团队概览"]')).not.toBeNull();
+  });
+
+  it("filters the roster by a status chip and clears the filter on a second click", async () => {
+    await render();
+    const cards = () => host.querySelectorAll(".super-team-bot-card").length;
+    const chip = (tone: string) => host.querySelector<HTMLButtonElement>(`.super-team-stat[data-tone="${tone}"] button`)!;
+    expect(cards()).toBe(2);
+    await click(chip("working"));
+    expect(chip("working").getAttribute("aria-pressed")).toBe("true");
+    expect(cards()).toBe(1);
+    await click(chip("blocked"));
+    expect(cards()).toBe(0);
+    await click(chip("blocked"));
+    expect(chip("all").getAttribute("aria-pressed")).toBe("true");
+    expect(cards()).toBe(2);
   });
 
   it("does not count disabled bots in the overview", async () => {
