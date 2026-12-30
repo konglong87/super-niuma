@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowLeftRight, BarChart3, Bot, Brain, Cpu, Database, FileJson2, Layers, Link2, ListChecks, Monitor, Network, Settings2, SlidersHorizontal, Sparkles, Star, Users, WandSparkles } from "lucide-react";
+import { Activity, ArrowLeftRight, BarChart3, Bot, Brain, Cpu, Database, FileJson2, Globe, Layers, Link2, ListChecks, Monitor, Network, Settings2, SlidersHorizontal, Sparkles, Star, Users, WandSparkles } from "lucide-react";
 import type { SettingsSection } from "../routes";
 
 export type SettingsNavItem = {
@@ -76,6 +76,7 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
     zh: "连接",
     en: "Connections",
     items: [
+      item("web-search", Globe, "联网搜索", "Web search", ["选择搜索网页和读取正文用哪些服务。", "Choose the services that search the web and read pages."]),
       item("feishu", WandSparkles, "飞书", "Feishu connections", ["连接飞书账号并绑定机器人。", "Connect Feishu accounts and prepare bot bindings; Worker controls live elsewhere."])
     ]
   },

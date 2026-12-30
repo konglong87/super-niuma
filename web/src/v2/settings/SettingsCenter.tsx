@@ -13,6 +13,7 @@ import type { ModelDocumentSection } from "./ModelSettingsPanel";
 import { GatewayPanel } from "./GatewayPanel";
 import { GatewayTrafficPanel } from "./GatewayTrafficPanel";
 import { GatewayUsagePanel } from "./GatewayUsagePanel";
+import { WebSearchPanel } from "./WebSearchPanel";
 import { useGlobalSettingsDraft } from "./globalSettingsDraft";
 import { EffectiveSettingsPanel } from "./EffectiveSettingsPanel";
 import { P2ManagementPanel } from "./P2ManagementPanel";
@@ -84,7 +85,7 @@ function modelDocument(section: SettingsSection): section is ModelDocumentSectio
   return isModelSettingsSection(section) && section !== "models-gateway";
 }
 function usesSettingsDocument(section: SettingsSection): boolean {
-  return modelDocument(section) || section === "json" || section === "appearance" || section === "pet";
+  return modelDocument(section) || section === "json" || section === "appearance" || section === "pet" || section === "web-search";
 }
 
 function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityConfig; environment: SettingsEnvironment; selector: JSX.Element; settingsPath: string; sharedSettings: boolean; onBusyChange: (busy: boolean) => void }): JSX.Element {
@@ -192,6 +193,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
         {section === "session-backend" ? <SessionBackendSettingsPanel bridge={desktopBridge} onDirtyChange={props.onDirtyChange} onBusyChange={props.onBusyChange} /> : null}
         {modelDocument(section) ? <SettingsDocumentPanel draft={draft} view="models" modelSection={section} onModelNavigate={onSectionChange} /> : null}
         {section === "json" ? <SettingsDocumentPanel draft={draft} view="json" /> : null}
+        {section === "web-search" ? <WebSearchPanel draft={draft} /> : null}
         {section === "models-gateway" ? <GatewayPanel onOpenTraffic={() => onSectionChange("gateway-traffic")} /> : null}
         {section === "gateway-traffic" ? <GatewayTrafficPanel onOpenGateway={() => onSectionChange("models-gateway")} /> : null}
         {section === "gateway-usage" ? <GatewayUsagePanel onOpenTraffic={() => onSectionChange("gateway-traffic")} /> : null}

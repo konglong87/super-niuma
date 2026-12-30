@@ -91,8 +91,8 @@
   },
   "web/src/lib/api.ts": {
     "baseline_sha256": "322e1fa8272d7410e2b6bb9476c0368de519ae2798943169499dc799113fef69",
-    "reviewed_sha256": "2dd12fe419598b79f3c5d69f37c43f72608e973c0a3efd8ff63a368e6ac176f8",
-    "reason": "Free model onboarding: getFreeModels client and its generated types. Plus start, poll and cancel clients for the one-click sign-in.",
+    "reviewed_sha256": "ee904a816e7389b09f70afb6b46f8c8af894476b557ea0301a2940d93a54b576",
+    "reason": "Free model onboarding: getFreeModels client and its generated types. Plus start, poll and cancel clients for the one-click sign-in. Plus the web search service list and test calls.",
     "verification": "tsc + FreeModelCatalog tests (incl. one-click sign-in)"
   },
   "web/src/v2/settings/ModelConnectionTest.tsx": {
@@ -211,8 +211,8 @@
   },
   "web/src/v2/settings/SettingsCenter.tsx": {
     "baseline_sha256": "ca56960e0eede63e628faaa79c4733a5a4eaf9b094d388e2cbc76d3cacc105d0",
-    "reviewed_sha256": "1569c5de30f18a816968217e174f20837bbb56c6180f73f8c4cbcccff2e1ff01",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Settings groups open and close independently; only the current page's group is drawn bold. Plus a desktop-only Gateway traffic page under Observability. Plus a desktop-only gateway Usage page under Observability.",
+    "reviewed_sha256": "6ff85c694cc2ff386a1eed47dcced2fdc21d504a79f0137188e47d3994ca6b31",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Draggable, hideable Computer Use launcher (9829456): drag to move, a hide button, a Settings switch to bring it back and a reset-position button; approvals, errors and progress still appear while hidden. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Settings groups open and close independently; only the current page's group is drawn bold. Plus a desktop-only Gateway traffic page under Observability. Plus a desktop-only gateway Usage page under Observability. Plus the Web search page, which edits the shared settings draft.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/settings/globalSettings.css": {
@@ -235,8 +235,8 @@
   },
   "web/src/v2/settings/settingsRegistry.ts": {
     "baseline_sha256": "92b1618ad56ad65ef03ace2a0675acbf591b1e1480ba5f2b54ead2d4aa1723fe",
-    "reviewed_sha256": "fac683d6fc19acc9a765dfda83dfd5d79facd6d70e217d1442f221b4eb528c5f",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Plus a desktop-only Gateway traffic page under Observability. Plus a desktop-only gateway Usage page under Observability.",
+    "reviewed_sha256": "f3bb2fd6b795d867f59ce75a33b70ea9ff18b2ed40a3de6f834565d55844eb19",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Plus a desktop-only Gateway traffic page under Observability. Plus a desktop-only gateway Usage page under Observability. Plus the Web search page under Connections.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/workflows/i18n.ts": {
@@ -295,8 +295,8 @@
   },
   "web/src/v2/routes.ts": {
     "baseline_sha256": "639dfa66bd69793bb545f9075f1a5fd90d62ea581def9e7fe2574ec5f367c28b",
-    "reviewed_sha256": "72010c06972b180bdd788936df35cd20e5f846c4d52334080424bf9687d1a247",
-    "reason": "Model sub-pages: four model routes beside \"models\" and an isModelSettingsSection helper. Plus a desktop-only Gateway traffic page under Observability. Plus a desktop-only gateway Usage page under Observability.",
+    "reviewed_sha256": "a64a28d4cda7b44cd1409cf90bcf228134432e21c5cca71179ec1160e65257d5",
+    "reason": "Model sub-pages: four model routes beside \"models\" and an isModelSettingsSection helper. Plus a desktop-only Gateway traffic page under Observability. Plus a desktop-only gateway Usage page under Observability. Plus the Web search page under Connections.",
     "verification": "route parsing tests + tsc"
   },
   "web/src/v2/settings/SettingsDocumentPanel.tsx": {

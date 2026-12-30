@@ -1399,6 +1399,20 @@ export async function promoteGlobalSettingsProvider(identity: IdentityConfig, do
   });
 }
 
+export type WebSearchService = components["schemas"]["websearch.Provider"];
+export type WebSearchServicesResponse = components["schemas"]["server.WebSearchServicesResponse"];
+export type WebSearchTestRequest = components["schemas"]["server.WebSearchTestRequest"];
+export type WebSearchTestResult = components["schemas"]["server.WebSearchTestResponse"];
+
+export async function getWebSearchServices(identity: IdentityConfig, signal?: AbortSignal): Promise<WebSearchServicesResponse> {
+  return apiRequest<WebSearchServicesResponse>(identity, "/runtime/web-search", { signal });
+}
+
+/** Tries one service with a draft; nothing is saved. The draft may hold a key that is not saved yet. */
+export async function testWebSearchService(identity: IdentityConfig, body: WebSearchTestRequest): Promise<WebSearchTestResult> {
+  return apiRequest<WebSearchTestResult>(identity, "/runtime/web-search/test", { method: "POST", body });
+}
+
 export type FreeModelProvider = components["schemas"]["server.FreeModelProvider"];
 export type FreeModelsResponse = components["schemas"]["server.FreeModelsResponse"];
 
