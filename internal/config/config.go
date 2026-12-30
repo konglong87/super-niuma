@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -599,7 +600,20 @@ func WebAgentUIShowThinking(settings Settings) bool {
 }
 
 type WebSearchSettings struct {
+	// Endpoint is a results page that takes a q parameter. It applies while
+	// Order is empty.
 	Endpoint string `json:"endpoint,omitempty" yaml:"endpoint,omitempty"`
+	// Order lists the enabled search services, first choice first.
+	Order []string `json:"order,omitempty" yaml:"order,omitempty"`
+	// Reader is the service that reads pages for WebFetch; empty reads locally.
+	Reader    string                               `json:"reader,omitempty" yaml:"reader,omitempty"`
+	Providers map[string]WebSearchProviderSettings `json:"providers,omitempty" yaml:"providers,omitempty"`
+}
+
+type WebSearchProviderSettings struct {
+	APIKey string `json:"apiKey,omitempty" yaml:"apiKey,omitempty"`
+	// BaseURL is the address of a self-hosted service.
+	BaseURL string `json:"baseURL,omitempty" yaml:"baseURL,omitempty"`
 }
 
 type InitSettings struct {
@@ -2650,10 +2664,24 @@ func mergeWebSearchSettings(base, override *WebSearchSettings) *WebSearchSetting
 		copy := *override
 		return &copy
 	}
+	merged := *base
 	if strings.TrimSpace(override.Endpoint) != "" {
-		base.Endpoint = override.Endpoint
+		merged.Endpoint = override.Endpoint
 	}
-	return base
+	if len(override.Order) > 0 {
+		merged.Order = override.Order
+	}
+	if override.Reader != "" {
+		merged.Reader = override.Reader
+	}
+	if len(override.Providers) > 0 {
+		merged.Providers = maps.Clone(base.Providers)
+		if merged.Providers == nil {
+			merged.Providers = map[string]WebSearchProviderSettings{}
+		}
+		maps.Copy(merged.Providers, override.Providers)
+	}
+	return &merged
 }
 
 func mergeGrowthBookSettings(base, override *GrowthBookSettings) *GrowthBookSettings {

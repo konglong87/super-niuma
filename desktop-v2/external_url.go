@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/konglong87/super-niuma/internal/super/freemodels"
+	"github.com/konglong87/super-niuma/internal/super/websearch"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -38,10 +39,11 @@ func RegisterExternalURLHosts(hosts ...string) {
 	}
 }
 
-// The embedded free model catalog is validated by its own tests, so a load
+// The web search services list their own key pages. The embedded free model catalog is validated by its own tests, so a load
 // error here only leaves the allowlist empty: nothing opens rather than
 // anything opening.
 func init() {
+	RegisterExternalURLHosts(websearch.SignupHosts()...)
 	hosts, err := freemodels.SignupHosts()
 	if err != nil {
 		return

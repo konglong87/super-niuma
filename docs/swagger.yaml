@@ -5035,6 +5035,50 @@ definitions:
           $ref: '#/definitions/agentprofile.RoleTypeDescriptor'
         type: array
     type: object
+  server.WebSearchServicesResponse:
+    properties:
+      default:
+        description: Default answers while no service is enabled.
+        type: string
+      services:
+        items:
+          $ref: '#/definitions/websearch.Provider'
+        type: array
+    type: object
+  server.WebSearchTestRequest:
+    properties:
+      action:
+        enum:
+        - search
+        - read
+        type: string
+      doc:
+        additionalProperties: {}
+        type: object
+      provider:
+        type: string
+    type: object
+  server.WebSearchTestResponse:
+    properties:
+      count:
+        description: Count is the number of search results; 0 for a page read.
+        type: integer
+      latency_ms:
+        type: integer
+      ok:
+        type: boolean
+      reason:
+        description: Reason is empty on success.
+        enum:
+        - key_invalid
+        - quota_or_rate_limit
+        - network
+        - blocked_by_sandbox
+        - not_configured
+        - no_results
+        - service_error
+        type: string
+    type: object
   server.conversationSubscription:
     properties:
       cursor:
@@ -5693,6 +5737,49 @@ definitions:
         description: |-
           Source records which tool boundary captured the change (edit/write/bash)
           for observability; it never affects restore.
+        type: string
+    type: object
+  websearch.Key:
+    enum:
+    - none
+    - optional
+    - required
+    type: string
+    x-enum-comments:
+      KeyNone: there is no key
+      KeyOptional: officially works without one, with lower limits
+    x-enum-varnames:
+    - KeyNone
+    - KeyOptional
+    - KeyRequired
+  websearch.Provider:
+    properties:
+      can_read:
+        description: CanRead marks a service that also returns the text of a page.
+        type: boolean
+      description:
+        type: string
+      description_en:
+        type: string
+      key:
+        allOf:
+        - $ref: '#/definitions/websearch.Key'
+        enum:
+        - none
+        - optional
+        - required
+      name:
+        type: string
+      name_en:
+        type: string
+      needs_url:
+        description: 'NeedsURL marks a self-hosted service: the user supplies its
+          address.'
+        type: boolean
+      signup_url:
+        description: SignupURL is the official page where a key is created.
+        type: string
+      slug:
         type: string
     type: object
   workflow.Agent:
@@ -6974,6 +7061,43 @@ paths:
       summary: List the built-in free model providers
       tags:
       - Runtime
+  /runtime/free-models/{slug}/login:
+    post:
+      description: Only for providers whose catalog entry has `login` (OAuth PKCE
+        offered by the provider to third-party apps). Opens a localhost callback listener
+        and returns the provider's authorize URL for the UI to open in the system
+        browser. A new sign-in for the same provider replaces the previous one. Expires
+        after 10 minutes.
+      parameters:
+      - description: Provider slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.FreeModelLoginStart'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+      security:
+      - ApiKeyAuth: []
+      summary: Start a one-click sign-in for a free model provider
+      tags:
+      - Runtime
   /runtime/free-models/login/{id}:
     delete:
       parameters:
@@ -7022,43 +7146,6 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Read the outcome of a one-click sign-in
-      tags:
-      - Runtime
-  /runtime/free-models/{slug}/login:
-    post:
-      description: Only for providers whose catalog entry has `login` (OAuth PKCE
-        offered by the provider to third-party apps). Opens a localhost callback listener
-        and returns the provider's authorize URL for the UI to open in the system
-        browser. A new sign-in for the same provider replaces the previous one. Expires
-        after 10 minutes.
-      parameters:
-      - description: Provider slug
-        in: path
-        name: slug
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/server.FreeModelLoginStart'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/server.SwaggerError'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/server.SwaggerError'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/server.SwaggerError'
-      security:
-      - ApiKeyAuth: []
-      summary: Start a one-click sign-in for a free model provider
       tags:
       - Runtime
   /runtime/settings:
@@ -7642,6 +7729,61 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Validate a global settings document without saving or network requests
+      tags:
+      - Runtime
+  /runtime/web-search:
+    get:
+      description: The cards of the web search settings page. Never contains API keys;
+        which services are enabled is in the settings document under `webSearch`.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.WebSearchServicesResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+      security:
+      - ApiKeyAuth: []
+      summary: List the built-in web search services
+      tags:
+      - Runtime
+  /runtime/web-search/test:
+    post:
+      consumes:
+      - application/json
+      description: Sends one fixed search, or reads https://example.com, through the
+        given service using the `webSearch` part of the draft. Masked keys are restored
+        from the stored settings. Nothing is saved. A service failure is a 200 with
+        ok=false and a reason.
+      parameters:
+      - description: Settings draft, service and action
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/server.WebSearchTestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/server.WebSearchTestResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/server.SwaggerError'
+      security:
+      - ApiKeyAuth: []
+      summary: Test one web search service with a settings draft
       tags:
       - Runtime
   /sessions:

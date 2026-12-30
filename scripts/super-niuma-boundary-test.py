@@ -95,15 +95,28 @@ MODEL_GATEWAY_FILES = frozenset({
     "web/src/v2/settings/ModelSettingsPanel.tsx",
     "web/src/v2/settings/SettingsDocumentPanel.tsx",
 })
+# Web search services: settings for the enabled services and their keys, the
+# WebSearch and WebFetch tools that use them, and the settings page. Each file
+# still needs its own exact review entry.
+WEB_SEARCH_FILES = frozenset({
+    "internal/cli/interactive.go",
+    "internal/config/config.go",
+    "internal/config/config_test.go",
+    "internal/config/credential_permissions.go",
+    "internal/tools/webfetch/webfetch.go",
+    "internal/tools/webfetch/webfetch_test.go",
+    "internal/tools/websearch/websearch.go",
+    "internal/tools/websearch/websearch_test.go",
+})
 # Dependency pins that a security advisory forces to move. Only go.mod sits in
 # the baseline (go.sum never did); its module identity is still checked below.
 DEPENDENCY_SECURITY_FILES = frozenset({
     "go.mod",
 })
-REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DESKTOP_UI_REFRESH_FILES | MODEL_GATEWAY_FILES | DEPENDENCY_SECURITY_FILES
+REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DESKTOP_UI_REFRESH_FILES | MODEL_GATEWAY_FILES | WEB_SEARCH_FILES | DEPENDENCY_SECURITY_FILES
 ALLOWED_NEW_GO_ROOTS = ("cmd/super-niuma/", "internal/super/")
 # Exact new Go files outside the Super roots, named one by one: the free model
-# catalog and one-click sign-in routes must live in internal/server, where swag
+# catalog, one-click sign-in and web search routes must live in internal/server, where swag
 # finds @Router.
 ALLOWED_NEW_GO_FILES = frozenset({
     "internal/anthropic/quota_fallback_test.go",
@@ -112,6 +125,9 @@ ALLOWED_NEW_GO_FILES = frozenset({
     "internal/server/free_models.go",
     "internal/server/free_models_test.go",
     "internal/server/swagger_free_models.go",
+    "internal/server/swagger_web_search.go",
+    "internal/server/web_search.go",
+    "internal/server/web_search_test.go",
 })
 
 

@@ -986,8 +986,8 @@ func coreRuntimeToolsWithOptions(settings config.Settings, client skill.MessageS
 		workflow.New(),
 		worktree.New(),
 		webbrowser.New(),
-		webfetch.New(),
-		websearch.NewWithEndpoint(webSearchEndpoint(settings)),
+		webfetch.NewWithSettings(settings.WebSearch),
+		websearch.NewWithSettings(settings.WebSearch),
 		powershell.New(),
 		bash.New(),
 		bashoutput.New(),
@@ -1033,13 +1033,6 @@ func bareRuntimeTools() []tools.Tool {
 		fileedit.New(),
 		bash.New(),
 	}
-}
-
-func webSearchEndpoint(settings config.Settings) string {
-	if settings.WebSearch == nil {
-		return ""
-	}
-	return strings.TrimSpace(settings.WebSearch.Endpoint)
 }
 
 func listTUISlashCommands(cwd, prefix string) ([]tui.SlashCommand, error) {

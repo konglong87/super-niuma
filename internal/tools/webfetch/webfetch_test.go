@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/konglong87/super-niuma/internal/config"
 	"github.com/konglong87/super-niuma/internal/tools"
 )
 
@@ -49,5 +50,31 @@ func TestWebFetchHonorsRequiredProxyPolicy(t *testing.T) {
 	res := New().Run(context.Background(), input, tools.Context{Sandbox: tools.SandboxConfig{NetworkProxyRequired: true}})
 	if !res.IsError || !strings.Contains(res.Content, "proxy.url is empty") {
 		t.Fatalf("res = %+v", res)
+	}
+}
+
+// The test server is on a loopback address, so the page must be fetched
+// directly even though a third-party reader is chosen.
+func TestWebFetchNeverSendsPrivateAddressesToTheReader(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("local page"))
+	}))
+	defer server.Close()
+	tool := NewWithSettings(&config.WebSearchSettings{Reader: "exa"})
+	if tool.services == nil {
+		t.Fatal("reader was not configured")
+	}
+	input, _ := json.Marshal(map[string]string{"url": server.URL})
+	res := tool.Run(context.Background(), input, tools.Context{})
+	if res.IsError || !strings.Contains(res.Content, "Status: 200 OK") || !strings.Contains(res.Content, "local page") {
+		t.Fatalf("res = %+v", res)
+	}
+}
+
+func TestWebFetchReadsLocallyUnlessTheReaderIsUsable(t *testing.T) {
+	for _, settings := range []*config.WebSearchSettings{nil, {}, {Reader: "bing-cn"}, {Reader: "unknown"}} {
+		if NewWithSettings(settings).services != nil {
+			t.Errorf("settings %+v chose a reader", settings)
+		}
 	}
 }

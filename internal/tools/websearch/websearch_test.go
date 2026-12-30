@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/konglong87/super-niuma/internal/config"
 	"github.com/konglong87/super-niuma/internal/tools"
 )
 
@@ -153,5 +154,55 @@ func TestDescriptionStatesActualSource(t *testing.T) {
 		if !strings.Contains(description, want) {
 			t.Errorf("Description() does not disclose %q:\n%s", want, New().Description())
 		}
+	}
+}
+
+func searxng(address string, order ...string) *config.WebSearchSettings {
+	return &config.WebSearchSettings{Order: order, Providers: map[string]config.WebSearchProviderSettings{"searxng": {BaseURL: address}}}
+}
+
+func TestWebSearchUsesEnabledServices(t *testing.T) {
+	t.Setenv("NIUMA_WEBSEARCH_URL", "")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"results":[
+		  {"title":"Blocked","url":"https://blocked.example/"},
+		  {"title":"Go","url":"https://go.dev/","content":"Build simple software.","publishedDate":"2026-02-10T00:00:00"},
+		  {"title":"Packages","url":"https://pkg.go.dev/"},
+		  {"title":"Third","url":"https://third.example/"}]}`))
+	}))
+	defer server.Close()
+	tool := NewWithSettings(searxng(server.URL, "searxng"))
+	input, _ := json.Marshal(map[string]any{"query": "golang", "limit": 2, "blocked_domains": []string{"blocked.example"}})
+	res := tool.Run(context.Background(), input, tools.Context{})
+	want := "1. Go\nhttps://go.dev/\n   2026-02-10 · Build simple software.\n2. Packages\nhttps://pkg.go.dev/\n\nSource: SearXNG"
+	if res.IsError || res.Content != want {
+		t.Fatalf("content = %q", res.Content)
+	}
+	if strings.Contains(strings.ToLower(tool.Description()), "duckduckgo") {
+		t.Fatal("description names an engine that is not in use")
+	}
+	res = tool.Run(context.Background(), input, tools.Context{Sandbox: tools.SandboxConfig{NetworkDisabled: true}})
+	if !res.IsError || !strings.Contains(res.Content, "network access is disabled") {
+		t.Fatalf("res = %+v", res)
+	}
+}
+
+func TestWebSearchKeepsTheOlderEndpointSetting(t *testing.T) {
+	t.Setenv("NIUMA_WEBSEARCH_URL", "")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`<a href="https://go.dev/">Go</a>`))
+	}))
+	defer server.Close()
+	input, _ := json.Marshal(map[string]any{"query": "golang"})
+	res := NewWithSettings(&config.WebSearchSettings{Endpoint: server.URL}).Run(context.Background(), input, tools.Context{})
+	if res.IsError || !strings.Contains(res.Content, "https://go.dev/") {
+		t.Fatalf("res = %+v", res)
+	}
+}
+
+func TestParseResultsKeepsOneHitPerPage(t *testing.T) {
+	got := parseResults(`<a href="https://go.dev/">go.dev https://go.dev › doc</a><a href="https://go.dev/">The Go Programming Language</a><a href="https://pkg.go.dev/">Packages</a>`, "https://engine.example/s", 10)
+	if len(got) != 2 || got[0].Title != "The Go Programming Language" || got[1].Title != "Packages" {
+		t.Fatalf("results = %+v", got)
 	}
 }

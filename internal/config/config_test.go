@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -1172,6 +1173,20 @@ func TestLoadSettingsParsesWebSearchEndpoint(t *testing.T) {
 	loaded := LoadSettingsFile(filepath.Join(project, "config", "config.yaml"))
 	if loaded.WebSearch == nil || loaded.WebSearch.Endpoint != "https://cn.bing.com/search" {
 		t.Fatalf("webSearch = %+v", loaded.WebSearch)
+	}
+}
+
+func TestMergeWebSearchSettingsKeepsServicesFromBothFiles(t *testing.T) {
+	base := &WebSearchSettings{Endpoint: "https://cn.bing.com/search", Order: []string{"exa"}, Providers: map[string]WebSearchProviderSettings{"exa": {APIKey: "a"}}}
+	merged := mergeWebSearchSettings(base, &WebSearchSettings{Order: []string{"bocha", "exa"}, Reader: "exa", Providers: map[string]WebSearchProviderSettings{"bocha": {APIKey: "b"}}})
+	if merged.Endpoint != base.Endpoint || !reflect.DeepEqual(merged.Order, []string{"bocha", "exa"}) || merged.Reader != "exa" || merged.Providers["exa"].APIKey != "a" || merged.Providers["bocha"].APIKey != "b" {
+		t.Fatalf("merged = %+v", merged)
+	}
+	if len(base.Providers) != 1 {
+		t.Fatalf("merge changed its input: %+v", base)
+	}
+	if !settingsCarryCredentials(Settings{WebSearch: merged}) {
+		t.Fatal("web search keys must count as credentials for the file permission warning")
 	}
 }
 

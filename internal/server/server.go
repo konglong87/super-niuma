@@ -480,6 +480,7 @@ func newRouter(opts Options, queryFn QueryFunc) *gin.Engine {
 	registerRuntimeRoutes(router, opts)
 	registerSettingsRoutes(router, opts)
 	registerFreeModelRoutes(router, opts)
+	registerWebSearchRoutes(router, opts)
 	registerFreeModelLoginRoutes(router, opts)
 	router.GET("/trace", gin.WrapF(traceUIHandler(opts)))
 	router.Any("/trace/api/sessions", gin.WrapF(traceAPISessionsHandler(opts)))

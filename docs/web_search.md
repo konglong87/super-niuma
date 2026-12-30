@@ -1,59 +1,65 @@
-# WebSearch 配置
+# 联网搜索配置
 
-golang-cc 内置 `WebSearch` 工具，模型发起 `tool_use: WebSearch` 时会由本地 Go runtime 发起 HTTP 请求并解析搜索结果。它不是 Claude Code 官方托管搜索服务，而是兼容同名工具的本地实现。
+牛马的 `WebSearch` 和 `WebFetch` 由本机 Go 程序执行。搜索可以启用多个服务，前一个限流、超时或没有结果时自动换下一个；读取网页正文默认由本机直接打开，也可以交给选定的服务。
 
-## 默认搜索端点
+## 在桌面版配置
 
-国内网络环境下 DuckDuckGo 经常超时或不可达，因此项目默认配置使用 Bing 中国：
+打开「设置 → 连接 → 联网搜索」：启用服务、填写 Key、调整使用顺序、选择正文读取方式，都在这一页完成。改动保存后，从下一次任务开始生效。
 
-```yaml
-webSearch:
-  endpoint: https://cn.bing.com/search
+## 内置服务
+
+| 标识 | 服务 | 密钥 | 能读正文 |
+|---|---|---|---|
+| `bing-cn` | 必应中国 | 没有 | 否 |
+| `exa` | Exa | 可不填 | 是 |
+| `anysearch` | AnySearch | 可不填 | 是 |
+| `parallel` | Parallel | 可不填 | 是 |
+| `keenable` | Keenable | 可不填 | 是 |
+| `firecrawl` | Firecrawl | 可不填 | 是 |
+| `tavily` | Tavily | 可不填 | 是 |
+| `bocha` | 博查 | 必填 | 否 |
+| `zhipu` | 智谱搜索 | 必填 | 否 |
+| `searxng` | SearXNG（自己部署） | 没有，需填地址 | 否 |
+
+「可不填」的服务官方提供免密钥访问，额度通常按 IP 计算，共用网络或代理时容易限流；填自己的 Key 后使用自己的额度。
+
+## 配置文件
+
+页面写入的是 `settings.json` 的 `webSearch`，也可以手写：
+
+```json
+{
+  "webSearch": {
+    "order": ["exa", "anysearch", "bing-cn"],
+    "reader": "exa",
+    "providers": {
+      "exa": { "apiKey": "你的 Key" },
+      "searxng": { "baseURL": "https://search.example.com" }
+    }
+  }
+}
 ```
 
-该配置已写入：
+- `order`：启用的服务，按先后尝试。缺 Key 或缺地址的会跳过；为空时使用必应中国。
+- `reader`：读取正文的服务；为空时由本机直接打开网页。
+- `providers`：各服务的 Key 和地址。不要把 Key 写进会提交到 Git 的项目配置。
 
-- `config/config.yaml`
-- `config/config.dev.yaml`
-- `config/config.prod.yaml`
-- `config/config.demo.yaml`
-- `config/config.example.yaml`
+搜索入口的优先级：
 
-本地开发如需覆盖，可在未提交的 `config/config.local.yaml` 中配置同名字段。
+1. 环境变量 `NIUMA_WEBSEARCH_URL`
+2. `webSearch.order`
+3. 旧的 `webSearch.endpoint`：一个接受 `q` 参数、返回普通链接的搜索结果页，例如 `https://www.so.com/s`
+4. 必应中国
 
-## 覆盖优先级
+## 自动切换
 
-`WebSearch` 端点优先级如下：
+- 限流的服务按对方给出的时间休息，没有给出时休息 1 分钟，最长 1 小时；连不上的服务休息 1 分钟。休息中的服务排到最后，其他都失败时仍会再试。
+- 单个服务搜索最多等 12 秒，读取正文最多等 30 秒。
+- 工具结果的最后一行写明由谁应答、跳过了谁以及原因。
 
-1. 环境变量 `GOLANG_CC_WEBSEARCH_URL`（旧 `GO_CLAUDE_CODE_WEBSEARCH_URL` 继续兼容）
-2. 配置文件 `webSearch.endpoint`
-3. 内置 fallback `https://duckduckgo.com/html/`
+## 隐私与网络策略
 
-示例：
-
-```bash
-GOLANG_CC_WEBSEARCH_URL="https://www.so.com/s" go run ./cmd/golang-cc -p "搜索 Go 1.25 release notes"
-```
-
-## 端点要求
-
-当前实现会把搜索词作为 `q` 参数追加到端点，例如：
-
-```text
-https://cn.bing.com/search?q=golang
-```
-
-因此可直接使用的搜索端点应支持 `q` 查询参数，并返回包含普通 `<a href="...">` 链接的 HTML。`https://cn.bing.com/search` 和 `https://www.so.com/s` 都符合这个形式。
-
-百度、搜狗等搜索入口虽然国内可访问，但默认参数名通常不是 `q`，例如百度常用 `wd`、搜狗常用 `query`；不改代码时不适合作为 `webSearch.endpoint` 直接配置。
-
-## 沙箱与网络策略
-
-`WebSearch` 受统一网络沙箱约束：
-
-- `sandbox.network.disabled` 会禁止联网搜索。
-- `sandbox.network.allowDomains` / `denyDomains` 会约束搜索端点和返回结果域名。
-- `sandbox.network.proxy` 可要求或禁用代理。
-- `sandbox.network.mitm` 可要求注入 MITM CA。
-
-如果搜索超时，优先检查当前网络是否能访问配置端点，以及沙箱是否限制了该域名。
+- 启用第三方服务后，搜索词会发给它；选择第三方读取正文后，网址会发给它。
+- 本机、内网地址以及带用户名密码的网址始终由本机读取，不会发给第三方。
+- `sandbox.network` 的禁用联网、允许和拒绝域名、代理、MITM 设置，对搜索服务本身和结果域名都有效。设置了 `allowDomains` 时，要把搜索服务的域名也加进去。
+- SearXNG 实例需要在 `settings.yml` 的 `search.formats` 中加入 `json`。

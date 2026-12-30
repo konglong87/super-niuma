@@ -2571,6 +2571,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runtime/web-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the built-in web search services
+         * @description The cards of the web search settings page. Never contains API keys; which services are enabled is in the settings document under `webSearch`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.WebSearchServicesResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.SwaggerError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runtime/web-search/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test one web search service with a settings draft
+         * @description Sends one fixed search, or reads https://example.com, through the given service using the `webSearch` part of the draft. Masked keys are restored from the stored settings. Nothing is saved. A service failure is a 200 with ok=false and a reason.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Settings draft, service and action */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["server.WebSearchTestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.WebSearchTestResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.SwaggerError"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["server.SwaggerError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sessions": {
         parameters: {
             query?: never;
@@ -14974,6 +15084,30 @@ export interface components {
             children?: components["schemas"]["server.traceTree"][];
             span?: components["schemas"]["server.traceSpan"];
         };
+        "server.WebSearchServicesResponse": {
+            /** @description Default answers while no service is enabled. */
+            default?: string;
+            services?: components["schemas"]["websearch.Provider"][];
+        };
+        "server.WebSearchTestRequest": {
+            /** @enum {string} */
+            action?: "search" | "read";
+            doc?: {
+                [key: string]: unknown;
+            };
+            provider?: string;
+        };
+        "server.WebSearchTestResponse": {
+            /** @description Count is the number of search results; 0 for a page read. */
+            count?: number;
+            latency_ms?: number;
+            ok?: boolean;
+            /**
+             * @description Reason is empty on success.
+             * @enum {string}
+             */
+            reason?: "key_invalid" | "quota_or_rate_limit" | "network" | "blocked_by_sandbox" | "not_configured" | "no_results" | "service_error";
+        };
         "sessioncontrol.HandoffCandidateRemoval": {
             category?: string;
             estimated_tokens?: number;
@@ -15099,6 +15233,23 @@ export interface components {
              *     for observability; it never affects restore.
              */
             source?: string;
+        };
+        /** @enum {string} */
+        "websearch.Key": "none" | "optional" | "required";
+        "websearch.Provider": {
+            /** @description CanRead marks a service that also returns the text of a page. */
+            can_read?: boolean;
+            description?: string;
+            description_en?: string;
+            /** @enum {unknown} */
+            key?: "none" | "optional" | "required";
+            name?: string;
+            name_en?: string;
+            /** @description NeedsURL marks a self-hosted service: the user supplies its address. */
+            needs_url?: boolean;
+            /** @description SignupURL is the official page where a key is created. */
+            signup_url?: string;
+            slug?: string;
         };
         "workflow.Agent": {
             effort?: string;

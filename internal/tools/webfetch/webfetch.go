@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/konglong87/super-niuma/internal/config"
+	services "github.com/konglong87/super-niuma/internal/super/websearch"
 	"github.com/konglong87/super-niuma/internal/tools"
 )
 
@@ -18,10 +20,22 @@ const maxBodyBytes = 2 * 1024 * 1024
 
 type Tool struct {
 	client *http.Client
+	// services reads public pages when the user chose a reading service.
+	services *services.Client
 }
 
 func New() Tool {
 	return Tool{client: &http.Client{Timeout: 30 * time.Second}}
+}
+
+// NewWithSettings reads public pages with the reading service chosen in
+// settings and falls back to fetching them directly.
+func NewWithSettings(settings *config.WebSearchSettings) Tool {
+	tool := New()
+	if client := services.New(settings); client.Reader() != "" {
+		tool.services = client
+	}
+	return tool
 }
 
 func (t Tool) Name() string { return "WebFetch" }
@@ -63,6 +77,15 @@ func (t Tool) Run(ctx context.Context, input json.RawMessage, toolContext tools.
 	}
 	if err := tools.CheckNetworkURL(params.URL, toolContext.Sandbox); err != nil {
 		return tools.Result{Content: err.Error(), IsError: true}
+	}
+	if t.services != nil && services.PublicURL(ctx, params.URL) {
+		page, err := t.services.ReadWith(ctx, t.services.Reader(), params.URL, toolContext.Sandbox)
+		if err == nil {
+			return tools.Result{Content: fmt.Sprintf("URL: %s\nRead by: %s\n\n%s", params.URL, services.DisplayName(t.services.Reader()), strings.TrimSpace(page.Content))}
+		}
+		if ctx.Err() != nil {
+			return tools.Result{Content: ctx.Err().Error(), IsError: true}
+		}
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, params.URL, nil)
 	if err != nil {

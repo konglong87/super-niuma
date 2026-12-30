@@ -72,6 +72,13 @@ func settingsCarryCredentials(settings Settings) bool {
 			return true
 		}
 	}
+	if settings.WebSearch != nil {
+		for _, provider := range settings.WebSearch.Providers {
+			if isPlaintextSecret(provider.APIKey) {
+				return true
+			}
+		}
+	}
 	if settings.Fallback == nil {
 		return false
 	}

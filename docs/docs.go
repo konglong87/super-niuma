@@ -2367,6 +2367,88 @@ const docTemplate = `{
                 }
             }
         },
+        "/runtime/web-search": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "The cards of the web search settings page. Never contains API keys; which services are enabled is in the settings document under ` + "`" + `webSearch` + "`" + `.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Runtime"
+                ],
+                "summary": "List the built-in web search services",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.WebSearchServicesResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.SwaggerError"
+                        }
+                    }
+                }
+            }
+        },
+        "/runtime/web-search/test": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Sends one fixed search, or reads https://example.com, through the given service using the ` + "`" + `webSearch` + "`" + ` part of the draft. Masked keys are restored from the stored settings. Nothing is saved. A service failure is a 200 with ok=false and a reason.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Runtime"
+                ],
+                "summary": "Test one web search service with a settings draft",
+                "parameters": [
+                    {
+                        "description": "Settings draft, service and action",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/server.WebSearchTestRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.WebSearchTestResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/server.SwaggerError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/server.SwaggerError"
+                        }
+                    }
+                }
+            }
+        },
         "/sessions": {
             "get": {
                 "security": [
@@ -20162,6 +20244,68 @@ const docTemplate = `{
                 }
             }
         },
+        "server.WebSearchServicesResponse": {
+            "type": "object",
+            "properties": {
+                "default": {
+                    "description": "Default answers while no service is enabled.",
+                    "type": "string"
+                },
+                "services": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/websearch.Provider"
+                    }
+                }
+            }
+        },
+        "server.WebSearchTestRequest": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "search",
+                        "read"
+                    ]
+                },
+                "doc": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "provider": {
+                    "type": "string"
+                }
+            }
+        },
+        "server.WebSearchTestResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "description": "Count is the number of search results; 0 for a page read.",
+                    "type": "integer"
+                },
+                "latency_ms": {
+                    "type": "integer"
+                },
+                "ok": {
+                    "type": "boolean"
+                },
+                "reason": {
+                    "description": "Reason is empty on success.",
+                    "type": "string",
+                    "enum": [
+                        "key_invalid",
+                        "quota_or_rate_limit",
+                        "network",
+                        "blocked_by_sandbox",
+                        "not_configured",
+                        "no_results",
+                        "service_error"
+                    ]
+                }
+            }
+        },
         "server.conversationSubscription": {
             "type": "object",
             "properties": {
@@ -21108,6 +21252,67 @@ const docTemplate = `{
                 },
                 "source": {
                     "description": "Source records which tool boundary captured the change (edit/write/bash)\nfor observability; it never affects restore.",
+                    "type": "string"
+                }
+            }
+        },
+        "websearch.Key": {
+            "type": "string",
+            "enum": [
+                "none",
+                "optional",
+                "required"
+            ],
+            "x-enum-comments": {
+                "KeyNone": "there is no key",
+                "KeyOptional": "officially works without one, with lower limits"
+            },
+            "x-enum-varnames": [
+                "KeyNone",
+                "KeyOptional",
+                "KeyRequired"
+            ]
+        },
+        "websearch.Provider": {
+            "type": "object",
+            "properties": {
+                "can_read": {
+                    "description": "CanRead marks a service that also returns the text of a page.",
+                    "type": "boolean"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "description_en": {
+                    "type": "string"
+                },
+                "key": {
+                    "enum": [
+                        "none",
+                        "optional",
+                        "required"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/websearch.Key"
+                        }
+                    ]
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_en": {
+                    "type": "string"
+                },
+                "needs_url": {
+                    "description": "NeedsURL marks a self-hosted service: the user supplies its address.",
+                    "type": "boolean"
+                },
+                "signup_url": {
+                    "description": "SignupURL is the official page where a key is created.",
+                    "type": "string"
+                },
+                "slug": {
                     "type": "string"
                 }
             }
