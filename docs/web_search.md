@@ -25,7 +25,7 @@
 
 ## 配置文件
 
-页面写入的是 `settings.json` 的 `webSearch`，也可以手写：
+页面写入的是全局 `~/.niuma/settings.json` 的 `webSearch`，也可以手写，或在命令行用 `--settings` 临时传入。运行时默认不读取项目里的配置文件。
 
 ```json
 {
@@ -42,7 +42,7 @@
 
 - `order`：启用的服务，按先后尝试。缺 Key 或缺地址的会跳过；为空时使用必应中国。
 - `reader`：读取正文的服务；为空时由本机直接打开网页。
-- `providers`：各服务的 Key 和地址。不要把 Key 写进会提交到 Git 的项目配置。
+- `providers`：各服务的 Key 和地址。不要把带 Key 的配置提交到 Git。
 
 搜索入口的优先级：
 
