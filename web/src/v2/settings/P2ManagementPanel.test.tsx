@@ -30,7 +30,7 @@ beforeEach(() => {
   root = createRoot(host);
 });
 
-it("shows local and tenant skills in separate groups", async () => {
+it("shows local and own skills on separate tabs", async () => {
   vi.mocked(listLocalSkills).mockResolvedValue([{
     name: "anysearch",
     path: "/Users/test/.claude/skills/anysearch/SKILL.md",
@@ -44,11 +44,12 @@ it("shows local and tenant skills in separate groups", async () => {
 
   expect(listLocalSkills).toHaveBeenCalledWith(identity);
   expect(listTenantSkills).toHaveBeenCalledWith(identity);
-  expect(host.textContent).toContain("Local skills");
+  expect(host.textContent).toContain("On this computer 1");
   expect(host.textContent).toContain("anysearch");
-  expect(host.textContent).toContain("/Users/test/.claude/skills/anysearch/SKILL.md");
-  expect(host.textContent).toContain("Tenant skills");
-  expect(host.textContent).toContain("review");
+  expect(host.textContent).not.toContain("Review");
+  await press("Your skills");
+  expect(host.textContent).toContain("Review");
+  expect(host.textContent).not.toContain("anysearch");
 });
 
 it("loads local skill details without offering filesystem deletion", async () => {
@@ -70,7 +71,8 @@ it("loads local skill details without offering filesystem deletion", async () =>
   await act(async () => viewButton.click());
   expect(getLocalSkill).toHaveBeenCalledWith(identity, "anysearch");
   expect(host.textContent).toContain("# Search");
-  expect(host.textContent).toContain("use the CLI or plugin manager to install or uninstall");
+  expect(host.textContent).toContain("/Users/test/.claude/skills/anysearch/SKILL.md");
+  expect(host.textContent).toContain("To install or uninstall, use the CLI or plugin manager");
   expect(host.textContent).not.toContain("Delete");
 });
 
@@ -82,8 +84,11 @@ it("shows tenant versions and supports detail, disable, and rollback actions", a
   vi.mocked(getTenantSkill).mockResolvedValue({ skill_key: "review", name: "Review", version: 2, enabled: true, content_md: "# Current" });
 
   await render("skills");
+  await press("Your skills");
+  // One card for the skill; the older version is listed inside it.
+  expect(editor().querySelectorAll("article")).toHaveLength(1);
   expect(host.textContent).toContain("Current v2");
-  expect(host.textContent).toContain("History v1");
+  expect(host.textContent).toContain("Earlier versions 1");
 
   const viewButton = Array.from(editor().querySelectorAll("button")).find((item) => item.textContent?.includes("View details"))!;
   await act(async () => viewButton.click());
@@ -104,6 +109,17 @@ afterEach(() => { act(() => root.unmount()); vi.resetAllMocks(); vi.unstubAllGlo
 async function render(section: "memory" | "skills", currentIdentity = identity) {
   await act(async () => root.render(<I18nProvider><P2ManagementPanel identity={currentIdentity} section={section} /></I18nProvider>));
 }
+async function press(text: string, scope: ParentNode = editor()) {
+  const target = [...scope.querySelectorAll("button")].find((item) => item.textContent?.includes(text));
+  if (!target) throw new Error(`no button ${text}`);
+  await act(async () => target.click());
+}
+// Forms open on demand; a draft already open stays as it is.
+async function startDraft(section: "memory" | "skills", key?: string) {
+  if (section === "skills") await press("Your skills");
+  if (!editor().querySelector("form")) await press(section === "memory" ? "Add a memory" : "New skill");
+  if (key) fill("form input", key);
+}
 function editor() { return host.querySelector<HTMLDivElement>("div:not([hidden]) > .p2-management-panel")!; }
 function fill(selector: string, value: string) {
   const input = editor().querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
@@ -123,19 +139,18 @@ function pending<T>() {
 it("keeps unsaved Memory and Skills drafts independent in both directions", async () => {
   await render("memory");
   expect(listTenantSkills).not.toHaveBeenCalled();
-  fill("input", "memory-only");
+  await startDraft("memory", "memory-only");
   fill("textarea", "Memory draft");
   await render("skills");
-  expect(editor().querySelector("input")!.value).toBe("desktop-skill");
+  await startDraft("skills", "skill-only");
   expect(editor().querySelector("textarea")!.value).toBe("");
-  fill("input", "skill-only");
   fill("textarea", "# Skill draft");
   await render("memory");
-  expect(editor().querySelector("input")!.value).toBe("memory-only");
+  expect(editor().querySelector<HTMLInputElement>("form input")!.value).toBe("memory-only");
   expect(editor().querySelector("textarea")!.value).toBe("Memory draft");
   await render("skills");
   expect(editor().querySelector("textarea")!.value).toBe("# Skill draft");
-  await act(async () => editor().querySelector<HTMLButtonElement>("button.primary")!.click());
+  await act(async () => editor().querySelector<HTMLButtonElement>("form button.primary")!.click());
   expect(saveMemory).not.toHaveBeenCalled();
   expect(saveSkill).toHaveBeenCalledWith(identity, expect.objectContaining({ skill_key: "skill-only", content_md: "# Skill draft" }));
   await render("memory");
@@ -150,19 +165,21 @@ it.each(["memory", "skills"] as const)("keeps pending %s save/readback completio
   const list = section === "memory" ? vi.mocked(listMemories) : vi.mocked(listTenantSkills);
   save.mockReturnValueOnce(write.promise);
   await render(section);
+  await startDraft(section, "submitted");
   fill("textarea", "Submitted draft");
-  await act(async () => editor().querySelector<HTMLButtonElement>("button.primary")!.click());
+  await act(async () => editor().querySelector<HTMLButtonElement>("form button.primary")!.click());
   await render(other);
+  await startDraft(other, "other");
   fill("textarea", "Other unsaved draft");
   list.mockReturnValueOnce(readback.promise);
   await act(async () => write.resolve());
   expect(editor().querySelector("textarea")!.value).toBe("Other unsaved draft");
-  expect(editor().querySelector<HTMLButtonElement>("button.primary")!.disabled).toBe(false);
+  expect(editor().querySelector<HTMLButtonElement>("form button.primary")!.disabled).toBe(false);
   await act(async () => readback.resolve([]));
   expect(editor().querySelector("textarea")!.value).toBe("Other unsaved draft");
   expect(section === "memory" ? saveSkill : saveMemory).not.toHaveBeenCalled();
   await render(section);
-  expect(editor().querySelector("textarea")!.value).toBe("");
+  expect(editor().querySelector("form")).toBeNull();
 });
 
 it("does not move a late refresh error into the other section", async () => {
@@ -170,6 +187,7 @@ it("does not move a late refresh error into the other section", async () => {
   vi.mocked(listMemories).mockReturnValueOnce(read.promise);
   await render("memory");
   await render("skills");
+  await startDraft("skills", "late");
   fill("textarea", "Skill stays editable");
   await act(async () => read.reject(new Error("Memory unavailable")));
   expect(editor().textContent).not.toContain("Memory unavailable");
@@ -182,13 +200,43 @@ it("does not apply an old identity's pending save or readback to a new identity"
   const write = pending<void>();
   vi.mocked(saveMemory).mockReturnValueOnce(write.promise);
   await render("memory");
+  await startDraft("memory", "old");
   fill("textarea", "Old identity");
-  await act(async () => editor().querySelector<HTMLButtonElement>("button.primary")!.click());
+  await act(async () => editor().querySelector<HTMLButtonElement>("form button.primary")!.click());
   const next = { ...identity, userId: "other-user" };
   await render("memory", next);
+  await startDraft("memory", "new");
   fill("textarea", "New identity");
   vi.mocked(listMemories).mockClear();
   await act(async () => write.resolve());
   expect(listMemories).not.toHaveBeenCalled();
   expect(editor().querySelector("textarea")!.value).toBe("New identity");
+});
+
+it("filters local skills by text and source", async () => {
+  vi.mocked(listLocalSkills).mockResolvedValue([
+    { name: "anysearch", path: "/a", description: "Search the web", source: "user" },
+    { name: "deploy", path: "/b", description: "Ship it", source: "project" },
+    { name: "review", path: "/c", description: "Check code", source: "user", plugin: "quality" }
+  ]);
+  await render("skills");
+  const names = () => [...editor().querySelectorAll("article h4")].map((node) => node.textContent);
+  fill('input[type="search"]', "ship");
+  expect(names()).toEqual(["deploy"]);
+  fill('input[type="search"]', "");
+  const filter = editor().querySelector("select")!;
+  act(() => { filter.value = "plugin"; filter.dispatchEvent(new Event("change", { bubbles: true })); });
+  expect(names()).toEqual(["review"]);
+});
+
+it("edits a memory in place, keeps its category and warns before replacing another", async () => {
+  vi.mocked(listMemories).mockResolvedValue([{ memory_key: "project.style", content: "One commit, one thing", category: "project" }] as never);
+  await render("memory");
+  await press("Edit");
+  expect(editor().querySelector<HTMLInputElement>("form input")!.disabled).toBe(true);
+  fill("textarea", "Changed");
+  await press("Save");
+  expect(saveMemory).toHaveBeenCalledWith(identity, expect.objectContaining({ memory_key: "project.style", content: "Changed", category: "project" }));
+  await startDraft("memory", "project.style");
+  expect(editor().textContent).toContain("saving replaces it");
 });

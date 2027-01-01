@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, Loader2, LogIn, ShieldAlert, TriangleAlert } from "lucide-react";
 import { ApiError, apiRequest, cancelFreeModelLogin, getFreeModelLogin, getFreeModels, startFreeModelLogin, type FreeModelLoginStart, type FreeModelLoginStatus, type FreeModelProvider } from "../../lib/api";
 import { useI18n, type Language } from "../../lib/i18n";
@@ -113,10 +113,8 @@ function useProviderLogin(identity: IdentityConfig, slug: string, onKey: (key: s
   return { state, start, cancel };
 }
 
-function freeSummary(t: (s: string) => string, provider: FreeModelProvider): string {
-  const type = provider.free?.type === "permanent" ? t("长期免费") : provider.free?.type === "daily" ? t("每日额度") : t("免费方式未核实");
-  return provider.recommended_model?.id ? `${type} · ${provider.recommended_model.id}` : type;
-}
+// Letter tiles in each service's own hue; no third-party logo is bundled.
+const HUES: Record<string, string> = { "zhipu-glm": "#3450c8", siliconflow: "#7a4bd6", modelscope: "#5b4be0", "google-ai-studio": "#1677c8", groq: "#d9480f", openrouter: "#4a5160", "nvidia-nim": "#4d7c0f" };
 
 function FreeModelCard({ provider, draft, verification, pending, onVerify }: {
   provider: FreeModelProvider; draft: GlobalSettingsDraft; verification?: Verification;
@@ -134,8 +132,7 @@ function FreeModelCard({ provider, draft, verification, pending, onVerify }: {
   const isPrimary = Boolean(baseURL) && trimSlash(settingsValue(draft.doc, ["baseURL"])) === baseURL && Boolean(settingsValue(draft.doc, ["model"]));
   const inChain = Array.isArray(fallbacks) && fallbacks.some((item) => settingsValue(item, ["name"]) === provider.slug);
   const connected = isPrimary || inChain;
-  // Until the user chooses, the key form shows only for paste-only providers that are not connected yet.
-  const showKey = keyChoice ?? (!hasLogin && !connected);
+  const showKey = keyChoice ?? false;
   const requirements = provider.requirements ?? {};
   const busy = draft.busy || pending;
   const canUse = Boolean(model && draft.doc) && !busy;
@@ -148,32 +145,31 @@ function FreeModelCard({ provider, draft, verification, pending, onVerify }: {
   const loginFailure = login.state.phase === "failed"
     ? t(login.state.reason === "open_failed" ? "打开登录页失败，请改用粘贴 Key。" : LOGIN_FAILURE[login.state.reason] ?? LOGIN_FAILURE.exchange_failed)
     : "";
-  return <article className={`free-model-card${connected ? " is-connected" : ""}`} data-slug={provider.slug} aria-label={provider.name}>
+  const name = provider.name ?? "";
+  return <article className={`settings-card free-model-card${connected ? " is-connected" : ""}`} data-slug={provider.slug} aria-label={name}>
     <header>
-      <div className="free-model-title">
-        <h4>{provider.name}</h4>
-        <span className="free-model-summary">{freeSummary(t, provider)}</span>
-      </div>
-      {provider.unverified && <span className="free-model-badge">{t("未核实")}</span>}
-      <span className={`free-model-status${connected ? " is-on" : ""}`}>{isPrimary ? t("已配置为主模型") : inChain ? t("已在备用链中") : t("未配置")}</span>
+      <span className="settings-tile" aria-hidden="true" style={{ "--tile": HUES[provider.slug ?? ""] } as React.CSSProperties}>{[...name][0]}</span>
+      <h4 title={name}>{name}</h4>
+      <span className={`settings-state${connected ? " is-on" : ""}`}>{isPrimary ? t("已配置为主模型") : inChain ? t("已在备用链中") : t("未配置")}</span>
     </header>
-    {provider.slug === GOOGLE_SLUG && <p className="free-model-region" role="note"><ShieldAlert size={15} />{t("地区限制：中国大陆不支持，请勿在中国大陆使用。")}</p>}
-
-    {hasLogin && <div className="free-model-login">
-      {login.state.phase === "waiting"
-        ? <><span role="status" className="free-model-waiting"><Loader2 size={14} className="free-model-spin" />{t("已在浏览器打开登录页，登录并授权后会自动回到这里…")}</span>
-          <button type="button" onClick={login.cancel}>{t("取消")}</button></>
-        : <><button type="button" className={connected ? "free-model-login-button" : "primary free-model-login-button"} disabled={!canUse} onClick={() => void login.start()}><LogIn size={14} />{t(busy ? "验证中…" : connected ? "重新登录" : "一键登录")}</button>
-          {!showKey && <button type="button" className="free-model-link" onClick={() => setShowKey(true)}>{t(connected ? "更换 Key" : "改用粘贴 Key")}</button>}</>}
-    </div>}
+    <div className="settings-tags"><span className={provider.free?.type === "permanent" || provider.free?.type === "daily" ? "is-free" : undefined}>{provider.free?.type === "permanent" ? t("长期免费") : provider.free?.type === "daily" ? t("每日额度") : t("免费方式未核实")}</span>{provider.unverified && <span>{t("未核实")}</span>}</div>
+    <p className="free-model-id">{model?.id ?? t("没有可用的推荐模型。")}</p>
+    {provider.slug === GOOGLE_SLUG && <p className="free-model-region" role="note"><ShieldAlert size={14} />{t("中国大陆不支持，请勿在中国大陆使用。")}</p>}
+    {login.state.phase === "waiting" ? <div className="settings-actions"><span role="status" className="free-model-waiting"><Loader2 size={14} className="settings-spin" />{t("已在浏览器打开登录页，登录并授权后会自动回到这里…")}</span><button type="button" onClick={login.cancel}>{t("取消")}</button></div>
+      : showKey ? null : <div className="settings-actions">
+        {hasLogin && <button type="button" className={connected ? undefined : "primary"} disabled={!canUse} onClick={() => void login.start()}><LogIn size={13} />{t(busy ? "验证中…" : connected ? "重新登录" : "一键登录")}</button>}
+        <button type="button" className={hasLogin ? "settings-link" : undefined} disabled={!canUse} onClick={() => setShowKey(true)}>{t(connected ? "更换 Key" : hasLogin ? "改用粘贴 Key" : "填写 Key")}</button>
+      </div>}
     {loginFailure && <p className="global-settings-error" role="alert">{loginFailure}</p>}
 
-    {!hasLogin && !showKey && <div className="free-model-login"><button type="button" className="free-model-link" onClick={() => setShowKey(true)}>{t("更换 Key")}</button></div>}
-    {showKey && <div className="free-model-verify">
-      <button type="button" onClick={() => void openSignup()}><ExternalLink size={14} />{t("打开注册页")}</button>
-      <input type="password" autoComplete="off" spellCheck={false} aria-label={`${t("粘贴 API Key")} · ${provider.name}`} placeholder={t("粘贴 API Key")} value={key} onChange={(event) => setKey(event.target.value)} />
-      <button type="button" className={hasLogin ? undefined : "primary"} disabled={!canUse || !key.trim()} onClick={() => void onVerify(provider, key.trim()).then((ok) => { if (ok) setKey(""); })}>{t(busy ? "验证中…" : "验证并使用")}</button>
-    </div>}
+    {showKey && <form className="free-model-verify" onSubmit={(event) => { event.preventDefault(); if (canUse && key.trim()) void onVerify(provider, key.trim()).then((ok) => { if (ok) { setKey(""); setShowKey(null); } }); }}>
+      <input type="password" autoComplete="off" spellCheck={false} aria-label={`${t("粘贴 API Key")} · ${name}`} placeholder={t("粘贴 API Key")} value={key} onChange={(event) => setKey(event.target.value)} />
+      <div className="settings-actions">
+        <button type="submit" className="primary" disabled={!canUse || !key.trim()}>{t(busy ? "验证中…" : "验证并使用")}</button>
+        <button type="button" className="settings-link" onClick={() => void openSignup()}>{t("获取 Key")}<ExternalLink size={12} /></button>
+        <button type="button" className="settings-link" onClick={() => { setKey(""); setShowKey(null); }}>{t("收起")}</button>
+      </div>
+    </form>}
     {openError && <p className="global-settings-error" role="alert">{t("打开注册页失败，请手动访问供应商官网。")}</p>}
 
     {verification && <div role="status" className={verification.ok ? "global-settings-success" : "global-settings-error"}>
@@ -197,7 +193,7 @@ function FreeModelCard({ provider, draft, verification, pending, onVerify }: {
   </article>;
 }
 
-export function FreeModelCatalog({ draft }: { draft: GlobalSettingsDraft }) {
+export function FreeModelCatalog({ draft, custom }: { draft: GlobalSettingsDraft; custom?: ReactNode }) {
   const t = useFreeModelText();
   const { language } = useI18n();
   const [providers, setProviders] = useState<FreeModelProvider[] | null>(null);
@@ -261,11 +257,11 @@ export function FreeModelCatalog({ draft }: { draft: GlobalSettingsDraft }) {
   }
 
   const sorted = providers ? sortFreeProviders(providers, language) : [];
-  return <section className="free-model-catalog" aria-label={t("免费模型")}>
-    <h3>{t("免费模型")}</h3>
-    <p>{t("点「一键登录」或粘贴 Key，验证通过后自动设为可用模型。目录为内置快照，以供应商官方页面为准。")}</p>
+  return <section className="free-model-catalog" aria-label={t("添加模型服务")}>
+    <h3 className="settings-subtitle">{t("添加模型服务")}</h3>
+    <p className="settings-lead">{t("下面这些有免费额度。登录或填写 Key，验证通过后自动设为可用；额度以官方页面为准。")}</p>
     {providers === null && !loadError && <p role="status">{t("正在读取免费模型目录…")}</p>}
     {loadError && <div className="global-settings-error" role="alert"><span>{t("无法读取免费模型目录，请稍后重试。")}</span><button type="button" onClick={load}>{t("重试")}</button></div>}
-    <div className="free-model-list">{sorted.map((provider) => <FreeModelCard key={provider.slug} provider={provider} draft={draft} verification={results[provider.slug ?? ""]} pending={pendingSave?.slug === provider.slug} onVerify={verify} />)}</div>
+    <div className="settings-grid">{sorted.map((provider) => <FreeModelCard key={provider.slug} provider={provider} draft={draft} verification={results[provider.slug ?? ""]} pending={pendingSave?.slug === provider.slug} onVerify={verify} />)}{custom}</div>
   </section>;
 }

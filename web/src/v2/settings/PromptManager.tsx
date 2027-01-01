@@ -42,7 +42,7 @@ export function PromptManager({ identity }: { identity: IdentityConfig }) {
     <div className="settings-toolbar">
       {items?.length ? <label className="settings-search"><Search size={14} aria-hidden="true" /><input type="search" value={query} aria-label={zh ? "搜索提示词" : "Search prompts"} placeholder={zh ? "搜索提示词" : "Search prompts"} onChange={(event) => setQuery(event.target.value)} /></label> : null}
       <span className="settings-lead">{zh ? "在输入框里选用，选完还能再改。" : "Pick one in the message box; you can still edit it there."}</span>
-      <button type="button" className="primary" disabled={busy || edit?.id === 0} onClick={() => setEdit(BLANK)}><Plus size={15} />{zh ? "新建提示词" : "New prompt"}</button>
+      <button type="button" className="settings-new" disabled={busy || edit?.id === 0} onClick={() => setEdit(BLANK)}><Plus size={15} />{zh ? "新建提示词" : "New prompt"}</button>
     </div>
     {error ? <p className="settings-error" role="alert">{error}</p> : null}
     {edit ? <form className="settings-editor" aria-label={edit.id ? (zh ? "编辑提示词" : "Edit prompt") : (zh ? "新建提示词" : "New prompt")} onSubmit={(event) => { event.preventDefault(); void save(); }}>

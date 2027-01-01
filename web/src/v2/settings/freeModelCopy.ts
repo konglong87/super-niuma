@@ -2,8 +2,8 @@ import { useI18n } from "../../lib/i18n";
 
 // Chinese is the source text; English is looked up by the Chinese key.
 const english: Record<string, string> = {
-  "免费模型": "Free models",
-  "点「一键登录」或粘贴 Key，验证通过后自动设为可用模型。目录为内置快照，以供应商官方页面为准。": "Click Sign in, or paste a key. Once verified, the model is set up for you. The catalog is a built-in snapshot; the provider's official pages are authoritative.",
+  "添加模型服务": "Add a model service",
+  "下面这些有免费额度。登录或填写 Key，验证通过后自动设为可用；额度以官方页面为准。": "These come with a free allowance. Sign in or add a key; once verified, the model is ready to use. See the official pages for current limits.",
   "一键登录": "Sign in",
   "改用粘贴 Key": "Paste a key instead",
   "重新登录": "Sign in again",
@@ -30,8 +30,10 @@ const english: Record<string, string> = {
   "OpenAI 兼容接口未核实。": "OpenAI-compatible API is not verified.",
   "没有可用的推荐模型。": "No recommended model is available.",
   "推荐模型的工具调用支持未核实。": "Tool calling of the recommended model is not verified.",
-  "地区限制：中国大陆不支持，请勿在中国大陆使用。": "Region limit: mainland China is not supported.",
-  "打开注册页": "Open sign-up page",
+  "中国大陆不支持，请勿在中国大陆使用。": "Not supported in mainland China.",
+  "填写 Key": "Add a key",
+  "获取 Key": "Get a key",
+  "收起": "Close",
   "打开注册页失败，请手动访问供应商官网。": "Could not open the sign-up page. Please visit the provider's website manually.",
   "粘贴 API Key": "Paste API key",
   "验证并使用": "Verify and use",

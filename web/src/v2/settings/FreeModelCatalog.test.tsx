@@ -40,7 +40,7 @@ async function render(language: "zh" | "en" = "zh") {
 }
 const card = (slug: string) => host.querySelector<HTMLElement>(`[data-slug="${slug}"]`)!;
 async function verify(slug: string, key = "sk-secret") {
-  const change = [...card(slug).querySelectorAll("button")].find((b) => b.textContent === "更换 Key");
+  const change = [...card(slug).querySelectorAll("button")].find((b) => b.textContent === "更换 Key" || b.textContent === "填写 Key");
   if (change) await act(async () => { change.click(); });
   const input = card(slug).querySelector<HTMLInputElement>('input[type="password"]')!;
   await act(async () => {
@@ -123,12 +123,15 @@ describe("FreeModelCatalog", () => {
   it("puts overseas providers first in the English UI", async () => {
     await render("en");
     expect([...host.querySelectorAll<HTMLElement>("article")][0].dataset.slug).toBe("google-ai-studio");
-    expect(host.textContent).toContain("Free models");
+    expect(host.textContent).toContain("Add a model service");
   });
 
   it("opens the sign-up page and reports a failure", async () => {
     await render();
-    const open = () => [...card("zhipu-glm").querySelectorAll("button")].find((b) => b.textContent?.includes("打开注册页"))!;
+    const find = (text: string) => [...card("zhipu-glm").querySelectorAll("button")].find((b) => b.textContent?.includes(text))!;
+    expect(card("zhipu-glm").querySelector('input[type="password"]')).toBeNull();
+    await act(async () => { find("填写 Key").click(); });
+    const open = () => find("获取 Key");
     await act(async () => { open().click(); });
     expect(openExternalURL).toHaveBeenCalledWith("https://zhipu-glm.example/signup");
     expect(card("zhipu-glm").querySelector('[role="alert"]')).toBeNull();
@@ -210,7 +213,7 @@ describe("one-click sign-in", () => {
   }
   async function tick() { await act(async () => { await vi.advanceTimersByTimeAsync(1600); }); }
 
-  it("hides the key field until asked and shows it for providers without sign-in", async () => {
+  it("hides the key field until asked", async () => {
     await render();
     expect(card("openrouter").querySelector('input[type="password"]')).toBeNull();
     await act(async () => { button("改用粘贴 Key").click(); });

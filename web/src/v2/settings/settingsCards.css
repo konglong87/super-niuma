@@ -60,3 +60,16 @@
 .webui2-settings-center .settings-editor .settings-editor-switch { display: flex; align-items: center; gap: 10px; color: var(--webui2-text); }
 .webui2-settings-center .settings-editor > .settings-actions { justify-content: flex-end; }
 @media (max-width: 700px) { .webui2-settings-center .settings-editor { grid-template-columns: minmax(0, 1fr); } }
+.webui2-settings-center .settings-toolbar > .settings-filter { flex: 0 0 auto; width: auto; min-width: 120px; height: 34px; min-height: 34px; padding: 6px 30px 6px 10px; }
+.webui2-settings-center .settings-toolbar .settings-actions button { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.webui2-settings-center .settings-toolbar .settings-actions .settings-icon-button { padding: 0; }
+.webui2-settings-center .settings-new { background: var(--webui2-text); border-color: var(--webui2-text); color: var(--webui2-surface); }
+.webui2-settings-center .settings-new:hover:not(:disabled) { background: color-mix(in srgb, var(--webui2-text) 86%, var(--webui2-surface)); }
+.webui2-settings-center .settings-card.is-open { grid-column: 1 / -1; }
+.webui2-settings-center .settings-detail { display: grid; gap: 8px; min-width: 0; font-size: 12px; }
+.webui2-settings-center .settings-detail p { margin: 0; color: var(--webui2-text-muted); overflow-wrap: anywhere; }
+.webui2-settings-center .settings-detail pre { max-height: 360px; margin: 0; overflow: auto; padding: 12px; border-radius: var(--webui2-radius-md); background: var(--webui2-surface-muted); font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.webui2-settings-center .settings-history { color: var(--webui2-text-muted); font-size: 12px; }
+.webui2-settings-center .settings-history summary { cursor: pointer; }
+.webui2-settings-center .settings-history ul { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.webui2-settings-center .settings-history li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

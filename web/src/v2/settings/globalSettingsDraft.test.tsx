@@ -27,12 +27,10 @@ let draft: GlobalSettingsDraft;
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
 // The model pages are settings sidebar sub-items; the harness plays the sidebar.
-let modelSection: ModelDocumentSection = "models";
 let goTo: (section: ModelDocumentSection) => void = () => undefined;
 function Observer({ view, currentIdentity = identity, enabled = true }: { view?: "models" | "json"; currentIdentity?: IdentityConfig; enabled?: boolean }) {
   draft = useGlobalSettingsDraft(currentIdentity, enabled);
   const [section, setSection] = useState<ModelDocumentSection>("models");
-  modelSection = section;
   goTo = setSection;
   return view ? <I18nProvider><SettingsDocumentPanel draft={draft} view={view} modelSection={section} onModelNavigate={setSection} /></I18nProvider> : null;
 }
@@ -40,12 +38,14 @@ function Observer({ view, currentIdentity = identity, enabled = true }: { view?:
 async function render(view?: "models" | "json", currentIdentity = identity) {
   await act(async () => root.render(<Observer view={view} currentIdentity={currentIdentity} />));
 }
+function editPrimary(): void {
+  act(() => host.querySelector<HTMLButtonElement>('.model-status button[aria-expanded="false"]')!.click());
+}
 function openAdvancedModelEditor(): void {
   act(() => goTo("models-advanced"));
 }
 
 beforeEach(() => {
-  modelSection = "models";
   const storage = new Map<string, string>();
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => storage.get(key) ?? null,
@@ -75,8 +75,10 @@ describe("shared global settings draft", () => {
     await render("models");
     expect(host.textContent).not.toMatch(/[\u3400-\u9fff]/);
     const quick = host.querySelector('.model-settings-form')!;
-    expect(quick.querySelectorAll("input")).toHaveLength(3);
-    expect(quick.textContent).toContain("Catalog connection not tested");
+    expect(quick.querySelector('.model-quick-form')).toBeNull(); // The form opens on demand.
+    editPrimary();
+    expect(quick.querySelectorAll('.model-quick-form input')).toHaveLength(3);
+    expect(quick.textContent).toContain("Not tested");
     expect(quick.textContent).not.toContain("Needs setup"); // Env credentials may be present.
     expect(quick.querySelector('.model-status-icon')?.getAttribute("data-result")).toBe("unknown");
     const saves = () => [...host.querySelectorAll("button")].filter(b => b.textContent === "Save changes").length;
@@ -91,20 +93,20 @@ describe("shared global settings draft", () => {
     await render("models");
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, kind: "catalog_connection", message: "backup ok" }));
     await act(async () => { await draft.testProvider("backup"); });
-    expect(host.querySelector('.model-status')?.textContent).toContain("尚未测试目录连接");
+    expect(host.querySelector('.model-status')?.textContent).toContain("尚未测试");
     expect(host.querySelector('.model-status')?.textContent).not.toContain("backup ok");
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, kind: "catalog_connection", message: "catalog only" }));
     await act(async () => { await draft.testProvider(); });
     expect(host.querySelector('.model-status')?.textContent).toContain("模型目录可访问");
-    expect(host.querySelector('.model-connection-test')?.textContent).toContain("探测是否支持工具调用");
     act(() => draft.setField(["model"], "new-draft-model"));
-    expect(host.querySelector('.model-status')?.textContent).toContain("尚未测试目录连接");
+    expect(host.querySelector('.model-status')?.textContent).toContain("尚未测试");
   });
 
   it("supports Auth Token-only and unknown providers without mutating hidden settings", async () => {
     const doc = { ...fixture, provider: "custom-provider", authToken: SETTINGS_SECRET_SENTINEL };
     fetchMock.mockResolvedValueOnce(jsonResponse(snapshot(doc)));
     await render("models");
+    editPrimary();
     const quick = host.querySelector('.model-settings-form')!;
     expect(quick.querySelector<HTMLInputElement>('input[aria-label="Auth Token"]')?.type).toBe("password");
     expect(quick.querySelector('input[aria-label="API Key"]')).toBeNull();
@@ -124,21 +126,27 @@ describe("shared global settings draft", () => {
     act(() => host.querySelectorAll<HTMLButtonElement>(".global-settings-provider-list button")[1].click());
     expect(host.querySelector(".global-settings-provider-heading")?.textContent).toContain("backup");
     act(() => goTo("models"));
+    editPrimary();
     act(() => host.querySelector<HTMLButtonElement>(".model-advanced-hint > button")!.click());
     expect(host.querySelector(".global-settings-provider-heading")?.textContent).toContain("全局主模型");
     expect(draft.dirty).toBe(false);
   });
 
-  it("opens the requested capability page without enabling it", async () => {
+  it("shows who answers on failure, reorders and switches it, and saves that by itself", async () => {
+    const doc = { ...fixture, model: "main", fallback: { enabled: false, providers: [{ name: "a", model: "ma" }, { name: "b", model: "mb" }] } };
+    let stored: SettingsDoc = doc;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith("/validate")) return jsonResponse({ valid: true, issues: [] });
+      if (init?.method === "PUT") { stored = JSON.parse(String(init.body)); return jsonResponse({ saved: true }); }
+      return String(input).endsWith("/runtime/settings") ? jsonResponse(snapshot(stored, `r${JSON.stringify(stored).length}`)) : jsonResponse({});
+    });
     await render("models");
-    const quick = host.querySelector('.model-settings-form')!;
-    const computer = [...quick.querySelectorAll<HTMLButtonElement>('.model-capability-list button')][1];
-    act(() => computer.click());
-    expect(modelSection).toBe("models-computer");
-    expect(host.querySelector(".model-settings-form")?.getAttribute("data-section")).toBe("models-computer");
-    expect(draft.doc).toEqual(fixture);
-    expect(draft.dirty).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const names = () => [...host.querySelectorAll(".model-fallback .settings-order strong")].map((node) => node.textContent);
+    expect(names()).toEqual(["主模型 main", "a", "b"]);
+    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="往前移 b"]')!.click());
+    expect(names()).toEqual(["主模型 main", "b", "a"]);
+    act(() => host.querySelector<HTMLInputElement>('.model-fallback input[role="switch"]')!.click());
+    await vi.waitFor(() => expect(stored.fallback).toEqual({ enabled: true, providers: [{ name: "b", model: "mb" }, { name: "a", model: "ma" }] }));
   });
 
   it("updates form and JSON in both directions while retaining unknown fields and masked env keys", async () => {
