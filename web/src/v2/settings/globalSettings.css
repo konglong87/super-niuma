@@ -39,7 +39,6 @@ html :where(.global-settings-panel) button:where(:hover:not(:disabled):not(.prim
 .global-settings-callout p { color: var(--webui2-text-muted); font-size: 11px; line-height: 1.6; margin: 4px 0 0; }
 .global-settings-computer-routes-head { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; }
 .global-settings-computer-routes-head strong { font-size: 12px; font-weight: 600; }
-.global-settings-computer-routes-head span { color: var(--webui2-text-muted); font-size: 11px; }
 .global-settings-computer-routes { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .global-settings-computer-route { align-items: center; border: 1px solid var(--webui2-border); border-radius: 8px; cursor: pointer; display: flex; gap: 8px; min-height: 38px; min-width: 0; padding: 6px 10px; transition: border-color .15s ease, background .15s ease; }
 .global-settings-computer-route:hover { background: var(--webui2-surface-muted); }

@@ -1,6 +1,7 @@
 /* Shared building blocks of the settings pages: cards, order strip, toolbar, save bar. */
 .webui2-settings-center .settings-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
 .webui2-settings-center .settings-toolbar > .settings-search { flex: 1 1 220px; max-width: 360px; }
+.webui2-settings-center .settings-toolbar > .settings-actions,
 .webui2-settings-center .settings-toolbar > :last-child:not(:first-child) { margin-left: auto; }
 .webui2-settings-center .settings-search { position: relative; display: block; min-width: 0; font-weight: 400; }
 .webui2-settings-center .settings-search > svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--webui2-text-muted); pointer-events: none; }

@@ -1,12 +1,31 @@
 import { Check, Loader2, RotateCcw, Save } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../lib/i18n";
 import { useGlobalSettingsText } from "./globalSettingsCopy";
 import type { GlobalSettingsDraft } from "./globalSettingsDraft";
+
+const SAVED_MESSAGE_MS = 4000;
+
+/** True for a moment after a save ends while this page is open; not for a save made on another page. */
+function useJustSaved(saved: boolean): boolean {
+  const before = useRef(saved);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const ended = saved && !before.current;
+    before.current = saved;
+    setShown(ended);
+    if (!ended) return;
+    const timer = window.setTimeout(() => setShown(false), SAVED_MESSAGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
+  return shown;
+}
 
 /** Problems with the shared settings draft, and a bar that appears only while there is something to say. */
 export function SettingsSaveBar({ draft, pending = false, savedText }: { draft: GlobalSettingsDraft; pending?: boolean; savedText?: string }) {
   const t = useGlobalSettingsText();
   const zh = useI18n().language === "zh";
+  const justSaved = useJustSaved(draft.saved);
   const saving = pending || draft.operation === "save" || draft.operation === "validate";
   const discard = (): void => { if (window.confirm(t("放弃未保存的修改，恢复到上次读取的配置？"))) draft.reset(); };
   return <>
@@ -17,7 +36,7 @@ export function SettingsSaveBar({ draft, pending = false, savedText }: { draft: 
         : draft.dirty ? <><span>{zh ? "有未保存的修改" : "Unsaved changes"}</span>
           <button type="button" disabled={draft.busy} onClick={discard}>{zh ? "放弃" : "Discard"}</button>
           <button type="button" className="primary" disabled={draft.busy || !draft.doc || draft.conflict} onClick={() => void draft.save()}><Save size={14} />{t("保存更改")}</button></>
-          : draft.saved ? <span><Check size={14} />{savedText ?? (zh ? "已保存，从下一次任务开始生效。" : "Saved. Applies from the next task.")}</span> : null}
+          : justSaved ? <span><Check size={14} />{savedText ?? (zh ? "已保存，从下一次任务开始生效。" : "Saved. Applies from the next task.")}</span> : null}
     </div>
   </>;
 }

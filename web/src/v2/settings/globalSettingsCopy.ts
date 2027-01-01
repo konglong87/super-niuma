@@ -31,7 +31,6 @@ const english: Record<string, string> = {
   "继承默认模型": "Inherit default model", "添加供应商": "Add provider",
   "请先在上方配置主模型或备用模型。": "Configure a primary or fallback model above first.",
   "桌面截图只会发给下面开启的模型，它们需要能看图；没开启的备用模型不会收到截图。": "Desktop screenshots go only to the models switched on below, which must be able to read images. Fallback models that are off never receive them.",
-  "保存后，运行中的服务可能需要重启。": "Running services may need a restart after saving.",
   "Computer Use 视觉路由": "Computer Use visual routes",
   "主模型": "Primary model", "未配置模型": "Model not configured", "继承主模型": "Inherits primary model",
   "需要模型": "Model required",

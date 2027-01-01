@@ -7,8 +7,8 @@
   },
   "web/src/v2/WebUIV2App.tsx": {
     "baseline_sha256": "b8cb327f534c309b89cd91451876ac08a4d8d5ad7e11f9ac6b4ca93d74e39e4b",
-    "reviewed_sha256": "ca5964448b26513f62e642462c1d352a0ed3374cb8a8cc8936d49d3778ec94db",
-    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings; plus the Super header, team page and work-order view refresh wiring and the desktop pet clearing of controls on non-conversation pages; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. The details column is reserved only while a session is selected, so the home composer stays centred.",
+    "reviewed_sha256": "233fc7efc34d91863980fb239ee8e37e4c7f4d2774c9fa1efcb50efbed06d79e",
+    "reason": "Desktop-only pane visibility and navigation composition, plus pausing the hidden Super panel's polling; existing Session components stay mounted; plus a primary Get a free model button in the first-run dialog that opens model settings; plus the Super header, team page and work-order view refresh wiring and the desktop pet clearing of controls on non-conversation pages; Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. The details column is reserved only while a session is selected, so the home composer stays centred. Desktop typing correction off, short-lived saved message and settings fixes from the desktop acceptance.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/SessionSidebar.tsx": {
@@ -109,8 +109,8 @@
   },
   "web/src/v2/settings/globalSettingsCopy.ts": {
     "baseline_sha256": "2f77f119e633a3f8664cc7f55e1719af9ba90adb704516d0ee54d17fe1996af3",
-    "reviewed_sha256": "15682788c25da7595ba0d588857206d54221ba9872da1119d5c4d2d285dc5d91",
-    "reason": "Free model onboarding: Updated provider test copy. Computer Use model routes: compact multi-column grid, one line per model with a capsule switch, deduplicated names, enabled count above the list, merged explanation. Settings pages refresh: shared control styles, navigation search, self-saving switches and the prompts list. Settings pages refresh: gateway, health, images, background and pet pages in plain words with self-saving switches. Settings pages refresh: agent, team, Feishu, service, storage and configuration pages in plain words, without repeated titles.",
+    "reviewed_sha256": "a4536ce3ad6426091ee916d88221fd7a6b82e8a28f16bf3476cc6f1082712526",
+    "reason": "Free model onboarding: Updated provider test copy. Computer Use model routes: compact multi-column grid, one line per model with a capsule switch, deduplicated names, enabled count above the list, merged explanation. Settings pages refresh: shared control styles, navigation search, self-saving switches and the prompts list. Settings pages refresh: gateway, health, images, background and pet pages in plain words with self-saving switches. Settings pages refresh: agent, team, Feishu, service, storage and configuration pages in plain words, without repeated titles. Desktop typing correction off, short-lived saved message and settings fixes from the desktop acceptance.",
     "verification": "web unit tests; web vitest settings+ui (96 passing incl. route grid tests) + tsc + Desktop build checked by the user"
   },
   "web/src/v2/settings/globalSettingsDraft.test.tsx": {
@@ -163,8 +163,8 @@
   },
   "web/src/v2/WebUIV2App.test.tsx": {
     "baseline_sha256": "a84621c71850a411ca987e3b06bb2f63ae1a6142e7f4252c1c75d32f8daec8bb",
-    "reviewed_sha256": "842fface677cf03789c07f2cfc6cbacd33dd06f5eae9a372d56fd1245b98496e",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Plus a test that the home page reserves no details column. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Settings groups open and close independently; only the current page's group is drawn bold. Settings pages refresh: shared control styles, navigation search, self-saving switches and the prompts list.",
+    "reviewed_sha256": "583dce35045dfb52f7b209f9216e3b1b34ad6a01d30aa9d915cd3282cee67e4f",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Desktop UX upgrade P2: seven settings groups with an Advanced group, inline model picker on the home composer. Plus a test that the home page reserves no details column. The model settings tabs became Models sidebar sub-items (quick setup, advanced, computer use, images, gateway), each with its own route. Settings groups open and close independently; only the current page's group is drawn bold. Settings pages refresh: shared control styles, navigation search, self-saving switches and the prompts list. Desktop typing correction off, short-lived saved message and settings fixes from the desktop acceptance.",
     "verification": "web vitest (1105 passing) + typecheck + settings/home Playwright e2e + native Desktop screenshots"
   },
   "web/src/v2/components/TaskFirstHomePage.tsx": {
@@ -217,8 +217,8 @@
   },
   "web/src/v2/settings/globalSettings.css": {
     "baseline_sha256": "c5473f7c345cd4d1275a51e595714734685b6f5aa64e2425cf0404df22a6fb46",
-    "reviewed_sha256": "a19b6c09fee23d144ce4c2f484f1d30ca08d52fe3cb287cd9ecc68005d642471",
-    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Pet menu stays inside the themed page. Computer Use model routes: compact multi-column grid, one line per model with a capsule switch, deduplicated names, enabled count above the list, merged explanation. Settings pages refresh: shared control styles, navigation search, self-saving switches and the prompts list.",
+    "reviewed_sha256": "51a4bf30457d25f25e88103257e824061baa0b3931576ec58efce4618b56f506",
+    "reason": "Desktop UX upgrade P0: one accent and neutral tokens, 14px body, unified buttons, plain-language labels, simpler home; Pet menu stays inside the themed page. Computer Use model routes: compact multi-column grid, one line per model with a capsule switch, deduplicated names, enabled count above the list, merged explanation. Settings pages refresh: shared control styles, navigation search, self-saving switches and the prompts list. Desktop typing correction off, short-lived saved message and settings fixes from the desktop acceptance.",
     "verification": "web vitest (1107 passing) + pet Playwright e2e + native Desktop check; web vitest settings+ui (96 passing incl. route grid tests) + tsc + Desktop build checked by the user"
   },
   "web/src/v2/settings/settingsCenter.css": {
@@ -307,8 +307,8 @@
   },
   "web/src/v2/settings/ModelComputerSettings.tsx": {
     "baseline_sha256": "97c074319b1724b840c4e0381fe4e935fc8de4c8e5543e481326482032781797",
-    "reviewed_sha256": "fc9b58f8393313671e4cdad9a00a6903134fcbbb08db9e36bcf2b4c132c3e56a",
-    "reason": "Desktop UX upgrade: Computer Use model routes: compact multi-column grid, one line per model with a capsule switch, deduplicated names, enabled count above the list, merged explanation. Settings pages refresh: shared control styles, navigation search, self-saving switches and the prompts list.",
+    "reviewed_sha256": "0d23c69abe9a0a5be99dbe7d4f512fba662ad848ffa5f6339887af7447dd06a9",
+    "reason": "Desktop UX upgrade: Computer Use model routes: compact multi-column grid, one line per model with a capsule switch, deduplicated names, enabled count above the list, merged explanation. Settings pages refresh: shared control styles, navigation search, self-saving switches and the prompts list. Desktop typing correction off, short-lived saved message and settings fixes from the desktop acceptance.",
     "verification": "web vitest settings+ui (96 passing incl. route grid tests) + tsc + Desktop build checked by the user"
   },
   "internal/config/config.go": {

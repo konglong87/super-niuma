@@ -31,9 +31,9 @@ function bucketLabel(b: UsageBucket, step: "hour" | "day"): string {
   return step === "hour" ? `${String(d.getHours()).padStart(2, "0")}:00` : `${d.getMonth() + 1}/${d.getDate()}`;
 }
 
-/** Round the axis maximum up to 1, 2 or 5 times a power of ten. */
+/** Round the axis maximum up to 1, 2 or 5 times a power of ten; at least 10, so an empty chart has three different ticks. */
 export function niceMax(value: number): number {
-  if (value <= 0) return 1;
+  if (value <= 10) return 10;
   const power = 10 ** Math.floor(Math.log10(value));
   return [1, 2, 5, 10].map((m) => m * power).find((m) => m >= value) ?? 10 * power;
 }

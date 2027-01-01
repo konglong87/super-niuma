@@ -104,3 +104,23 @@ describe("useAutoSave", () => {
     expect(host.querySelector("[role=alert]")?.textContent).toContain("重新载入");
   });
 });
+
+describe("SettingsSaveBar saved message", () => {
+  const bar = (saved: boolean) => act(async () => root.render(<I18nProvider><SettingsSaveBar key="bar" draft={{ ...draft, saved }} /></I18nProvider>));
+
+  it("leaves a few seconds after the save", async () => {
+    await bar(false);
+    vi.useFakeTimers();
+    try {
+      await bar(true);
+      expect(host.textContent).toContain("已保存");
+      await act(async () => { vi.advanceTimersByTime(4000); });
+      expect(host.textContent).not.toContain("已保存");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("does not show on a page opened after the save", async () => {
+    await bar(true);
+    expect(host.textContent).not.toContain("已保存");
+  });
+});

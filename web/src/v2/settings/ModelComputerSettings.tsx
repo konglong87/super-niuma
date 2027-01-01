@@ -39,7 +39,7 @@ export function ComputerUseRouting({ draft, providers }: { draft: GlobalSettings
   return <section>
     <p className="settings-lead">{t("桌面截图只会发给下面开启的模型，它们需要能看图；没开启的备用模型不会收到截图。")}</p>
     {options.length === 0 ? <div className="global-settings-route-empty">{t("请先在上方配置主模型或备用模型。")}</div> : <>
-      <div className="global-settings-computer-routes-head"><strong>{t("已启用")} {configuredCount}/{options.length}</strong><span>{t("保存后，运行中的服务可能需要重启。")}</span></div>
+      <div className="global-settings-computer-routes-head"><strong>{t("已启用")} {configuredCount}/{options.length}</strong></div>
       <div className="global-settings-computer-routes">{options.map((option) => {
         const checked = routes.some((route) => routeMatches(route, option.provider, option.model));
         const disabled = !option.model;

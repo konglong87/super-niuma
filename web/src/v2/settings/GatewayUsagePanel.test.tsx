@@ -88,7 +88,7 @@ describe("GatewayUsagePanel", () => {
   });
 
   it("rounds the axis to a readable maximum", () => {
-    expect(niceMax(0)).toBe(1);
+    expect(niceMax(0)).toBe(10);
     expect(niceMax(31500)).toBe(50000);
     expect(niceMax(180)).toBe(200);
     expect(niceMax(1000)).toBe(1000);

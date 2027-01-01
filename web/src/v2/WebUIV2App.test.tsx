@@ -472,6 +472,7 @@ describe("WebUIV2App", () => {
     ));
     await vi.waitFor(() => expect(document.body.querySelector('[aria-label="Computer workspace"]')).not.toBeNull());
 
+    expect(document.documentElement.getAttribute("spellcheck")).toBe("false");
     expect(overlayProbe).not.toHaveBeenCalled();
     expect(showOverlay).not.toHaveBeenCalled();
     expect(updateOverlay).not.toHaveBeenCalled();

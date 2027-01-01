@@ -17,6 +17,7 @@ import { collectConversationNextSteps, conversationRuntimeMetrics } from "./comp
 import { runtimeCatalogOptions, type ComposerRuntimeValue } from "./components/composerRuntimeControls";
 import { useI18n } from "../lib/i18n";
 import { isDesktopV2Host } from "../lib/config";
+import { disableTypingCorrection } from "./desktopTyping";
 import { validateAgentWorkspace } from "../lib/api";
 import type { IdentityConfig, PendingInputSideChatResponse } from "../lib/types";
 import { createHTTPSessionControlClient } from "./api/httpSessionControlClient";
@@ -96,6 +97,7 @@ function WebUIV2RouteShell({ identity, workflowClient, workflowAgentClient }: { 
   const [errorCode, setErrorCode] = useState("");
   const isDesktop = isDesktopV2Host();
   const [, refreshDesktopBridge] = useState(0);
+  useEffect(() => { if (isDesktop) disableTypingCorrection(); }, [isDesktop]);
   useEffect(() => {
     if (!isDesktop) return;
     let attempts = 0;
