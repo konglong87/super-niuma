@@ -1,6 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
-import { resolve } from "node:path";
 import { installWebUIV2Sessions } from "./fixtures/webuiV2Sessions";
 
 const settingsDoc = {
@@ -88,7 +86,7 @@ async function openModelPage(page: Page, name: string): Promise<void> {
   await page.locator(".settings-nav-subitems").getByRole("button", { name, exact: true }).click();
 }
 
-test("renders the compact settings registry and previews appearance changes with reset", async ({ page }, testInfo) => {
+test("renders the compact settings registry, previews appearance changes and saves them by itself", async ({ page }, testInfo) => {
   await expect(page.getByRole("heading", { name: "Appearance · Skin", exact: true })).toBeVisible();
   const openNavigation = page.getByRole("button", { name: "Open settings navigation", exact: true });
   if (await openNavigation.isVisible()) await openNavigation.click();
@@ -97,7 +95,7 @@ test("renders the compact settings registry and previews appearance changes with
   const closeNavigation = page.getByRole("complementary").getByRole("button", { name: "Close settings navigation", exact: true });
   if (await closeNavigation.isVisible()) await closeNavigation.click();
 
-  await page.getByLabel("Enable appearance").check();
+  await page.getByLabel("Use a custom background").check();
   await page.getByLabel("Background color").fill("#123456");
   await expect(page.locator(".webui2-page")).toHaveAttribute("data-appearance-enabled", "true");
   await expect.poll(() => page.locator(".webui2-page").evaluate((node) => getComputedStyle(node).getPropertyValue("--webui2-visual-background-color").trim())).toBe("#123456");
@@ -107,22 +105,22 @@ test("renders the compact settings registry and previews appearance changes with
   await expect(page.locator("output").filter({ hasText: "76%" })).toBeVisible();
   await expect.poll(() => page.locator(".webui2-page").evaluate((node) => getComputedStyle(node).getPropertyValue("--webui2-sidebar-surface-opacity").trim())).toBe("76%");
 
-  page.once("dialog", (dialog) => void dialog.accept());
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+  await page.getByLabel("Use a custom background").uncheck();
   await expect(page.locator(".webui2-page")).toHaveAttribute("data-appearance-enabled", "false");
-  await expect.poll(() => page.locator(".webui2-page").evaluate((node) => getComputedStyle(node).getPropertyValue("--webui2-visual-background-color").trim())).toBe("#f7f8fa");
+  await expect(page.getByLabel("Background color")).toBeDisabled();
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("settings-v2-appearance.png"), fullPage: false });
 });
 
 test("persists a custom sidebar surface opacity and restores it after reload", async ({ page }) => {
-  await page.getByLabel("Enable appearance").check();
+  await page.getByLabel("Use a custom background").check();
   const sidebarSurfaceOpacity = page.getByLabel("Sidebar surface opacity");
   await sidebarSurfaceOpacity.fill("0.76");
   await expect.poll(() => page.locator(".webui2-page").evaluate((node) => getComputedStyle(node).getPropertyValue("--webui2-sidebar-surface-opacity").trim())).toBe("76%");
 
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved and confirmed by readback." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 
   await page.reload();
   await expect(page.getByLabel("Sidebar surface opacity")).toHaveValue("0.76");
@@ -135,7 +133,7 @@ test("renders pet preview and reads actual observability records", async ({ page
   await page.getByRole("button", { name: "Pet", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Pet", exact: true })).toBeVisible();
   await page.getByLabel("Enable pet").check();
-  await chooseSettingsSelect(page, "Model asset", "Chinese Dragon");
+  await chooseSettingsSelect(page, "Character", "Chinese Dragon");
   const preview = page.locator(".pet-settings-preview");
   const canvas = preview.locator("canvas");
   const scene = preview.locator("[data-render-state]");
@@ -147,7 +145,7 @@ test("renders pet preview and reads actual observability records", async ({ page
   expect(dragonPixels).toBeLessThan(0.8);
   const before = await canvas.evaluate((node) => (node as HTMLCanvasElement).toDataURL());
   await expect.poll(() => canvas.evaluate((node) => (node as HTMLCanvasElement).toDataURL())).not.toBe(before);
-  await chooseSettingsSelect(page, "Model asset", "Niuma");
+  await chooseSettingsSelect(page, "Character", "Niuma");
   await expect(scene).toHaveAttribute("data-render-state", "ready");
   await expect(scene).toHaveAttribute("data-asset", "/assets/pets/niuma.glb");
   const niumaPixels = await canvasColorRatio(canvas);
@@ -162,11 +160,11 @@ test("renders pet preview and reads actual observability records", async ({ page
     await page.waitForTimeout(100);
     return first === await canvas.evaluate((node) => (node as HTMLCanvasElement).toDataURL());
   }).toBe(true);
-  await chooseSettingsSelect(page, "Model asset", "Niuma Classic");
+  await chooseSettingsSelect(page, "Character", "Niuma Classic");
   await expect(scene).toHaveAttribute("data-render-state", "ready");
   await expect(scene).toHaveAttribute("data-asset", "/assets/pets/niuma-classic.glb");
   expect(await canvasColorRatio(canvas)).toBeGreaterThan(0.1);
-  await chooseSettingsSelect(page, "Model asset", "Go Companion");
+  await chooseSettingsSelect(page, "Character", "Go Companion");
   await expect(scene).toHaveAttribute("data-render-state", "ready");
   await expect(scene).toHaveAttribute("data-asset", "/assets/pets/go-companion.glb");
   const robotPixels = await canvasColorRatio(canvas);
@@ -175,15 +173,14 @@ test("renders pet preview and reads actual observability records", async ({ page
   await expect(scene).toHaveAttribute("data-render-state", "ready");
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("settings-v2-pet.png"), fullPage: false });
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved and confirmed by readback." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 
   const reopenNavigation = page.getByRole("button", { name: "Open settings navigation", exact: true });
   if (await reopenNavigation.isVisible()) await reopenNavigation.click();
   await page.getByRole("button", { name: "Observability", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Observability", exact: true })).toBeVisible();
-  await expect(page.getByText("model.request.finished", { exact: true })).toBeVisible();
-  await expect(page.getByText("128", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Service health", exact: true })).toBeVisible();
+  await expect(page.locator(".observability-list").getByText("Model call", { exact: true })).toBeVisible();
+  await expect(page.locator(".settings-stats").getByText("128", { exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("settings-v2-observability.png"), fullPage: false });
 });
@@ -192,9 +189,8 @@ test("drags the desktop pet, persists position, and closes with per-device recov
   await page.goto("/webui/v2/settings/pet");
   await expect(page.getByRole("heading", { name: "Pet", exact: true })).toBeVisible();
   await page.getByLabel("Enable pet").check();
-  await chooseSettingsSelect(page, "Model asset", "Chinese Dragon");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved and confirmed by readback." })).toBeVisible();
+  await chooseSettingsSelect(page, "Character", "Chinese Dragon");
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 
   await page.goto("/webui/v2");
   const pet = page.locator(".webui2-desktop-pet");
@@ -256,14 +252,13 @@ test("shows the beginner model setup first and keeps the full editor behind adva
   await page.goto("/webui/v2/settings/models");
   await expect(page.getByRole("heading", { name: "Quick setup", exact: true })).toBeVisible();
   await expect(page.locator('.settings-nav-subitems button[aria-current="page"]')).toHaveText("Quick setup");
-  await expect(page.getByRole("heading", { name: "Quickly configure the primary model", exact: true })).toBeVisible();
-  await expect(page.getByLabel("API protocol", { exact: true })).not.toBeVisible();
-  await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(1);
+  await expect(page.locator(".model-status")).toContainText("fixture-model");
+  await expect(page.locator(".model-quick-form")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("models-quick.png"), fullPage: true });
   await openModelPage(page, "Advanced");
   await expect(page.locator('.settings-nav-subitems button[aria-current=\"page\"]')).toHaveText("Advanced");
-  await expect(page.getByRole("heading", { name: "Advanced model settings", exact: true })).toBeVisible();
   await expect(page.getByLabel("API protocol", { exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("models-advanced.png"), fullPage: true });
@@ -277,6 +272,7 @@ test("keeps Chinese quick setup readable in light and dark themes", async ({ pag
     }, theme);
     await page.goto("/webui/v2/settings/models");
     await expect(page.locator('.settings-nav-subitems button[aria-current=\"page\"]')).toHaveText("快速配置");
+    await page.locator(".model-status").getByRole("button", { name: "编辑", exact: true }).click();
     await expect(page.getByLabel("模型名称", { exact: true })).toHaveValue("fixture-model");
     await expect(page.locator(".model-settings-form").getByLabel("API Key", { exact: true })).toHaveAttribute("type", "password");
     await expectNoHorizontalOverflow(page);
@@ -300,40 +296,37 @@ test("quick setup saves only edited values and preserves hidden credentials and 
     return route.fulfill({ json: { ok: true, kind: "catalog_connection", message: "Fixture catalog reachable." } });
   });
   await page.goto("/webui/v2/settings/models");
+  await page.locator(".model-status").getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Model name", { exact: true }).fill("edited-model");
   await openModelPage(page, "Image generation");
   await expect(page.getByRole("heading", { level: 1, name: "Image generation", exact: true })).toBeVisible();
   await openModelPage(page, "Quick setup");
-  await expect(page.getByLabel("Model name", { exact: true })).toHaveValue("edited-model");
+  await expect(page.locator(".model-status")).toContainText("edited-model");
   expect(writes).toBe(0);
   expect(tests).toBe(0);
-  await page.getByRole("button", { name: "Test connection", exact: true }).click();
+  await page.locator(".model-status").getByRole("button", { name: "Test", exact: true }).click();
   await expect(page.locator('.model-status')).toContainText("Model catalog reachable");
-  await expect(page.locator(".model-settings-form").getByText("This test checks the model catalog and sends one minimal chat request to verify the key and model. It also probes tool calling and does not verify vision capability.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved and verified by readback." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Saved. Applies from the next task." })).toBeVisible();
   expect(document).toEqual({ ...original, model: "edited-model" });
   expect(writes).toBe(1);
   await page.reload();
-  await expect(page.getByLabel("Model name", { exact: true })).toHaveValue("edited-model");
+  await expect(page.locator(".model-status")).toContainText("edited-model");
 });
 
-test("capability links open the requested panel without granting screenshot routes or making requests", async ({ page }) => {
+test("opening the capability pages grants no screenshot routes and makes no requests", async ({ page }) => {
   let requests = 0;
   page.on("request", request => { if (request.method() !== "GET" && request.url().includes('/runtime/settings')) requests++; });
   await page.goto("/webui/v2/settings/models");
-  await page.locator('.model-capability-list button').filter({ hasText: "Computer use" }).click();
-  await expect(page.locator('.settings-nav-subitems button[aria-current=\"page\"]')).toHaveText("Computer use");
-  await expect(page.getByRole("heading", { name: "Computer Use desktop operations", exact: true })).toBeVisible();
+  await openModelPage(page, "Computer use");
+  await expect(page.getByText("Desktop screenshots go only to the models switched on below", { exact: false })).toBeVisible();
   for (const route of await page.locator('.global-settings-computer-route input').all()) await expect(route).not.toBeChecked();
-  await expect(page.getByRole("button", { name: "Save changes", exact: true })).toBeDisabled();
+  await openModelPage(page, "Image generation");
+  await expect(page.getByLabel("Create images", { exact: false })).toHaveCount(1);
+  await expect(page.getByLabel("Jobs at once", { exact: true })).not.toBeVisible();
+  await page.getByText("Background image jobs", { exact: true }).click();
+  await expect(page.getByLabel("Jobs at once", { exact: true })).toBeVisible();
   expect(requests).toBe(0);
-  await openModelPage(page, "Quick setup");
-  await page.locator('.model-capability-list button').filter({ hasText: "Image generation" }).click();
-  await expect(page.locator('.settings-nav-subitems button[aria-current=\"page\"]')).toHaveText("Image generation");
-  await expect(page.getByLabel("Worker maximum concurrency", { exact: true })).not.toBeVisible();
-  await page.getByText("Image task worker", { exact: true }).click();
-  await expect(page.getByLabel("Worker maximum concurrency", { exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
 
@@ -345,9 +338,9 @@ test("promotes a selected fallback model, saves it, and confirms the new primary
   await expect(page.getByRole("button", { name: "Set as primary model", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Set as primary model", exact: true }).click();
   await expect(page.locator(".global-settings-provider-actions .global-settings-badge")).toBeVisible();
-  await expect(page.locator(".global-settings-footer-status")).toContainText("Unsaved changes");
+  await expect(page.locator(".settings-save-bar")).toContainText("Unsaved changes");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved and verified by readback." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Saved. Applies from the next task." })).toBeVisible();
   await expect(page.locator(".global-settings-provider-list").getByText("glm-5.2", { exact: true }).first()).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("settings-v2-promote-primary.png"), fullPage: false });
@@ -395,50 +388,43 @@ test("connects a Feishu draft and operates it from the separate Worker runtime p
   await expect(page.locator(".connection-mode button.is-selected")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator(".worker-settings-account")).toBeVisible();
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "飞书连接", exact: true })).toBeVisible();
-  await expect(page.locator(".settings-page-heading")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "飞书", exact: true })).toBeVisible();
   await expect(page.locator(".provisioning-hero, .provisioning-scope-note")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "保存连接草稿", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "保存连接", exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
-  const saveDesktopEvidence = testInfo.project.name === "chromium-webui-v2-desktop";
-  const evidenceDir = resolve(process.cwd(), "../desktop-v2/build/validation/20260923");
-  if (saveDesktopEvidence) {
-    await mkdir(evidenceDir, { recursive: true });
-    await page.screenshot({ path: resolve(evidenceDir, "feishu-connection.png"), fullPage: false });
-  }
-  await page.getByRole("button", { name: "保存连接草稿", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("连接草稿已保存");
-  await page.getByRole("button", { name: "前往 Worker 运行", exact: true }).click();
+  await page.screenshot({ path: testInfo.outputPath("feishu-connection.png"), fullPage: false });
+  await page.getByRole("button", { name: "保存连接", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("连接已保存");
+  await page.getByRole("button", { name: "去启动后台服务", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "Worker 运行", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "后台服务", exact: true })).toBeVisible();
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.locator(".settings-page-heading")).toHaveCount(0);
   await expect(page.locator(".worker-selector-trigger")).toBeVisible();
   await expect(page.locator(".runtime-detail")).toBeVisible();
   await expect(page.getByText("support-agent", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "运行预检", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "检查", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "启动", exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: "停止", exact: true })).toBeDisabled();
   await expectNoHorizontalOverflow(page);
-  if (saveDesktopEvidence) await page.screenshot({ path: resolve(evidenceDir, "worker-runtime.png"), fullPage: false });
+  await page.screenshot({ path: testInfo.outputPath("worker-runtime.png"), fullPage: false });
 
   await page.locator(".worker-selector-trigger").click();
-  await page.getByRole("searchbox", { name: "筛选 Worker" }).fill("ops-agent");
+  await page.getByRole("searchbox", { name: "筛选后台服务" }).fill("ops-agent");
   await expectNoHorizontalOverflow(page);
-  if (saveDesktopEvidence) await page.screenshot({ path: resolve(evidenceDir, "worker-runtime-filter.png"), fullPage: false });
+  await page.screenshot({ path: testInfo.outputPath("worker-runtime-filter.png"), fullPage: false });
   await page.getByRole("option", { name: /ops-agent/ }).click();
   await expect(page.locator(".runtime-detail-head h2")).toHaveText("ops-agent");
-  await expect(page.locator(".runtime-state-large")).toContainText("running");
+  await expect(page.locator(".runtime-state-large")).toContainText("运行中");
   await expect(page.getByRole("button", { name: "停止", exact: true })).toBeEnabled();
 
   await page.locator(".worker-selector-trigger").click();
-  await page.getByRole("searchbox", { name: "筛选 Worker" }).fill("support-agent");
-  await page.getByRole("option", { name: /support-agent.*stopped/i }).click();
+  await page.getByRole("searchbox", { name: "筛选后台服务" }).fill("support-agent");
+  await page.getByRole("option", { name: /support-agent.*已停止/ }).click();
   await expect(page.locator(".runtime-detail-head h2")).toHaveText("support-agent");
   await expect(page.getByRole("button", { name: "停止", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "启动", exact: true }).click();
-  await expect(page.locator(".runtime-state-large")).toContainText("running");
+  await expect(page.locator(".runtime-state-large")).toContainText("运行中");
   await expect(page.getByRole("button", { name: "停止", exact: true })).toBeEnabled();
   await page.setViewportSize({ width: 1024, height: 700 });
   await expectNoHorizontalOverflow(page);

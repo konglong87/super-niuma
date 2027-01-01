@@ -45,7 +45,7 @@ test("imports a local background image, previews it, and restores it after reloa
   };
   await page.route("**/runtime/settings", (route) => route.fulfill({ json: { doc: settingsDoc, revision: "fixture", path: "/settings.json", exists: true, masked: [] } }));
   await page.goto(`${desktopOrigin}/webui/v2/settings/appearance`);
-  await expect(page.getByRole("heading", { name: "Appearance", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Appearance · Skin", exact: true })).toBeVisible();
   const fileChooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Local image", exact: true }).click();
   await (await fileChooser).setFiles("../logo.png");

@@ -162,7 +162,7 @@ export const APPEARANCE_FIELD_LABELS = {
 export const PET_FIELD_LABELS = {
   enabled: ["启用桌面宠物", "Enable pet"],
   visible: ["在窗口里显示", "Show pet"],
-  model: ["角色", "Model asset"],
+  model: ["角色", "Character"],
   scale: ["大小", "Scale"],
   right: ["离右边的距离", "Default right offset"],
   bottom: ["离底边的距离", "Default bottom offset"],

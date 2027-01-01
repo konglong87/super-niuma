@@ -41,7 +41,7 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
 .webui2-settings-center nav { display: block; flex: 1; min-height: 0; overflow-y: auto; }
 .webui2-settings-center nav button { background: transparent; border: 0; color: var(--webui2-text-muted); gap: 11px; justify-content: flex-start; min-height: 42px; text-align: left; }
 .webui2-settings-center nav button[aria-current="page"] { background: var(--webui2-surface-muted); color: var(--webui2-text); font-weight: 600; }
-.webui2-settings-center nav button:focus-visible { outline-offset: -2px; }
+.webui2-settings-center nav button:focus-visible { box-shadow: none; outline: 0; }
 .webui2-settings-center .settings-nav-search { flex-shrink: 0; margin: 0 2px 12px; }
 .webui2-settings-center .settings-nav-results { display: grid; gap: 2px; }
 .webui2-settings-center .settings-nav-results button { width: 100%; min-height: 44px; border-radius: var(--webui2-radius-md); }
@@ -232,6 +232,7 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
    as a small island in the middle of the page. */
 .webui2-settings-center .settings-main-teams {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
 }
@@ -301,9 +302,11 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
   white-space: nowrap;
 }
 .webui2-settings-center .settings-content-teams .agent-workbench-header .panel-header-actions {
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   gap: 7px;
+  justify-content: flex-end;
+  min-width: 0;
 }
 .webui2-settings-center .settings-content-teams .team-header-picker {
   min-height: 32px;
@@ -501,3 +504,8 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
   .webui2-settings-center .team-empty-lower-grid { grid-template-columns: 1fr; }
 }
 .webui2-settings-center .team-empty-view { align-content: start; grid-template-rows: auto auto auto; }
+@media (max-width: 700px) {
+  .webui2-settings-center .agent-team-panel .panel-header-actions { flex-wrap: wrap; }
+  .webui2-settings-center .agent-team-panel .agent-workbench-main { overflow-x: auto; }
+  .webui2-settings-center .ui-segmented { flex-wrap: wrap; max-width: 100%; }
+}

@@ -3,7 +3,7 @@ import { installWebUIV2Sessions } from "./fixtures/webuiV2Sessions";
 
 const languages = {
   en: { select: "Select agent", next: "Continue", save: "Save connection draft" },
-  zh: { select: "选择智能体", next: "继续", save: "保存连接草稿" }
+  zh: { select: "选择智能体", next: "继续", save: "保存连接" }
 } as const;
 
 for (const [language, copy] of Object.entries(languages)) {
