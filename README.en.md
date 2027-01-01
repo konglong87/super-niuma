@@ -66,6 +66,14 @@ Turn it on under Settings → Models → Gateway, and Claude Code, Codex, OpenCo
 - **Visible**: Observability → Gateway traffic shows who answered each request and why it was rerouted; Observability → Usage shows token trends and the allowance providers report through their own APIs.
 - **One-click free models**: providers that offer official sign-in to apps (OpenRouter today) hand over a key after you authorize in the browser; no other client is imitated.
 
+## Web search: ten services, and the next one takes over
+
+Under Settings → Connections → Web search, every search service is a card you can turn on, test, give a key and put in order:
+
+- **Automatic fallback**: when a service is rate limited, unreachable or finds nothing, the next one answers; results say which service replied.
+- **Works without keys**: Bing China is the default; Exa, AnySearch, Parallel, Keenable, Firecrawl and Tavily have keyless allowances, while Bocha, Zhipu and a self-hosted SearXNG need your own setup.
+- **Page reading is a choice too**: hand it to a service you pick; local and private addresses are always read on this computer.
+
 <a id="phone-agent"></a>
 ## Phone agent (Android, developer preview)
 
@@ -176,6 +184,7 @@ Built with **Go · Wails · React/TypeScript · SQLite**. Super is currently a s
 | One order across native UI, a real model and external channels | **Not accepted yet**; this remains a delivery gate |
 | Local model gateway | Implemented; Claude Code 2.1.348 completed a real tool call through it, and never-stuck rerouted on a real 400 (2026-12-16) |
 | One-click free models | OpenRouter official OAuth PKCE verified with a real account; other providers still use sign-up and paste a key |
+| Web search services | Live searches passed on Bing, Exa, AnySearch, Keenable and Firecrawl; keyless Tavily and Parallel calls were rate limited (429); Bocha, Zhipu and SearXNG have mock tests only (2026-12-30) |
 | Desktop UI details | The Computer Use launcher can be dragged and hidden (turn it back on or reset its position in Settings); all on/off settings use capsule switches |
 | Official signing and installer distribution | No release yet; use the source-built developer preview |
 
@@ -188,6 +197,7 @@ Read the [UI and regression evidence](docs/deployment/2026-11-03-super-niuma-ui-
 - Cross-channel delivery uses explicitly approved targets and defaults to safe status summaries, not source code or another channel's raw content.
 - Unknown model usage or external effects remain visible and require inspection; they are not silently refunded, resent or labeled successful.
 - The model gateway listens on `127.0.0.1` only and every request needs the gateway key; traffic records keep metadata only (no prompts or answers) for 30 days.
+- Web search sends your query to the services you turn on; page reading through an external service sends it the page address.
 - Retained Computer Use is a **macOS single-display Developer Preview**. A second physical display and formal signing remain outside the accepted scope. Super does not currently initiate Computer Use.
 
 Read [Security](SECURITY.md), the [Super guide](docs/usage/super-niuma.md), and [Computer Use scope](docs/usage/computer-use.md) before running an agent.
