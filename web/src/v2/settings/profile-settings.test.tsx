@@ -147,7 +147,7 @@ describe("v2 profile settings API workflows", () => {
     expect(api.saveAgentProfileAssignment).toHaveBeenCalledWith(identity, { surface: "web_chat", profile_id: 20 });
     expect(api.getAgentProfileAssignment).toHaveBeenLastCalledWith(identity, "web_chat");
     expect(dirty).toHaveBeenLastCalledWith(false);
-    expect(host.querySelector(".settings-agent-overview")?.textContent).toContain("Other Agent");
+    expect(host.querySelector(".settings-assignment-row")?.textContent).toContain("Current: Other Agent");
   });
 
   it("keeps assignment errors distinct from unassigned surfaces", async () => {
@@ -183,8 +183,8 @@ describe("v2 profile settings API workflows", () => {
 
   it("explains that assignments choose an entry point and do not affect managed sessions", async () => {
     await mount("agent");
-    expect(host.textContent).toContain("This page only chooses which published agent definition an entry point uses.");
-    expect(host.textContent).toContain("WebUI v2 managed sessions currently do not consume these assignments");
+    expect(host.textContent).toContain("Which agent answers at each entry point.");
+    expect(host.textContent).toContain("Desktop sessions do not read these choices yet");
   });
 
   it("refreshes the assignment catalog when profile publication changes", async () => {
@@ -234,7 +234,7 @@ describe("v2 profile settings API workflows", () => {
     await click("Rollback");
     expect(api.rollbackAgentProfile).not.toHaveBeenCalled();
     await click("Chinese");
-    expect(button("回滚").title).toBe("归档版本无法回滚，可复制为新 Profile。");
+    expect(button("回滚").title).toBe("归档的版本不能回滚，可以复制成新的智能体。");
   });
 
   it("disables every rollback action while a rollback draft is being created", async () => {

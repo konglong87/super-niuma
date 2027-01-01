@@ -11,6 +11,13 @@ type Props = {
   onSelect: (record: ProvisioningRecord) => void;
 };
 
+const STATE_NAMES: Record<string, string> = { running: "运行中", stopped: "已停止", starting: "启动中", stopping: "停止中", restarting: "重启中", draft: "还没启动", ready: "就绪", failed: "出错", error: "出错", unknown: "未知", passed: "通过", pending: "等待中", warning: "有提醒", skipped: "已跳过" };
+
+/** States arrive as English identifiers; unknown ones are shown as they are. */
+export function workerStateName(state: string, language: Language): string {
+  return language === "zh" ? STATE_NAMES[state] ?? state : state;
+}
+
 function stateClass(state: string): string {
   return state.replace(/[^a-z0-9_-]/gi, "-").toLowerCase();
 }
@@ -68,8 +75,8 @@ export function WorkerSelector({ records, selected, disabled, language, onSelect
       type="button"
     >
       <span className="worker-selector-copy">
-        <small>{tr("Selected Worker", "当前 Worker")}</small>
-        <strong>{selected ? `${selected.profile_key} · ${selected.account_key}` : tr("No Workers yet", "暂无 Worker")}</strong>
+        <small>{tr("Selected Worker", "当前后台服务")}</small>
+        <strong>{selected ? `${selected.profile_key} · ${selected.account_key}` : tr("No Workers yet", "还没有后台服务")}</strong>
       </span>
       <span className="worker-selector-count">{records.length}</span>
       <ChevronDown aria-hidden="true" className={open ? "is-open" : undefined} size={16} />
@@ -78,7 +85,7 @@ export function WorkerSelector({ records, selected, disabled, language, onSelect
       <label className="worker-selector-search">
         <Search aria-hidden="true" size={16} />
         <input
-          aria-label={tr("Filter Workers", "筛选 Worker")}
+          aria-label={tr("Filter Workers", "筛选后台服务")}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={tr("Search by agent or account", "按智能体或账号筛选")}
           ref={searchRef}
@@ -87,7 +94,7 @@ export function WorkerSelector({ records, selected, disabled, language, onSelect
         />
         {query ? <button aria-label={tr("Clear filter", "清除筛选")} onClick={() => setQuery("")} type="button"><X size={14} /></button> : null}
       </label>
-      <div aria-label={tr("Available Workers", "可选 Worker")} className="worker-selector-options" id={listboxId} role="listbox">
+      <div aria-label={tr("Available Workers", "可选的后台服务")} className="worker-selector-options" id={listboxId} role="listbox">
         {filtered.length ? filtered.map((record) => {
           const state = record.observed_worker?.state || record.status;
           const active = selected?.id === record.id;
@@ -101,10 +108,10 @@ export function WorkerSelector({ records, selected, disabled, language, onSelect
           >
             <span className={`runtime-state-dot ${stateClass(state)}`} />
             <span className="worker-selector-option-copy"><strong>{record.profile_key}</strong><small>{record.account_key}</small></span>
-            <span className={`runtime-state-label ${stateClass(state)}`}>{state}</span>
+            <span className={`runtime-state-label ${stateClass(state)}`}>{workerStateName(state, language)}</span>
             {active ? <Check aria-hidden="true" size={16} /> : null}
           </button>;
-        }) : <div className="worker-selector-empty">{tr("No matching Workers", "没有匹配的 Worker")}</div>}
+        }) : <div className="worker-selector-empty">{tr("No matching Workers", "没有匹配的后台服务")}</div>}
       </div>
     </div> : null}
   </div>;

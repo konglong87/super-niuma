@@ -162,7 +162,7 @@
   line-height: 1.4;
 }
 
-.webui2-settings-center .connection-panel-head h1,
+.webui2-settings-center .connection-panel-head h2,
 .webui2-settings-center .runtime-detail-head h2 {
   color: var(--worker-text);
   font-size: 20px;
@@ -177,21 +177,6 @@
   gap: 24px;
   justify-content: space-between;
   margin-bottom: 20px;
-}
-
-.webui2-settings-center .runtime-heading h1 {
-  color: var(--worker-text);
-  font-size: 22px;
-  font-weight: 650;
-  line-height: 1.3;
-  margin: 4px 0 0;
-}
-
-.webui2-settings-center .runtime-heading p {
-  color: var(--worker-muted);
-  font-size: 12px;
-  line-height: 1.5;
-  margin: 5px 0 0;
 }
 
 .webui2-settings-center .runtime-heading-tools {
@@ -463,9 +448,9 @@
 }
 
 .webui2-settings-center .worker-button-primary {
-  background: var(--worker-accent);
-  border: 1px solid var(--worker-accent);
-  color: #fff;
+  background: var(--webui2-text);
+  border: 1px solid var(--webui2-text);
+  color: var(--webui2-surface);
 }
 
 .webui2-settings-center .worker-button-primary:hover:not(:disabled) { filter: brightness(.94); }

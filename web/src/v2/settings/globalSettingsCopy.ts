@@ -1,6 +1,8 @@
 import { useI18n } from "../../lib/i18n";
-
 const english: Record<string, string> = {
+  "备用模型": "Fallback models",
+  "主模型限流、报错或连不上时，按上面的先后顺序换下一个。电脑操作要用的模型在“电脑操作”页单独选择，地址和 Key 不用再填。": "When the primary model is rate limited, fails or cannot be reached, the next one above answers. Models for computer use are chosen on their own page; no need to enter addresses or keys again.",
+  "自动切换到备用模型": "Switch to fallback models automatically",
   "打开后，牛马可以在任务里画图和改图。": "When on, Niuma can create and edit images during a task.",
   "让模型看到生成的图片": "Let the model see generated images",
   "方便接着修改，会多用一些 Token。": "Helps with follow-up edits; uses some more tokens.",
@@ -26,12 +28,7 @@ const english: Record<string, string> = {
   "图片结果域名白名单": "Allowed image result hosts",
   "请先填写供应商名称": "Enter a provider name first", "尚未测试模型目录连接": "Model catalog connection not tested",
   "测试中…": "Testing…", "测试连接": "Test connection", "供应商列表": "Providers", "供应商": "Provider",
-  "继承默认模型": "Inherit default model", "添加供应商": "Add provider", "备用路由": "Fallback routing", "启用 Fallback": "Enable fallback",
-  "普通模型 Fallback 链": "Standard model fallback chain", "启用普通 Fallback": "Enable standard fallback",
-  "用于文本对话、代码任务和常规工具调用。这里的备用 Provider 不代表一定支持桌面截图。": "For text chat, coding tasks and standard tool calls. These fallback providers are not automatically allowed to receive desktop screenshots.",
-  "普通请求和 Computer Use 分开配置": "Standard requests and Computer Use are configured separately",
-  "先在上方添加备用 Provider，再在下面的 Computer Use 视觉路由中选择可接收桌面截图的模型。API 地址和密钥只需填写一次。": "Add fallback providers above, then select the models allowed to receive desktop screenshots in the Computer Use visual routes below. API URLs and credentials are entered only once.",
-  "Computer Use 桌面操作": "Computer Use desktop operations",
+  "继承默认模型": "Inherit default model", "添加供应商": "Add provider",
   "请先在上方配置主模型或备用模型。": "Configure a primary or fallback model above first.",
   "桌面截图只会发给下面开启的模型，它们需要能看图；没开启的备用模型不会收到截图。": "Desktop screenshots go only to the models switched on below, which must be able to read images. Fallback models that are off never receive them.",
   "保存后，运行中的服务可能需要重启。": "Running services may need a restart after saving.",
@@ -45,9 +42,9 @@ const english: Record<string, string> = {
   "最大图片数量": "Maximum image count", "请求超时（秒）": "Request timeout (seconds)", "最大并发": "Maximum concurrency",
   "保留天数": "Retention days", "提示词字符上限": "Maximum prompt characters", "输入大小上限（字节）": "Maximum input size (bytes)",
   "渠道异步图片生成": "Asynchronous channel image generation", "异步生成渠道账号范围": "Asynchronous channel account scope",
-  "图片任务 Worker": "Image task worker", "轮询间隔（毫秒）": "Polling interval (milliseconds)", "Worker 最大并发": "Worker maximum concurrency",
+  "轮询间隔（毫秒）": "Polling interval (milliseconds)",
   "最大尝试次数": "Maximum attempts", "心跳间隔（秒）": "Heartbeat interval (seconds)", "租约时长（秒）": "Lease duration (seconds)",
-  "完成阶段超时（秒）": "Finalization timeout (seconds)", "每租户排队上限": "Queue limit per tenant", "每用户排队上限": "Queue limit per user",
+  "完成阶段超时（秒）": "Finalization timeout (seconds)", "每用户排队上限": "Queue limit per user",
   "删除这个供应商？引用它的图片或路由配置也需要调整。": "Remove this provider? Any image or routing configuration that references it will also need updating.",
   "放弃未保存的修改，恢复到上次读取的配置？": "Discard unsaved changes and restore the last loaded configuration?",
   "重新载入会放弃当前草稿，确定继续？": "Reloading will discard the current draft. Continue?",
@@ -65,7 +62,6 @@ const english: Record<string, string> = {
   "保存请求已提交，但读取确认失败。当前草稿已保留，请重新载入确认。": "The save request was submitted, but readback failed. Your draft is retained; reload to confirm the result.",
   "模型目录连接成功": "Model catalog connection succeeded", "对话测试成功": "Chat test succeeded", "对话测试失败": "Chat test failed", "模型目录连接失败": "Model catalog connection failed",
 };
-
 export function globalSettingsText(language: string, text: string): string {
   if (language !== "en") return text;
   if (english[text]) return english[text];
@@ -78,7 +74,6 @@ export function globalSettingsText(language: string, text: string): string {
   }
   return text;
 }
-
 export function useGlobalSettingsText() {
   const { language } = useI18n();
   return (text: string) => globalSettingsText(language, text);

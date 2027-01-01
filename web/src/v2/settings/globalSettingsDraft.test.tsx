@@ -396,8 +396,8 @@ describe("shared global settings draft", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(snapshot(doc)));
     await render("models");
     openAdvancedModelEditor();
-    expect(host.textContent).toContain("普通模型 Fallback 链");
-    expect(host.textContent).toContain("普通请求和 Computer Use 分开配置");
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="自动切换到备用模型"]')?.checked).toBe(true);
+    expect(host.textContent).toContain("电脑操作要用的模型在“电脑操作”页单独选择");
     act(() => goTo("models-computer"));
     expect(host.textContent).toContain("桌面截图只会发给下面开启的模型");
     const routes = host.querySelectorAll<HTMLInputElement>(".global-settings-computer-route input");

@@ -55,7 +55,7 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
     zh: "智能体",
     en: "Agents",
     items: [
-      item("profiles", Layers, "智能体", "Agent definitions", ["设置智能体的身份、能力、权限和发布版本。", "Define an agent's identity, capabilities, permissions and published versions."]),
+      item("profiles", Layers, "智能体", "Agent definitions", ["设定智能体是谁、能做什么、有哪些权限。", "Decide who an agent is, what it can do and what it may touch."]),
       item("teams", Users, "团队", "Teams", ["把多个智能体组成协作团队。", "Compose collaborative teams from profiles."])
     ]
   },
@@ -77,7 +77,7 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
     en: "Connections",
     items: [
       item("web-search", Globe, "联网搜索", "Web search", ["选择搜索网页和读取正文用哪些服务。", "Choose the services that search the web and read pages."]),
-      item("feishu", WandSparkles, "飞书", "Feishu connections", ["连接飞书账号并绑定机器人。", "Connect Feishu accounts and prepare bot bindings; Worker controls live elsewhere."])
+      item("feishu", WandSparkles, "飞书", "Feishu connections", ["把智能体接进飞书，在群聊和私聊里回复。", "Connect an agent to Feishu so it can answer in chats and groups."])
     ]
   },
   {
@@ -98,7 +98,7 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
     en: "Advanced",
     items: [
       item("agent", Bot, "默认智能体", "Entry assignments", ["选择桌面、手机和聊天渠道分别使用哪个智能体。", "Choose which published agent definition each entry point uses."], true),
-      item("provisioning", Monitor, "后台服务", "Worker runtime", ["检查、启动、重启或停止聊天渠道的后台服务。", "Preflight, start, restart, stop and inspect channel Worker status."], true),
+      item("provisioning", Monitor, "后台服务", "Worker runtime", ["聊天渠道靠后台服务收发消息，在这里启动、重启或停止。", "Chat channels send and receive through background services; start, restart or stop them here."], true),
       item("session-backend", Database, "会话存储", "Session storage", ["选择聊天记录保存在哪里，切换后会重启本机服务。", "Choose the desktop chat event store; the local service restarts after switching."], true, true),
       item("json", FileJson2, "配置文件", "Settings JSON", ["直接编辑配置文件，内容与模型设置同步。", "Edit the global settings document, synchronized with the model form."], true),
       item("effective", ListChecks, "当前配置", "Effective configuration", ["查看实际生效的配置，用于排查问题。", "Compare resolved files, server startup defaults and session configuration."], true)

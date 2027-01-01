@@ -2,7 +2,8 @@ import { ArrowUpRight, Cpu, Plus, Trash2 } from "lucide-react";
 import { settingsValue, type GlobalSettingsDraft, type SettingsPath } from "./globalSettingsDraft";
 import { useModelSettingsText } from "./modelSettingsCopy";
 import { PRIMARY_PROVIDER, PROTOCOL_RESPONSES, PROVIDER_TYPES, PROTOCOLS, FALLBACK_PROVIDERS } from "./modelSettingsConstants";
-import { Field, BooleanField, Section, StringListField, stringValue } from "./modelSettingsFields";
+import { Field, BooleanField, Section, StringListField, SwitchField, stringValue } from "./modelSettingsFields";
+import { useAutoSave } from "./useAutoSave";
 import { ProviderConnection } from "./ModelConnectionTest";
 
 function providerMatchesPrimary(doc: Record<string, unknown> | null, provider: Record<string, unknown>): boolean {
@@ -44,6 +45,7 @@ function ProviderForm({ draft, selected, onRemove, onPromote }: { draft: GlobalS
 
 export function ModelProviderSettings({ draft, selected, onSelect }: { draft: GlobalSettingsDraft; selected: number; onSelect: (value: number) => void }) {
   const t = useModelSettingsText();
+  const { auto } = useAutoSave(draft);
   const providersValue = settingsValue(draft.doc, FALLBACK_PROVIDERS);
   const providers = Array.isArray(providersValue) ? providersValue : [];
   const selection = selected >= providers.length ? PRIMARY_PROVIDER : selected;
@@ -70,9 +72,8 @@ export function ModelProviderSettings({ draft, selected, onSelect }: { draft: Gl
       </nav>
       <ProviderForm key={selection} draft={draft} selected={selection} onRemove={removeProvider} onPromote={() => void draft.promoteProvider(selection)} />
     </div>
-    <Section title="普通模型 Fallback 链" description="用于文本对话、代码任务和常规工具调用。这里的备用 Provider 不代表一定支持桌面截图。">
-      <div className="global-settings-callout"><Cpu size={17} /><div><strong>{t("普通请求和 Computer Use 分开配置")}</strong><p>{t("先添加备用连接，再切换到“电脑操作”选择可接收截图的模型。地址和密钥只需填写一次。")}</p></div></div>
-      <div className="global-settings-grid"><BooleanField draft={draft} path={["fallback", "enabled"]} label="启用普通 Fallback" /></div>
+    <Section title="备用模型" description="主模型限流、报错或连不上时，按上面的先后顺序换下一个。电脑操作要用的模型在“电脑操作”页单独选择，地址和 Key 不用再填。">
+      <div className="settings-switches"><SwitchField draft={auto} path={["fallback", "enabled"]} label="自动切换到备用模型" /></div>
     </Section>
   </div>;
 }

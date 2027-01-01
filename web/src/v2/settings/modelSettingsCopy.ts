@@ -2,7 +2,6 @@ import { useI18n } from "../../lib/i18n";
 import { globalSettingsText } from "./globalSettingsCopy";
 
 const english: Record<string, string> = {
-  "先添加备用连接，再切换到“电脑操作”选择可接收截图的模型。地址和密钥只需填写一次。": "Add fallback connections here, then open Computer use to choose models allowed to receive screenshots. Enter each URL and credential only once.",
   "密钥与连接说明": "Credentials and connection notes",
   "快速配置": "Quick setup",
   "高级配置": "Advanced setup",
@@ -23,7 +22,6 @@ const english: Record<string, string> = {
   "协议与其他认证方式": "Protocol and other authentication options",
   "凭据也可能由环境变量或服务端配置提供；这里留空不代表未配置。": "Credentials may come from environment variables or server configuration; an empty field does not mean they are missing.",
   "已保存的密钥保持脱敏；留在原值时不会替换。新输入的密钥会随测试或保存请求发送到当前配置服务，请仅使用可信服务。": "Stored credentials remain masked and are retained when unchanged. Newly entered credentials are sent to the current configuration service when testing or saving; use only a trusted service.",
-  "备用模型": "Fallback models",
   "电脑操作": "Computer use",
   "图片生成": "Image generation",
   "主模型": "Primary model",

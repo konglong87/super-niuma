@@ -180,7 +180,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
       <header className="settings-topbar"><div className="settings-breadcrumb"><button className="settings-mobile-nav-open settings-icon-button" aria-label={zh ? "打开设置导航" : "Open settings navigation"} title={zh ? "设置导航" : "Settings navigation"} onClick={() => setNavOpen(true)} type="button"><PanelLeft size={18} /></button><span>{zh ? "设置" : "Settings"}</span><ChevronRight size={13} />{activeGroup.items.length > 1 ? <><span>{zh ? activeGroup.zh : activeGroup.en}</span><ChevronRight size={13} /></> : null}<strong>{zh ? item.zh : item.en}</strong></div>{identity.apiBase ? <span className="settings-scope"><Monitor size={14} />{new URL(identity.apiBase, window.location.origin).host}</span> : null}</header>
       <div className={`settings-content settings-content-${section}`}>
         {isolated ? <div className="settings-active-environment">{zh ? "设置环境" : "Settings environment"}: <strong>{props.environment.label}</strong></div> : null}
-        {section !== "feishu" && section !== "provisioning" ? <div className="settings-page-heading"><div><h1>{zh ? item.zh : item.en}</h1><p>{item.description[zh ? 0 : 1]}</p></div>{dirty ? <span className="settings-badge settings-badge-warning">{zh ? "有未保存的更改" : "Unsaved changes"}</span> : null}</div> : null}
+        <div className="settings-page-heading"><div><h1>{zh ? item.zh : item.en}</h1><p>{item.description[zh ? 0 : 1]}</p></div>{dirty ? <span className="settings-badge settings-badge-warning">{zh ? "有未保存的更改" : "Unsaved changes"}</span> : null}</div>
         {props.settingsPath && (modelDocument(section) || section === "json" || section === "effective") ? modelDocument(section) ?
           <details className="model-config-details">
             <summary>{zh ? "配置保存位置与生效范围" : "Storage location and when changes take effect"}</summary>
@@ -249,7 +249,7 @@ function GeneralSettings({ identity, theme, onThemeChange, inspectorOpen, onInsp
       <div className="settings-preference-row"><div><strong>{zh ? "显示电脑操作浮条" : "Show Computer Use launcher"}</strong><p>{zh ? "关闭后隐藏收起状态的浮条；需要你批准、出错或正在执行时，面板和进度仍会显示。" : "Hides the compact launcher. Approvals, errors and running progress still appear."}</p></div><input aria-label={zh ? "显示电脑操作浮条" : "Show Computer Use launcher"} aria-checked={computerLauncherVisible} checked={computerLauncherVisible} onChange={(event) => updateComputerLauncher({ hidden: !event.target.checked })} type="checkbox" role="switch" /></div>
       <div className="settings-preference-row"><div><strong>{zh ? "浮条位置" : "Launcher position"}</strong><p>{zh ? "浮条可以按住拖动；拖丢了可以恢复到右上角。" : "Drag the launcher anywhere; reset it to the top-right corner."}</p></div><button className="settings-inline-button" onClick={() => updateComputerLauncher({ position: null })} type="button">{zh ? "重置位置" : "Reset position"}</button></div>
     </div></section>
-    <section className="settings-section"><h2>{zh ? "连接身份" : "Connection identity"}</h2><dl className="settings-identity-fields"><div><dt>{zh ? "租户" : "Tenant"}</dt><dd>{identity.tenantKey || "—"}</dd></div><div><dt>{zh ? "用户" : "User"}</dt><dd>{identity.userId || "—"}</dd></div></dl><div className="settings-notice"><ShieldCheck size={16} /><span>{identity.apiToken ? t("webui2.authTokenPresent") : t("webui2.authTokenMissing")}</span><span>{identity.mobileJwt ? t("webui2.authMobilePresent") : t("webui2.authMobileMissing")}</span></div></section>
+    <section className="settings-section"><h2>{zh ? "当前账号" : "Connection identity"}</h2><dl className="settings-identity-fields"><div><dt>{zh ? "空间" : "Tenant"}</dt><dd>{identity.tenantKey || "—"}</dd></div><div><dt>{zh ? "用户" : "User"}</dt><dd>{identity.userId || "—"}</dd></div></dl><div className="settings-notice"><ShieldCheck size={16} /><span>{identity.apiToken ? t("webui2.authTokenPresent") : t("webui2.authTokenMissing")}</span><span>{identity.mobileJwt ? t("webui2.authMobilePresent") : t("webui2.authMobileMissing")}</span></div></section>
   </div>;
 }
 
@@ -257,9 +257,9 @@ function SettingsStorageNotice({ path, shared, snapshotWarning }: { path: string
   const { language } = useI18n();
   const zh = language === "zh";
   return <div className="settings-environment-notice">
-    <strong>{shared ? (zh ? "全局配置由 Web 服务与渠道 Worker 共用" : "Global settings shared by Web and channel workers") : (zh ? "全局配置文件" : "Global settings file")}</strong>
+    <strong>{shared ? (zh ? "这份配置由牛马和聊天渠道的后台服务共用" : "Global settings shared by Web and channel workers") : (zh ? "全局配置文件" : "Global settings file")}</strong>
     <code>{path}</code>
-    {shared && <span>{zh ? "保存影响共用此文件的服务；运行中的任务不变，部分配置需重启对应服务生效。" : "Saving affects services sharing this file. Active runs are unchanged; some settings require a service restart."}</span>}
-    {snapshotWarning && <span>{zh ? "启动快照来自当前管理服务，不代表 screen worker 的进程内配置。" : "Startup snapshot belongs to this management service, not the screen workers."}</span>}
+    {shared && <span>{zh ? "保存后从下一次任务开始生效，正在运行的任务不受影响；有些设置要重启聊天渠道的后台服务才生效。" : "Saving affects services sharing this file. Active runs are unchanged; some settings require a service restart."}</span>}
+    {snapshotWarning && <span>{zh ? "这里显示的是牛马本机服务的配置，不是聊天渠道后台服务的。" : "Startup snapshot belongs to this management service, not the screen workers."}</span>}
   </div>;
 }

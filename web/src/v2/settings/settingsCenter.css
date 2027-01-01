@@ -193,7 +193,7 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
 .webui2-settings-center .observability-empty { color: var(--webui2-text-muted); font-size: 12px; }
 .webui2-settings-center .observability-list time { text-align: right; }
 .p2-management-panel { display: grid; gap: 22px; }
-.p2-management-status { margin: 0; color: var(--webui2-accent); font-size: 13px; overflow-wrap: anywhere; }
+.p2-management-status { margin: 0; color: var(--webui2-success); font-size: 13px; overflow-wrap: anywhere; }
 .settings-inline-button { align-items: center; background: transparent; border: 1px solid var(--webui2-border); border-radius: 6px; color: var(--webui2-text); cursor: pointer; display: inline-flex; font: inherit; gap: 6px; padding: 6px 9px; }
 .settings-inline-button:disabled { cursor: wait; opacity: .6; }
 @media(max-width: 1050px) { .webui2-settings-center { grid-template-columns: 207px minmax(0, 1fr); } .webui2-settings-center .settings-content { padding: 28px 25px 50px; } .webui2-settings-center .settings-topbar { padding: 12px 25px; } }
@@ -217,6 +217,12 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
 .webui2-settings-center .agent-team-panel .agent-workbench-tabs button { border: 0; border-left: 2px solid transparent; border-radius: 5px; color: var(--webui2-text-muted); font-size: 12px; font-weight: 500; justify-content: flex-start; padding: 9px 8px; }
 .webui2-settings-center .agent-team-panel .agent-workbench-tabs button:hover { background: var(--webui2-surface-muted); color: var(--webui2-text); }
 .webui2-settings-center .agent-team-panel .agent-workbench-tabs button.active { background: var(--webui2-surface-muted); border-left-color: var(--webui2-accent); color: var(--webui2-text); }
+/* The older app paints this bar with fixed light colors. */
+.webui2-settings-center .agent-team-panel { border-color: var(--webui2-border); box-shadow: none; }
+.webui2-settings-center .agent-team-panel .agent-workbench-header { background: var(--webui2-surface); border-bottom-color: var(--webui2-border); }
+.webui2-settings-center .agent-team-panel .agent-workbench-header :is(h2, select, .status-pill) { color: var(--webui2-text); }
+.webui2-settings-center .agent-team-panel :is(.team-header-picker, .status-pill) { background: var(--webui2-surface-muted); border-color: var(--webui2-border); color: var(--webui2-text-muted); }
+.webui2-settings-center .agent-team-panel .team-header-picker select { background-color: transparent; }
 .webui2-settings-center .agent-workbench-main { background: var(--webui2-surface); min-width: 0; overflow: auto; }
 .webui2-settings-center .agent-team-panel,
 .webui2-settings-center .agent-profile-panel { min-width: 0; }
@@ -494,9 +500,4 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
 @media (max-width: 980px) {
   .webui2-settings-center .team-empty-lower-grid { grid-template-columns: 1fr; }
 }
-.webui2-settings-center .team-empty-view { align-content: stretch; grid-template-rows: auto minmax(112px, .7fr) minmax(180px, 1fr); }
-.webui2-settings-center .team-quick-start-grid { align-content: stretch; min-height: 0; }
-.webui2-settings-center .team-quick-start-card { min-height: 0; }
-@media (max-width: 700px) {
-  .webui2-settings-center .team-empty-view { grid-template-rows: auto auto auto; }
-}
+.webui2-settings-center .team-empty-view { align-content: start; grid-template-rows: auto auto auto; }

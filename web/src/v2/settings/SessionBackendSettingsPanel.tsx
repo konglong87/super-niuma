@@ -73,22 +73,22 @@ export function SessionBackendSettingsPanel({ bridge, onDirtyChange, onBusyChang
 
   return <div className="session-backend-panel">
     <section className="settings-section">
-      <div className="session-backend-heading"><div><h2>{zh ? "聊天事件存储" : "Chat event storage"}</h2><p>{zh ? "桌面端会话列表和控制状态仍由 SQLite 管理；这里选择聊天事件正文的权威存储。" : "SQLite continues to manage the desktop session index and control state; this selects the authoritative store for chat event content."}</p></div><span className="session-backend-current"><Database size={16} />{saved.toUpperCase()}</span></div>
+      <div className="session-backend-heading"><div><h2>{zh ? "聊天记录存在哪里" : "Chat event storage"}</h2><p>{zh ? "只影响聊天内容的保存位置，会话列表始终存在本机数据库里。" : "SQLite continues to manage the desktop session index and control state; this selects the authoritative store for chat event content."}</p></div><span className="session-backend-current"><Database size={16} />{saved.toUpperCase()}</span></div>
       <label className="session-backend-field" htmlFor="session-backend-select">
-        {zh ? "会话存储模式" : "Session storage mode"}
+        {zh ? "保存方式" : "Session storage mode"}
         <select
-          aria-label={zh ? "会话存储模式" : "Session storage mode"}
+          aria-label={zh ? "保存方式" : "Session storage mode"}
           className="session-backend-native-select"
           disabled={loading || saving}
           id="session-backend-select"
           onChange={(event) => { setDraft(event.target.value === "sqlite" ? "sqlite" : "jsonl"); setStatus(""); }}
           value={draft}
         >
-          <option value="jsonl">{zh ? "JSONL（默认，低频 SQLite 写入）" : "JSONL (default, low SQLite write frequency)"}</option>
-          <option value="sqlite">{zh ? "SQLite（回滚和兼容验证模式）" : "SQLite (rollback and compatibility mode)"}</option>
+          <option value="jsonl">{zh ? "文本文件 JSONL（默认）" : "JSONL (default, low SQLite write frequency)"}</option>
+          <option value="sqlite">{zh ? "数据库 SQLite（遇到兼容问题时用）" : "SQLite (rollback and compatibility mode)"}</option>
         </select>
       </label>
-      <div className="settings-notice session-backend-notice"><RotateCw size={16} /><span>{zh ? "切换只对新启动的服务生效。保存时会自动重启本地服务；不会双写，也不会自动迁移已有聊天事件。" : "The choice applies at service startup. Saving restarts the local service; events are not dual-written or migrated automatically."}</span></div>
+      <div className="settings-notice session-backend-notice"><RotateCw size={16} /><span>{zh ? "保存时会重启本机服务。已有的聊天记录不会自动搬到新的位置。" : "The choice applies at service startup. Saving restarts the local service; events are not dual-written or migrated automatically."}</span></div>
       {loading ? <p className="session-backend-status" role="status"><LoaderCircle className="session-backend-spinner" size={15} />{zh ? "正在读取…" : "Reading…"}</p> : null}
       {status ? <p className="session-backend-status session-backend-success" role="status"><CheckCircle2 size={15} />{status}</p> : null}
       {error ? <p className="session-backend-status session-backend-error" role="alert">{error}</p> : null}
