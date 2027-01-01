@@ -106,6 +106,42 @@ export const SETTINGS_NAV_GROUPS: readonly SettingsNavGroup[] = [
   }
 ];
 
+// Words people look for that are not in a page's name or description.
+const KEYWORDS: Partial<Record<SettingsSection, string>> = {
+  general: "语言 中文 英文 深色 浅色 主题 思考过程 详情面板 浮条 language theme dark light thinking inspector",
+  appearance: "背景 图片 模糊 透明度 background wallpaper blur opacity",
+  pet: "宠物 动画 pet mascot",
+  models: "key 密钥 免费 登录 openrouter 智谱 主模型 free model login api",
+  "models-advanced": "供应商 备用 协议 地址 token 思考强度 provider fallback protocol base url effort",
+  "models-computer": "截图 看图 视觉 screenshot vision",
+  "models-images": "画图 生图 尺寸 质量 image size quality",
+  "models-gateway": "路由组 codex claude code cursor 端口 route group port",
+  prompts: "模板 置顶 template pin",
+  memory: "偏好 记住 preference remember",
+  skills: "插件 plugin skill.md",
+  "web-search": "搜索 联网 正文 必应 exa tavily 博查 searxng bing firecrawl key",
+  feishu: "lark 机器人 渠道 bot channel",
+  observability: "健康 日志 事件 health log telemetry",
+  "gateway-traffic": "请求 改道 失败 request reroute error",
+  "gateway-usage": "token 额度 费用 quota cost chart",
+  provisioning: "worker 启动 停止 重启 start stop restart",
+  "session-backend": "jsonl sqlite 聊天记录 history",
+  json: "settings.json 编辑 edit",
+  effective: "排查 来源 生效 debug source",
+};
+
+/** Pages whose name, group, description or keywords contain every word of the query, names first. */
+export function searchSettings(query: string): SettingsNavItem[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const hits = SETTINGS_NAV_GROUPS.flatMap((group) => group.items.map((item) => {
+    const name = `${item.zh} ${item.en}`.toLowerCase();
+    const all = `${name} ${group.zh} ${group.en} ${item.description.join(" ")} ${KEYWORDS[item.key] ?? ""}`.toLowerCase();
+    return { item, rank: !words.every((word) => all.includes(word)) ? -1 : words.every((word) => name.includes(word)) ? 0 : 1 };
+  }));
+  return hits.filter(({ rank }) => rank >= 0).sort((a, b) => a.rank - b.rank).map(({ item }) => item);
+}
+
 export const SETTINGS_NAV_ITEMS = SETTINGS_NAV_GROUPS.flatMap((group) => group.items);
 
 export function settingsNavItem(section: SettingsSection): SettingsNavItem {

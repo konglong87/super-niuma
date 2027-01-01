@@ -1,12 +1,23 @@
 .webui2-page .webui2-chat-shell { display: contents; }
 .webui2-page [hidden] { display: none !important; }
 .webui2-settings-center { --surface: var(--webui2-surface); --border: var(--webui2-border); --text: var(--webui2-text); --muted: var(--webui2-text-muted); --accent: var(--webui2-accent); background: var(--webui2-surface); display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-column: 1 / -1; height: 100dvh; min-width: 0; font-size: 13px; overflow: hidden; }
-.webui2-settings-center button { align-items: center; background: var(--webui2-surface); border: 1px solid var(--webui2-border); border-radius: 7px; display: inline-flex; gap: 7px; justify-content: center; min-height: 34px; padding: 0 12px; }
-.webui2-settings-center button:hover:not(:disabled):not(.primary) { background: var(--webui2-surface-muted); }
+/* Defaults for bare controls. They weigh (0,0,2): enough to beat the older app-wide element rules,
+   and less than any class, so a panel can style its own controls with one class in any load order. */
+html :where(.webui2-settings-center) button { align-items: center; background: var(--webui2-surface); border: 1px solid var(--webui2-border); border-radius: 7px; display: inline-flex; gap: 7px; justify-content: center; min-height: 34px; padding: 0 12px; }
+html :where(.webui2-settings-center) button:where(:hover:not(:disabled):not(.primary)) { background: var(--webui2-surface-muted); }
 .webui2-settings-center button:focus-visible, .webui2-settings-center a:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 2px; }
 .webui2-settings-center svg { flex-shrink: 0; }
-.webui2-settings-center input, .webui2-settings-center select, .webui2-settings-center textarea { background: var(--webui2-surface); background-image: none; border: 1px solid var(--webui2-border); border-radius: 7px; color: var(--webui2-text); font: inherit; max-width: 100%; min-height: 38px; min-width: 0; padding: 9px 11px; }
-.webui2-settings-center textarea { line-height: 1.7; resize: vertical; }
+html :where(.webui2-settings-center) :is(input, select, textarea) { background: var(--webui2-surface); background-image: none; border: 1px solid var(--webui2-border); border-radius: 7px; color: var(--webui2-text); font: inherit; max-width: 100%; min-height: 38px; min-width: 0; padding: 9px 11px; }
+html :where(.webui2-settings-center) select { appearance: none; -webkit-appearance: none; padding-right: 32px; background-image: linear-gradient(45deg, transparent 50%, var(--webui2-text-muted) 50%), linear-gradient(135deg, var(--webui2-text-muted) 50%, transparent 50%); background-position: calc(100% - 16px) center, calc(100% - 11px) center; background-repeat: no-repeat; background-size: 5px 5px; }
+html :where(.webui2-settings-center) label { color: var(--webui2-text); font-weight: 500; }
+/* One look for the main button, whatever the panel calls it; orange marks selection, not actions. */
+.webui2-settings-center :is(button.primary, .primary-button) { background: var(--webui2-text); border-color: var(--webui2-text); color: var(--webui2-surface); }
+.webui2-settings-center :is(button.primary, .primary-button):hover:not(:disabled) { background: color-mix(in srgb, var(--webui2-text) 86%, var(--webui2-surface)); border-color: transparent; color: var(--webui2-surface); }
+.webui2-settings-center :is(button.primary, .primary-button, .secondary-button, .icon-button) { min-height: 34px; border-radius: 7px; font-weight: 500; box-shadow: none; }
+.webui2-settings-center :is(.secondary-button, .icon-button) { background: var(--webui2-surface); border-color: var(--webui2-border); color: var(--webui2-text); }
+.webui2-settings-center :is(.secondary-button, .icon-button):hover:not(:disabled) { background: var(--webui2-surface-muted); }
+html :where(.webui2-settings-center) :is(input, select, textarea):focus-visible { border-color: var(--webui2-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--webui2-accent) 18%, transparent); outline: 0; }
+html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertical; }
 .webui2-settings-center input[type="checkbox"] { accent-color: #39896d; min-height: 18px; width: 18px; height: 18px; padding: 0; }
 .webui2-settings-center .webui2-settings-select { min-width: 0; position: relative; }
 .webui2-settings-center .webui2-settings-select-trigger { appearance: none; background: var(--webui2-surface); border: 1px solid var(--webui2-border); border-radius: 7px; color: var(--webui2-text); cursor: pointer; font: inherit; gap: 10px; justify-content: space-between; min-height: 38px; padding: 8px 10px 8px 11px; text-align: left; width: 100%; }
@@ -25,12 +36,20 @@
 .webui2-settings-center .settings-navigation { background: var(--webui2-bg); border-right: 1px solid var(--webui2-border); display: flex; flex-direction: column; overflow: hidden; padding: 25px 16px 18px; }
 .webui2-settings-center .settings-brand { display: flex; align-items: center; font-weight: 600; font-size: 18px; gap: 9px; padding: 0 10px; }
 .webui2-settings-center .settings-brand img { width: 27px; height: 27px; }
-.webui2-settings-center .settings-back { background: transparent; border: 0; color: var(--webui2-text-muted); justify-content: flex-start; margin: 28px 0 24px; }
+.webui2-settings-center .settings-back { background: transparent; border: 0; color: var(--webui2-text-muted); justify-content: flex-start; margin: 22px 0 14px; }
 .webui2-settings-center .settings-nav-label { color: var(--webui2-text-muted); font-size: 11px; margin-bottom: 11px; padding: 0 12px; }
 .webui2-settings-center nav { display: block; flex: 1; min-height: 0; overflow-y: auto; }
 .webui2-settings-center nav button { background: transparent; border: 0; color: var(--webui2-text-muted); gap: 11px; justify-content: flex-start; min-height: 42px; text-align: left; }
 .webui2-settings-center nav button[aria-current="page"] { background: var(--webui2-surface-muted); color: var(--webui2-text); font-weight: 600; }
-.webui2-settings-center nav button:focus-visible { box-shadow: none; outline: 0; }
+.webui2-settings-center nav button:focus-visible { outline-offset: -2px; }
+.webui2-settings-center .settings-nav-search { flex-shrink: 0; margin: 0 2px 12px; }
+.webui2-settings-center .settings-nav-results { display: grid; gap: 2px; }
+.webui2-settings-center .settings-nav-results button { width: 100%; min-height: 44px; border-radius: var(--webui2-radius-md); }
+.webui2-settings-center .settings-nav-results button:hover { background: var(--webui2-surface-muted); color: var(--webui2-text); }
+.webui2-settings-center .settings-nav-results span { display: grid; min-width: 0; }
+.webui2-settings-center .settings-nav-results strong { color: var(--webui2-text); font-size: 13px; font-weight: 500; }
+.webui2-settings-center .settings-nav-results small { font-size: 11px; }
+.webui2-settings-center .settings-nav-results p { margin: 0; padding: 10px 12px; color: var(--webui2-text-muted); font-size: 12px; }
 .webui2-settings-center nav button.settings-nav-advanced { margin-top: 23px; }
 .webui2-settings-center .settings-identity { align-items: center; border-top: 1px solid var(--webui2-border); display: flex; flex-shrink: 0; gap: 10px; margin-top: 16px; padding: 18px 10px 0; }
 .webui2-settings-center .settings-nav-group + .settings-nav-group { margin-top: 2px; }
@@ -112,8 +131,6 @@
 .webui2-settings-center .session-backend-heading p { color: var(--webui2-text-muted); font-size: 12px; line-height: 1.7; margin: 7px 0 0; max-width: 680px; }
 .webui2-settings-center .session-backend-current { align-items: center; color: var(--webui2-accent); display: inline-flex; flex: 0 0 auto; font-size: 12px; gap: 7px; }
 .webui2-settings-center .session-backend-field { color: var(--webui2-text-muted); display: grid; gap: 8px; margin-top: 25px; max-width: 520px; }
-.webui2-settings-center .session-backend-native-select { background: var(--webui2-surface); border: 1px solid var(--webui2-border); border-radius: 6px; color: var(--webui2-text); font: inherit; min-height: 42px; padding: 0 12px; width: 100%; }
-.webui2-settings-center .session-backend-native-select:focus { border-color: var(--webui2-accent); outline: 2px solid color-mix(in srgb, var(--webui2-accent) 24%, transparent); outline-offset: 1px; }
 .webui2-settings-center .session-backend-option { align-items: center; display: flex; gap: 8px; }
 .webui2-settings-center .session-backend-option small { color: var(--webui2-text-muted); font-size: 11px; margin-left: auto; }
 .webui2-settings-center .session-backend-notice { align-items: flex-start; margin-top: 24px; max-width: 760px; }
@@ -162,7 +179,6 @@
 .webui2-settings-center .visual-settings-footer > span { color: var(--webui2-text-muted); font-size: 12px; }
 .webui2-settings-center .visual-settings-footer > div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .webui2-settings-center .visual-settings-footer button { min-height: 32px; }
-.webui2-settings-center .visual-settings-footer button.primary { background: var(--webui2-accent); border-color: var(--webui2-accent); color: var(--webui2-accent-text); }
 .webui2-settings-center .visual-settings-success,
 .webui2-settings-center .visual-settings-error { align-items: center; display: flex; gap: 7px; font-size: 12px; line-height: 1.6; margin: 14px 0; overflow-wrap: anywhere; }
 .webui2-settings-center .visual-settings-success { color: var(--webui2-accent); }
@@ -195,7 +211,7 @@
 .p2-management-create label { display: grid; gap: 7px; color: var(--webui2-text-muted); font-size: 12px; }
 .p2-management-create label.full { grid-column: 1 / -1; }
 .p2-management-create input, .p2-management-create textarea { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--webui2-border); border-radius: 6px; padding: 9px 10px; background: var(--webui2-surface); color: var(--webui2-text); font: inherit; }
-.p2-management-create button.primary { justify-self: start; border-color: var(--webui2-accent); background: var(--webui2-accent); color: var(--webui2-accent-text); }
+.p2-management-create button.primary { justify-self: start; }
 .p2-management-status { margin: 0; color: var(--webui2-accent); font-size: 13px; overflow-wrap: anywhere; }
 .p2-management-list { display: grid; gap: 10px; }
 .p2-management-list article { border-bottom: 1px solid var(--webui2-border); padding: 10px 0 14px; }

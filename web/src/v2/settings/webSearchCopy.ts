@@ -6,8 +6,6 @@ const english: Record<string, string> = {
   "从第一个开始搜；限流、连不上或没有结果时，自动换下一个。": "Searches start with the first one. If it is rate limited, unreachable or finds nothing, the next one answers.",
   "自定义地址": "Custom address",
   "配置文件里的搜索地址正在使用。启用下面任一服务后改用服务。": "The search address from the settings file is in use. Enabling a service below replaces it.",
-  "往前移": "Move earlier",
-  "往后移": "Move later",
   "网页搜索": "Web search",
   "新启用的服务排在必应中国前面，由必应兜底。启用后，搜索词会发给该服务。": "A newly enabled service goes ahead of Bing China, which stays as the safety net. Enabled services receive your search terms.",
   "正文读取": "Page reading",
@@ -54,14 +52,7 @@ const english: Record<string, string> = {
   "正在读取搜索服务…": "Loading search services…",
   "无法读取搜索服务，请重试。": "Could not load the search services. Please retry.",
   "重试": "Retry",
-  "重新载入": "Reload",
-  "已保存，从下一次任务开始生效。": "Saved. Applies from the next task.",
-  "其他设置页还有未保存的修改，请一起保存。": "Other settings pages have unsaved changes. Save them together.",
-  "保存更改": "Save changes",
-  "保存中…": "Saving…",
   "设置文件有语法错误，请先在「配置文件」页修正。": "The settings file has a syntax error. Fix it on the Settings JSON page first.",
-  "服务端配置已变更。当前草稿已保留，请重新载入最新配置后再修改。": "The saved settings changed elsewhere. Reload them before editing.",
-  "无法连接配置服务，请检查网络后重试。": "Cannot reach the settings service. Check the connection and retry.",
 };
 
 export function useWebSearchText() {

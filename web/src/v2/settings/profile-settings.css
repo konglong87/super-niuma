@@ -29,7 +29,6 @@
 .webui2-settings-center .settings-profile-workbench .agent-workbench-main { background: var(--webui2-surface); }
 .webui2-settings-center .settings-profile-workbench .agent-workbench-tabs button { color: var(--webui2-text-muted); }
 .webui2-settings-center :is(.webui2-profile-settings, .webui2-agent-settings) :is(.secondary-button, .icon-button) { color: var(--webui2-text); }
-.webui2-settings-center :is(.webui2-profile-settings, .webui2-agent-settings) .primary-button { background: var(--webui2-accent); border-color: var(--webui2-accent); color: var(--webui2-accent-text); }
 .webui2-settings-center .settings-profile-workbench .agent-detail-view { padding: 25px 0; gap: 23px; grid-template-columns: minmax(0, 1fr); }
 .webui2-settings-center .settings-profile-workbench .profile-policy-card code { white-space: normal; overflow-wrap: anywhere; }
 .webui2-settings-center .settings-profile-workbench .agent-detail-view h3 { font-size: 17px; }

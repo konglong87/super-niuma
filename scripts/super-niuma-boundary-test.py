@@ -108,12 +108,43 @@ WEB_SEARCH_FILES = frozenset({
     "internal/tools/websearch/websearch.go",
     "internal/tools/websearch/websearch_test.go",
 })
+# Settings pages refresh: one look for buttons, fields and cards, switches that
+# save themselves, list-first library pages and plain wording. Each file still
+# needs its own exact review entry.
+SETTINGS_PAGES_FILES = frozenset({
+    "web/src/components/AgentProfilesPanel.tsx",
+    "web/src/components/AgentTeamsPanel.tsx",
+    "web/src/components/provisioning/ProvisioningOverview.tsx",
+    "web/src/components/provisioning/ProvisioningStatusPanel.tsx",
+    "web/src/components/provisioning/ProvisioningSteps.tsx",
+    "web/src/components/provisioning/ProvisioningWizard.test.tsx",
+    "web/src/components/provisioning/ProvisioningWizard.tsx",
+    "web/src/components/provisioning/WorkerSelector.tsx",
+    "web/src/components/provisioning/provisioning.css",
+    "web/src/v2/settings/AgentSettingsPanel.tsx",
+    "web/src/v2/settings/AppearanceSettingsPanel.tsx",
+    "web/src/v2/settings/EffectiveSettingsPanel.tsx",
+    "web/src/v2/settings/ModelImageSettings.tsx",
+    "web/src/v2/settings/ModelProviderSettings.tsx",
+    "web/src/v2/settings/ObservabilityPanel.tsx",
+    "web/src/v2/settings/P2ManagementPanel.test.tsx",
+    "web/src/v2/settings/P2ManagementPanel.tsx",
+    "web/src/v2/settings/PetSettingsPanel.tsx",
+    "web/src/v2/settings/ProfileSettingsPanel.tsx",
+    "web/src/v2/settings/PromptManager.tsx",
+    "web/src/v2/settings/SessionBackendSettingsPanel.tsx",
+    "web/src/v2/settings/globalVisualSettings.ts",
+    "web/src/v2/settings/modelSettingsConstants.ts",
+    "web/src/v2/settings/modelSettingsFields.tsx",
+    "web/src/v2/settings/profile-settings.css",
+    "web/src/v2/settings/profile-settings.test.tsx",
+})
 # Dependency pins that a security advisory forces to move. Only go.mod sits in
 # the baseline (go.sum never did); its module identity is still checked below.
 DEPENDENCY_SECURITY_FILES = frozenset({
     "go.mod",
 })
-REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DESKTOP_UI_REFRESH_FILES | MODEL_GATEWAY_FILES | WEB_SEARCH_FILES | DEPENDENCY_SECURITY_FILES
+REVIEWABLE_FILES = COMPOSITION_FILES | GENERATED_CONTRACT_FILES | TEST_FIXTURE_FILES | FREE_MODEL_ONBOARDING_FILES | DESKTOP_UI_REFRESH_FILES | MODEL_GATEWAY_FILES | WEB_SEARCH_FILES | SETTINGS_PAGES_FILES | DEPENDENCY_SECURITY_FILES
 ALLOWED_NEW_GO_ROOTS = ("cmd/super-niuma/", "internal/super/")
 # Exact new Go files outside the Super roots, named one by one: the free model
 # catalog, one-click sign-in and web search routes must live in internal/server, where swag

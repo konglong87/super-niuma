@@ -23,3 +23,12 @@ describe("capsule switch style", () => {
     expect(settings).toMatch(/\.webui2-settings-center \.visual-settings-toggle input\s*\{/);
   });
 });
+
+// A bare-element rule that weighs as much as a class wins or loses by load order; that once painted
+// white buttons over the usage chart and squeezed the JSON editor to two lines.
+describe("settings control defaults", () => {
+  it.each(["../settings/settingsCenter.css", "../settings/globalSettings.css"])("%s keeps bare button and field rules below any class", (path) => {
+    const heavy = read(path).split("\n").filter((line) => /^\.(webui2-settings-center|global-settings-panel) (button|input|select|textarea)(:hover[^{]*)?[,\s{]/.test(line));
+    expect(heavy).toEqual([]);
+  });
+});

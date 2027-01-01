@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Monitor, PanelLeft, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Monitor, PanelLeft, Search, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import { useI18n } from "../../lib/i18n";
 import type { IdentityConfig } from "../../lib/types";
@@ -20,7 +20,7 @@ import { P2ManagementPanel } from "./P2ManagementPanel";
 import { AgentTeamsPanel } from "../../components/AgentTeamsPanel";
 import { ProvisioningWizard } from "../../components/provisioning/ProvisioningWizard";
 import { CURRENT_SETTINGS_ENVIRONMENT, settingsEnvironmentIdentity, useSettingsEnvironments, type SettingsEnvironment } from "./settingsEnvironments";
-import { SETTINGS_NAV_GROUPS, settingsNavGroup, settingsNavItem } from "./settingsRegistry";
+import { SETTINGS_NAV_GROUPS, searchSettings, settingsNavGroup, settingsNavItem } from "./settingsRegistry";
 import { AppearanceSettingsPanel } from "./AppearanceSettingsPanel";
 import { PetSettingsPanel } from "./PetSettingsPanel";
 import { ObservabilityPanel } from "./ObservabilityPanel";
@@ -33,6 +33,7 @@ import { messageExperienceCopy } from "../components/messageExperienceCopy";
 import { setThinkingMode, useThinkingMode } from "../components/thinkingPreference";
 import brandLogo from "../assets/niuma-mark.svg";
 import "./settingsCenter.css";
+import "./settingsCards.css";
 import { useDesktopBackground } from "./desktopBackground";
 
 const currentEnvironmentSections = new Set<SettingsSection>(["prompts", "memory", "skills", "teams", "feishu", "provisioning"]);
@@ -75,7 +76,8 @@ export function SettingsCenter(props: Props): JSX.Element {
       setEnvironmentID(next);
     });
   }
-  const selector = <label className="settings-environment-selector" htmlFor="settings-environment-select"><span>{zh ? "配置对象" : "Settings environment"}</span><SettingsSelect id="settings-environment-select" ariaLabel={zh ? "设置环境" : "Settings environment"} value={environmentID} disabled={busy || environments.isPending} onChange={switchEnvironment} options={items.map((item) => ({ value: item.id, disabled: !item.available, label: <>{item.id === CURRENT_SETTINGS_ENVIRONMENT ? (zh ? "本机" : "Web chat") : item.label}{!item.available ? (zh ? "（连接不可用）" : " (unavailable)") : ""}</> }))} />{environment && environment.id !== CURRENT_SETTINGS_ENVIRONMENT ? <><small>{environment.database}</small><small>{environment.tenant_key} / {environment.user_id}</small></> : null}{environments.error ? <span role="alert">{zh ? "环境目录读取失败" : "Environment catalog unavailable"}</span> : null}</label>;
+  // With a single environment there is nothing to choose, so the selector would only take room.
+  const selector = items.length < 2 && environment && !environments.error ? null : <label className="settings-environment-selector" htmlFor="settings-environment-select"><span>{zh ? "配置对象" : "Settings environment"}</span><SettingsSelect id="settings-environment-select" ariaLabel={zh ? "设置环境" : "Settings environment"} value={environmentID} disabled={busy || environments.isPending} onChange={switchEnvironment} options={items.map((item) => ({ value: item.id, disabled: !item.available, label: <>{item.id === CURRENT_SETTINGS_ENVIRONMENT ? (zh ? "本机" : "Web chat") : item.label}{!item.available ? (zh ? "（连接不可用）" : " (unavailable)") : ""}</> }))} />{environment && environment.id !== CURRENT_SETTINGS_ENVIRONMENT ? <><small>{environment.database}</small><small>{environment.tenant_key} / {environment.user_id}</small></> : null}{environments.error ? <span role="alert">{zh ? "环境目录读取失败" : "Environment catalog unavailable"}</span> : null}</label>;
   if (!environment) return <section className="webui2-settings-center"><aside className="settings-navigation">{selector}<button type="button" onClick={() => switchEnvironment(CURRENT_SETTINGS_ENVIRONMENT)}>{zh ? "返回当前环境" : "Return to current environment"}</button></aside><p role="alert">{zh ? "所选环境不再可用，请重新选择。" : "Selected environment is no longer available."}</p></section>;
   return <SettingsEnvironmentContent key={environment.id} {...props} identity={identity} globalIdentity={props.identity} environment={environment} selector={selector} settingsPath={environments.data?.global_settings_path || ""} sharedSettings={Boolean(environments.data?.global_settings_shared)} onDirtyChange={dirtyChanged} onBusyChange={(value) => { setBusy(value); props.onBusyChange(value); }} />;
 }
@@ -88,13 +90,14 @@ function usesSettingsDocument(section: SettingsSection): boolean {
   return modelDocument(section) || section === "json" || section === "appearance" || section === "pet" || section === "web-search";
 }
 
-function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityConfig; environment: SettingsEnvironment; selector: JSX.Element; settingsPath: string; sharedSettings: boolean; onBusyChange: (busy: boolean) => void }): JSX.Element {
+function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityConfig; environment: SettingsEnvironment; selector: JSX.Element | null; settingsPath: string; sharedSettings: boolean; onBusyChange: (busy: boolean) => void }): JSX.Element {
   const { identity, section, onSectionChange, onBack, onDirtyChange, selectedRef, onOpenSession } = props;
   const { language } = useI18n();
   const zh = language === "zh";
   const [navOpen, setNavOpen] = useState(false);
-  // Groups open and close on their own; the group of the current page is always open.
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set([settingsNavGroup(section).key]));
+  // One group is open at a time, so the whole list stays in view: the current page's, unless it was closed.
+  const [expanded, setExpanded] = useState(() => settingsNavGroup(section).key);
+  const [query, setQuery] = useState("");
   const [visited, setVisited] = useState(() => new Set<SettingsSection>([section]));
   const [profileDirty, setProfileDirty] = useState(false);
   const [agentDirty, setAgentDirty] = useState(false);
@@ -116,7 +119,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
   const profilesChanged = useCallback(() => setProfileRevision((revision) => revision + 1), []);
 
   useEffect(() => { setVisited((previous) => previous.has(section) ? previous : new Set([...previous, section])); setNavOpen(false); }, [section]);
-  useEffect(() => { const key = settingsNavGroup(section).key; setExpanded((previous) => previous.has(key) ? previous : new Set([...previous, key])); }, [section]);
+  useEffect(() => { setExpanded(settingsNavGroup(section).key); setQuery(""); }, [section]);
   useEffect(() => { onDirtyChange(dirty); props.onBusyChange(busy); }, [dirty, busy, onDirtyChange, props.onBusyChange]);
   useEffect(() => {
     props.onVisualPreview(draft.doc ? readVisualSettings(draft.doc, desktopBackground.background) : null);
@@ -137,25 +140,31 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
     }).catch(() => setNavigationError(zh ? "会话读取失败" : "Unable to load session"));
   }, [sessionClient, identity, onOpenSession, zh]);
 
+  const shown = ({ key, desktopOnly }: { key: SettingsSection; desktopOnly?: boolean }): boolean => !(isolated && key === "feishu") && !(desktopOnly && !desktopBridge);
+  const unavailable = (key: SettingsSection): boolean => isolated && currentEnvironmentSections.has(key);
+  const results = searchSettings(query).filter((entry) => shown(entry) && !unavailable(entry.key));
+  const openResult = (key: SettingsSection): void => { setQuery(""); if (key !== section) onSectionChange(key); };
+
   return <section aria-label={zh ? "设置中心" : "Settings center"} className="webui2-settings-center">
     {navOpen ? <button type="button" className="settings-nav-backdrop" aria-label={zh ? "关闭设置导航" : "Close settings navigation"} onClick={() => setNavOpen(false)} /> : null}
     <aside className="settings-navigation" data-open={navOpen}>
       <div className="settings-brand"><img alt="" src={brandLogo} /><span>{zh ? "牛马 Niuma" : "Niuma"}</span><button className="settings-mobile-nav-close settings-icon-button" aria-label={zh ? "关闭设置导航" : "Close settings navigation"} onClick={() => setNavOpen(false)} type="button"><X size={18} /></button></div>
       <button className="settings-back" onClick={onBack} type="button"><ArrowLeft size={16} />{zh ? "返回会话" : "Back to chat"}</button>
       {props.selector}
-      <nav aria-label={zh ? "设置分类" : "Settings categories"}>{SETTINGS_NAV_GROUPS.map((group) => {
-        const visible = group.items.filter(({ key, desktopOnly }) => !(isolated && key === "feishu") && !(desktopOnly && !desktopBridge));
+      <label className="settings-search settings-nav-search"><Search size={14} aria-hidden="true" /><input type="search" value={query} aria-label={zh ? "搜索设置" : "Search settings"} placeholder={zh ? "搜索设置" : "Search settings"} onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); else if (event.key === "Enter" && results[0]) openResult(results[0].key); }} /></label>
+      <nav aria-label={zh ? "设置分类" : "Settings categories"}>{query.trim() ? <div className="settings-nav-results">
+        {results.map((entry) => { const group = settingsNavGroup(entry.key); const Icon = entry.icon; return <button key={entry.key} type="button" aria-current={entry.key === section ? "page" : undefined} onClick={() => openResult(entry.key)}><Icon aria-hidden="true" size={16} /><span><strong>{zh ? entry.zh : entry.en}</strong><small>{zh ? group.zh : group.en}</small></span></button>; })}
+        {results.length ? null : <p role="status">{zh ? "没有匹配的设置。" : "No matching settings."}</p>}
+      </div> : SETTINGS_NAV_GROUPS.map((group) => {
+        const visible = group.items.filter(shown);
         if (visible.length === 0) return null;
-        const unavailable = (key: SettingsSection) => isolated && currentEnvironmentSections.has(key);
         const target = visible.find(({ key }) => !unavailable(key));
         const current = activeGroup.key === group.key;
-        const open = visible.length > 1 && expanded.has(group.key);
+        const open = visible.length > 1 && expanded === group.key;
         const toggle = (): void => {
-          if (visible.length > 1 && open) {
-            setExpanded((previous) => new Set([...previous].filter((key) => key !== group.key)));
-            return;
-          }
-          if (visible.length > 1) setExpanded((previous) => new Set([...previous, group.key]));
+          if (open) { setExpanded(""); return; }
+          setExpanded(group.key);
           if (target && !current) onSectionChange(target.key);
         };
         const groupDirty = visible.some(({ key }) => dirtyFor(key));

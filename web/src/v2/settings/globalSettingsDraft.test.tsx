@@ -79,9 +79,12 @@ describe("shared global settings draft", () => {
     expect(quick.textContent).toContain("Catalog connection not tested");
     expect(quick.textContent).not.toContain("Needs setup"); // Env credentials may be present.
     expect(quick.querySelector('.model-status-icon')?.getAttribute("data-result")).toBe("unknown");
-    expect([...host.querySelectorAll("button")].filter(b => b.textContent === "Save changes")).toHaveLength(1);
+    const saves = () => [...host.querySelectorAll("button")].filter(b => b.textContent === "Save changes").length;
+    expect(saves()).toBe(0); // Nothing to save yet, so no save bar.
     expect(draft.doc).toEqual(fixture);
     expect(draft.dirty).toBe(false);
+    act(() => draft.setField(["model"], "new-model"));
+    expect(saves()).toBe(1);
   });
 
   it("does not show a fallback catalog result as a healthy primary model", async () => {
@@ -238,9 +241,9 @@ describe("shared global settings draft", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("shows validation progress and the result in the model settings footer", async () => {
+  it("shows validation progress and the result under the JSON editor", async () => {
     let finish!: (response: Response) => void;
-    await render("models");
+    await render("json");
     fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));
 
     act(() => (Array.from(host.querySelectorAll("button")).find((button) => button.textContent?.includes("校验")) as HTMLButtonElement)?.click());
@@ -388,7 +391,7 @@ describe("shared global settings draft", () => {
     expect(host.textContent).toContain("普通模型 Fallback 链");
     expect(host.textContent).toContain("普通请求和 Computer Use 分开配置");
     act(() => goTo("models-computer"));
-    expect(host.textContent).toContain("Computer Use 桌面操作");
+    expect(host.textContent).toContain("桌面截图只会发给下面开启的模型");
     const routes = host.querySelectorAll<HTMLInputElement>(".global-settings-computer-route input");
     expect(routes).toHaveLength(3);
     expect([...routes].every((input) => input.getAttribute("role") === "switch")).toBe(true);

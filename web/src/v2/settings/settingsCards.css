@@ -1,0 +1,62 @@
+/* Shared building blocks of the settings pages: cards, order strip, toolbar, save bar. */
+.webui2-settings-center .settings-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.webui2-settings-center .settings-toolbar > .settings-search { flex: 1 1 220px; max-width: 360px; }
+.webui2-settings-center .settings-toolbar > :last-child:not(:first-child) { margin-left: auto; }
+.webui2-settings-center .settings-search { position: relative; display: block; min-width: 0; font-weight: 400; }
+.webui2-settings-center .settings-search > svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--webui2-text-muted); pointer-events: none; }
+.webui2-settings-center .settings-search > input { width: 100%; min-height: 34px; height: 34px; padding: 6px 10px 6px 32px; }
+.webui2-settings-center .settings-subtitle { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.webui2-settings-center .settings-lead { margin: 0 0 14px; color: var(--webui2-text-muted); font-size: 12px; line-height: 1.6; }
+.webui2-settings-center .settings-empty { display: grid; justify-items: center; gap: 8px; padding: 36px 16px; border: 1px dashed var(--webui2-border); border-radius: var(--webui2-radius-lg); color: var(--webui2-text-muted); text-align: center; }
+.webui2-settings-center .settings-empty strong { color: var(--webui2-text); font-size: 14px; }
+.webui2-settings-center .settings-empty p { margin: 0; max-width: 52ch; font-size: 12px; line-height: 1.6; }
+
+.webui2-settings-center .settings-order { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.webui2-settings-center .settings-order li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.webui2-settings-center .settings-order-arrow { color: var(--webui2-text-muted); }
+.webui2-settings-center .settings-order-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px 4px 8px; border: 1px solid var(--webui2-border); border-radius: 999px; background: var(--webui2-surface); font-size: 13px; }
+.webui2-settings-center .settings-order-chip strong { padding-right: 4px; overflow-wrap: anywhere; font-weight: 550; }
+.webui2-settings-center .settings-order-step { display: grid; flex: 0 0 18px; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--webui2-text); color: var(--webui2-surface); font-size: 11px; font-variant-numeric: tabular-nums; }
+.webui2-settings-center .settings-order-chip button { width: 24px; min-width: 24px; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+
+.webui2-settings-center .settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.webui2-settings-center .settings-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 16px; border: 1px solid var(--webui2-border); border-radius: var(--webui2-radius-lg); background: var(--webui2-surface); box-shadow: none; transition: border-color .15s ease, box-shadow .15s ease; }
+.webui2-settings-center .settings-card:hover { border-color: color-mix(in srgb, var(--webui2-text) 28%, var(--webui2-border)); }
+.webui2-settings-center .settings-card.is-first { border-color: var(--webui2-text); box-shadow: inset 0 0 0 1px var(--webui2-text); }
+.webui2-settings-center .settings-card > header { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.webui2-settings-center .settings-card h4 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.webui2-settings-center .settings-card > p { margin: 0; color: var(--webui2-text-muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.webui2-settings-center .settings-card > .settings-actions { margin-top: auto; }
+.webui2-settings-center .settings-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: pre-wrap; }
+.webui2-settings-center .settings-tile { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 30px; border-radius: var(--webui2-radius-md); background: color-mix(in srgb, var(--tile, var(--webui2-text-muted)) 14%, var(--webui2-surface)); color: color-mix(in srgb, var(--tile, var(--webui2-text-muted)) 62%, var(--webui2-text)); font-size: 14px; font-weight: 650; }
+.webui2-settings-center .settings-state { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--webui2-surface-muted); color: var(--webui2-text-muted); font-size: 11px; white-space: nowrap; }
+.webui2-settings-center .settings-state.is-on { background: var(--webui2-success-surface); color: var(--webui2-success); }
+.webui2-settings-center .settings-state.is-bad { background: var(--webui2-danger-surface); color: var(--webui2-danger); }
+.webui2-settings-center .settings-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.webui2-settings-center .settings-tags span { padding: 1px 7px; border: 1px solid var(--webui2-border); border-radius: 5px; color: var(--webui2-text-muted); font-size: 11px; }
+.webui2-settings-center .settings-tags .is-free { border-color: color-mix(in srgb, var(--webui2-success) 40%, var(--webui2-border)); color: var(--webui2-success); }
+.webui2-settings-center .settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.webui2-settings-center .settings-actions button { min-height: 30px; padding: 4px 11px; font-size: 12px; white-space: nowrap; }
+.webui2-settings-center .settings-actions .settings-link { padding: 4px 2px; border: 0; background: transparent; color: var(--webui2-text-muted); }
+.webui2-settings-center .settings-actions .settings-link:hover:not(:disabled) { background: transparent; color: var(--webui2-text); text-decoration: underline; }
+.webui2-settings-center .settings-actions .settings-link.is-danger:hover:not(:disabled) { color: var(--webui2-danger); }
+.webui2-settings-center .settings-result { display: flex; align-items: flex-start; gap: 6px; }
+.webui2-settings-center .settings-result svg { margin-top: 2px; }
+.webui2-settings-center .settings-result.is-good { color: var(--webui2-success); }
+.webui2-settings-center .settings-result.is-bad { color: var(--webui2-danger); }
+
+.webui2-settings-center .settings-save-bar { position: sticky; bottom: 12px; z-index: 4; display: flex; align-items: center; width: fit-content; max-width: 100%; gap: 10px; margin: 18px 0 0 auto; padding: 8px 10px 8px 14px; border: 1px solid var(--webui2-border); border-radius: var(--webui2-radius-md); background: var(--webui2-surface-raised); box-shadow: var(--webui2-shadow-card); color: var(--webui2-text); font-size: 12px; }
+.webui2-settings-center .settings-save-bar:empty { display: none; }
+.webui2-settings-center .settings-save-bar > span { display: inline-flex; align-items: center; gap: 7px; padding-right: 4px; }
+.webui2-settings-center .settings-save-bar button { min-height: 30px; padding: 4px 12px; }
+.webui2-settings-center .settings-spin { animation: settings-spin 1s linear infinite; }
+@keyframes settings-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .webui2-settings-center .settings-spin { animation: none; } .webui2-settings-center .settings-card { transition: none; } }
+
+.webui2-settings-center .settings-toolbar .settings-lead { margin: 0; }
+.webui2-settings-center .settings-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-bottom: 18px; padding: 16px 18px; border: 1px solid var(--webui2-border); border-radius: var(--webui2-radius-lg); background: var(--webui2-surface); }
+.webui2-settings-center .settings-editor label { display: grid; align-content: start; gap: 7px; color: var(--webui2-text-muted); font-size: 12px; font-weight: 500; }
+.webui2-settings-center .settings-editor .full { grid-column: 1 / -1; }
+.webui2-settings-center .settings-editor .settings-editor-switch { display: flex; align-items: center; gap: 10px; color: var(--webui2-text); }
+.webui2-settings-center .settings-editor > .settings-actions { justify-content: flex-end; }
+@media (max-width: 700px) { .webui2-settings-center .settings-editor { grid-template-columns: minmax(0, 1fr); } }

@@ -1,4 +1,4 @@
-import { CheckCircle2, Database, FileJson2, LoaderCircle, RotateCw } from "lucide-react";
+import { CheckCircle2, Database, LoaderCircle, RotateCw } from "lucide-react";
 import { useEffect, useState, type JSX } from "react";
 import { useI18n } from "../../lib/i18n";
 import type { DesktopServiceBridge } from "../desktopServiceBridge";
@@ -92,7 +92,7 @@ export function SessionBackendSettingsPanel({ bridge, onDirtyChange, onBusyChang
       {loading ? <p className="session-backend-status" role="status"><LoaderCircle className="session-backend-spinner" size={15} />{zh ? "正在读取…" : "Reading…"}</p> : null}
       {status ? <p className="session-backend-status session-backend-success" role="status"><CheckCircle2 size={15} />{status}</p> : null}
       {error ? <p className="session-backend-status session-backend-error" role="alert">{error}</p> : null}
-      <div className="visual-settings-footer"><span>{dirty ? (zh ? "有未保存的更改" : "Unsaved changes") : (zh ? "当前配置已保存" : "Current configuration is saved")}</span><div><button className="primary" disabled={!dirty || loading || saving} onClick={() => void save()} type="button">{saving ? (zh ? "重启中…" : "Restarting…") : (zh ? "保存并重启" : "Save and restart")}</button></div></div>
+      {dirty ? <div className="settings-save-bar"><span>{zh ? "保存后会重启本机服务" : "Saving restarts the local service"}</span><button type="button" disabled={saving} onClick={() => { setDraft(saved); setError(""); }}>{zh ? "放弃" : "Discard"}</button><button className="primary" disabled={loading || saving} onClick={() => void save()} type="button">{saving ? (zh ? "重启中…" : "Restarting…") : (zh ? "保存并重启" : "Save and restart")}</button></div> : null}
     </section>
   </div>;
 }

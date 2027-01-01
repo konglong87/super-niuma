@@ -132,7 +132,7 @@
 
 /* ---- Segmented control / tabs ---- */
 .webui2-page .ui-segmented { display: inline-flex; gap: 2px; min-width: 0; margin: 0; padding: 3px; border: 1px solid var(--webui2-border-subtle); border-radius: var(--webui2-radius-md); background: var(--webui2-surface-muted); }
-.webui2-page .ui-segmented > button { min-height: 30px; padding: 4px var(--webui2-space-4); border: 1px solid transparent; border-radius: var(--webui2-radius-sm); background: transparent; color: var(--webui2-text-muted); font: inherit; font-size: var(--webui2-fs-sm); font-weight: 600; cursor: pointer; }
+.webui2-page .ui-segmented > button { min-height: 30px; padding: 4px var(--webui2-space-4); border: 1px solid transparent; border-radius: var(--webui2-radius-sm); background: transparent; color: var(--webui2-text-muted); font: inherit; font-size: var(--webui2-fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .webui2-page .ui-segmented > button:hover:not(:disabled) { color: var(--webui2-text); }
 .webui2-page .ui-segmented > button:focus-visible { outline: 2px solid var(--webui2-accent); outline-offset: 1px; }
 .webui2-page .ui-segmented > button:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--webui2-surface-raised); border-color: var(--webui2-border); color: var(--webui2-accent); }

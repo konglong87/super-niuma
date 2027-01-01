@@ -12,7 +12,7 @@
 .gateway-facts dd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
 .gateway-facts code, .gateway-id { font-size: 13px; }
 .gateway-port { width: 110px; }
-.gateway-icon { display: inline-flex; align-items: center; justify-content: center; padding: 4px; }
+.gateway-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-height: 30px; padding: 0; }
 .gateway-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--webui2-text-muted); text-decoration: underline; cursor: pointer; font-size: 13px; }
 .gateway-copied { color: var(--webui2-success, #2e8b57); font-size: 12px; }
 .gateway-section { display: grid; gap: 10px; }

@@ -18,7 +18,7 @@ const english: Record<string, string> = {
   "先在上方添加备用 Provider，再在下面的 Computer Use 视觉路由中选择可接收桌面截图的模型。API 地址和密钥只需填写一次。": "Add fallback providers above, then select the models allowed to receive desktop screenshots in the Computer Use visual routes below. API URLs and credentials are entered only once.",
   "Computer Use 桌面操作": "Computer Use desktop operations",
   "请先在上方配置主模型或备用模型。": "Configure a primary or fallback model above first.",
-  "桌面截图只会发给下面开启的模型，它们需要支持图片输入和 ComputerUse 动作；普通 Fallback 不会收到截图。": "Desktop screenshots go only to the models switched on below; they must support image input and ComputerUse actions. Standard fallbacks never receive screenshots.",
+  "桌面截图只会发给下面开启的模型，它们需要能看图；没开启的备用模型不会收到截图。": "Desktop screenshots go only to the models switched on below, which must be able to read images. Fallback models that are off never receive them.",
   "保存后，运行中的服务可能需要重启。": "Running services may need a restart after saving.",
   "Computer Use 视觉路由": "Computer Use visual routes",
   "主模型": "Primary model", "未配置模型": "Model not configured", "继承主模型": "Inherits primary model",

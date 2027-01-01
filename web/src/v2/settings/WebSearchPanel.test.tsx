@@ -52,7 +52,7 @@ async function type(slug: string, value: string) {
 }
 const saves = () => calls.filter((c) => c.method === "PUT").map((c) => (c.body as { webSearch?: Record<string, unknown> }).webSearch);
 const tests = () => calls.filter((c) => c.url.endsWith("/web-search/test")).map((c) => c.body);
-const shownOrder = () => [...host.querySelectorAll(".web-search-order li strong")].map((node) => node.textContent);
+const shownOrder = () => [...host.querySelectorAll(".web-search-order .settings-order strong")].map((node) => node.textContent);
 
 beforeEach(() => {
   const storage = new Map<string, string>();
@@ -168,7 +168,7 @@ describe("WebSearchPanel", () => {
     await act(async () => { draft.setField(["model"], "half-typed"); });
     await click(card("exa"), "启用");
     expect(saves()).toEqual([]);
-    expect(host.textContent).toContain("其他设置页还有未保存的修改");
+    expect(host.textContent).toContain("有未保存的修改");
     await click(host, "保存更改");
     expect(saves()).toEqual([{ order: ["exa", "bing-cn"] }]);
   });
