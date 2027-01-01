@@ -119,6 +119,14 @@ describe("SettingsSaveBar saved message", () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it("does not show on a visited page that is hidden during the save", async () => {
+    await bar(false);
+    host.hidden = true;
+    await bar(true);
+    host.hidden = false;
+    expect(host.textContent).not.toContain("已保存");
+  });
+
   it("does not show on a page opened after the save", async () => {
     await bar(true);
     expect(host.textContent).not.toContain("已保存");
