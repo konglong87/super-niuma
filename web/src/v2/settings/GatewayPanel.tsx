@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, CopyPlus, GripVertical, KeyRound, Plus, Trash2, X } from "lucide-react";
 import { getDesktopServiceBridge } from "../desktopServiceBridge";
 import { useGatewayText } from "./gatewayCopy";
+import { OrderStrip } from "./OrderStrip";
 import "./gatewaySettings.css";
 
 export type GatewayRoute = { name: string; model: string; base_url: string; protocol: string; primary?: boolean };
@@ -54,6 +55,7 @@ export function GatewayPanel({ onOpenTraffic }: { onOpenTraffic?: () => void } =
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
   const [showKey, setShowKey] = useState(false);
+  const [client, setClient] = useState<"openai" | "claude">("openai");
   const [adding, setAdding] = useState<Record<string, string>>({});
   const [drag, setDrag] = useState<{ group: string; index: number } | null>(null);
 
@@ -108,6 +110,7 @@ export function GatewayPanel({ onOpenTraffic }: { onOpenTraffic?: () => void } =
     const id = template && !taken.has(template.id) ? template.id : slugFor(template?.id ?? "my-group", taken);
     setGroups([...stored, { id, name, members: template ? [...template.members] : [] }]);
   }
+  const protocolNote = (route?: GatewayRoute): string => !route || route.protocol === "openai-chat-completions" ? "" : route.protocol === "openai-responses" ? t("仅 Responses") : t("网关暂不支持");
   const shownKey = showKey ? key : `${key.slice(0, 10)}…`;
   const snippetWith = (k: string) => `OPENAI_BASE_URL=${view.base_url}\nOPENAI_API_KEY=${k}\n# ${t("模型名填路由组 ID，例如")} never-stuck`;
   const snippet = snippetWith(key);
@@ -123,10 +126,11 @@ export function GatewayPanel({ onOpenTraffic }: { onOpenTraffic?: () => void } =
   const statusText = view.status.error ? t("出错") : view.status.running ? t("运行中") : t("已关闭");
 
   return <section className="gateway-panel" aria-label={t("网关")}>
+    <div className="gateway-main">
     <header className="gateway-head">
       <div>
-        <h3>{t("本机网关")} <span className={`gateway-state${view.status.running ? " is-on" : ""}${view.status.error ? " is-error" : ""}`}>{statusText}</span></h3>
-        <p className="gateway-muted">{t("把你配置好的模型和路由组开放给这台电脑上的其他 Agent（Codex、OpenCode、Cursor 等）。只监听本机，必须带网关 Key。")}</p>
+        <h3>{t(settings.enabled ? "网关已打开" : "网关已关闭")} <span className={`gateway-state${view.status.running ? " is-on" : ""}${view.status.error ? " is-error" : ""}`}>{statusText}</span></h3>
+        <p className="gateway-muted">{t("让这台电脑上的其他 Agent（Codex、Claude Code、Cursor 等）使用你配好的模型。只在本机开放，要带网关 Key。")}</p>
       </div>
       <input type="checkbox" role="switch" aria-label={t("开启网关")} aria-checked={settings.enabled} checked={settings.enabled} onChange={(e) => void save({ ...settings, enabled: e.target.checked })} />
     </header>
@@ -147,17 +151,14 @@ export function GatewayPanel({ onOpenTraffic }: { onOpenTraffic?: () => void } =
       <dd><input className="gateway-port" type="number" min={1024} max={65535} defaultValue={settings.port || 15721} aria-label={t("端口")}
         onBlur={(e) => { const port = Number(e.target.value); if (port && port !== (settings.port || 15721)) void save({ ...settings, port }); }} /></dd>
     </dl>
+    </div>
 
     <section className="gateway-section">
-      <h4>{t("接入")}</h4>
-      <p className="gateway-muted">{t("模型名填路由组 ID 或路由名。三种接口都支持：Chat Completions、Responses 和 Claude Code 用的 Anthropic Messages。")}</p>
-      <h5 className="gateway-subhead">{t("OpenAI 兼容（Codex、OpenCode、Cursor 等）")}</h5>
-      <pre className="gateway-snippet">{snippetWith(shownKey)}</pre>
-      <button type="button" onClick={() => void copy("snippet", snippet)}><Copy size={14} />{copied === "snippet" ? t("已复制") : t("复制配置")}</button>
-      <h5 className="gateway-subhead">Claude Code</h5>
-      <p className="gateway-muted">{t("在终端执行下面几行后再启动 claude。这个终端里的 Claude Code 会改用网关，不再用你的 Claude 订阅登录；关掉终端即恢复。")}</p>
-      <pre className="gateway-snippet">{claudeWith(shownKey)}</pre>
-      <button type="button" onClick={() => void copy("claude", claudeSnippet)}><Copy size={14} />{copied === "claude" ? t("已复制") : t("复制 Claude Code 配置")}</button>
+      <div className="gateway-section-head"><h4>{t("接入其他 Agent")}</h4>
+        <fieldset className="ui-segmented" aria-label={t("接入其他 Agent")}><button type="button" aria-pressed={client === "openai"} onClick={() => setClient("openai")}>Codex · OpenCode · Cursor</button><button type="button" aria-pressed={client === "claude"} onClick={() => setClient("claude")}>Claude Code</button></fieldset></div>
+      <p className="gateway-muted">{t(client === "openai" ? "在 Agent 里填这个地址和 Key，模型名填路由组 ID 或路由名。支持 Chat Completions 和 Responses。" : "在终端执行下面几行后再启动 claude。这个终端里的 Claude Code 会改用网关，不再用你的 Claude 订阅登录；关掉终端即恢复。")}</p>
+      <div className="gateway-code"><pre className="gateway-snippet">{client === "openai" ? snippetWith(shownKey) : claudeWith(shownKey)}</pre>
+        <button type="button" onClick={() => void copy("snippet", client === "openai" ? snippet : claudeSnippet)}><Copy size={14} />{copied === "snippet" ? t("已复制") : t("复制配置")}</button></div>
     </section>
 
     <section className="gateway-section">
@@ -187,7 +188,7 @@ export function GatewayPanel({ onOpenTraffic }: { onOpenTraffic?: () => void } =
             </> : <button type="button" className="gateway-icon" aria-label={`${t("删除")} ${group.name}`} onClick={() => setGroups(stored.filter((g) => g.id !== group.id))}><Trash2 size={14} /></button>}
           </header>
           {custom && group.members.length > 1 && <p className="gateway-muted gateway-hint">{t("拖动成员调整顺序；关掉的成员保留位置但会被跳过。")}</p>}
-          {group.members.length === 0 ? <p className="gateway-muted">{t("还没有成员。")}</p> : <ol className="gateway-members">
+          {group.members.length === 0 ? <p className="gateway-muted">{t("还没有成员。")}</p> : group.builtin ? <OrderStrip label={t(group.name)} items={group.members.map((name) => ({ id: name, name, note: protocolNote(routeByName.get(name)) || undefined }))} /> : <ol className="gateway-members">
             {group.members.map((name, index) => {
               const route = routeByName.get(name);
               const enabled = !off.has(name);
@@ -200,7 +201,7 @@ export function GatewayPanel({ onOpenTraffic }: { onOpenTraffic?: () => void } =
                 {custom && <GripVertical className="gateway-grip" size={14} aria-hidden="true" />}
                 <span className="gateway-member-name">{name}</span>
                 <span className="gateway-muted">{route?.model}</span>
-                {route && route.protocol !== "openai-chat-completions" && <span className="gateway-tag">{route.protocol === "openai-responses" ? t("仅 Responses") : t("网关暂不支持")}</span>}
+                {protocolNote(route) && <span className="gateway-tag">{protocolNote(route)}</span>}
                 {custom && <span className="gateway-member-actions">
                   <input type="checkbox" role="switch" aria-checked={enabled} checked={enabled} aria-label={`${t("启用")} ${name}`} onChange={(e) => toggleMember(group, name, e.target.checked)} />
                   <button type="button" className="gateway-icon" aria-label={t("上移")} disabled={index === 0} onClick={() => moveMember(group, index, index - 1)}><ArrowUp size={13} /></button>

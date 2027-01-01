@@ -139,17 +139,19 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
 .webui2-settings-center .session-backend-error { color: var(--webui2-danger); }
 .webui2-settings-center .session-backend-spinner { animation: session-backend-spin 1s linear infinite; }
 @keyframes session-backend-spin { to { transform: rotate(360deg); } }
-.webui2-settings-center .visual-settings-panel,
-.webui2-settings-center .observability-panel { display: grid; gap: 0; min-width: 0; }
-.webui2-settings-center .visual-settings-section,
-.webui2-settings-center .observability-section { border-top: 1px solid var(--webui2-border); padding: 25px 0 28px; }
-.webui2-settings-center .visual-settings-section-heading,
-.webui2-settings-center .observability-toolbar { align-items: flex-start; display: flex; gap: 24px; justify-content: space-between; min-width: 0; }
-.webui2-settings-center .visual-settings-section-heading h2,
-.webui2-settings-center .observability-toolbar h2 { align-items: center; display: flex; gap: 8px; margin: 0 0 7px; }
-.webui2-settings-center .visual-settings-section-heading p,
-.webui2-settings-center .observability-toolbar p { color: var(--webui2-text-muted); font-size: 12px; line-height: 1.65; margin: 0; max-width: 620px; }
+.webui2-settings-center .visual-settings-panel { display: grid; gap: 0; min-width: 0; }
+.webui2-settings-center .observability-panel { display: grid; gap: 24px; min-width: 0; }
+.webui2-settings-center .observability-panel .settings-toolbar { margin: 0; }
+.webui2-settings-center .observability-health { padding: 5px 12px; font-size: 13px; font-weight: 500; }
+.webui2-settings-center .observability-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 4px; }
+.webui2-settings-center .observability-heading label { display: inline-flex; align-items: center; gap: 10px; color: var(--webui2-text-muted); font-size: 12px; }
+.webui2-settings-center .visual-settings-section { border-top: 1px solid var(--webui2-border); padding: 25px 0 28px; }
+.webui2-settings-center .visual-settings-section-heading { align-items: flex-start; display: flex; gap: 24px; justify-content: space-between; min-width: 0; }
+.webui2-settings-center .visual-settings-section-heading h2 { align-items: center; display: flex; gap: 8px; margin: 0 0 7px; }
+.webui2-settings-center .visual-settings-section-heading p { color: var(--webui2-text-muted); font-size: 12px; line-height: 1.65; margin: 0; max-width: 620px; }
 .webui2-settings-center .visual-settings-grid { border: 0; display: grid; gap: 20px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 24px 0 0; min-width: 0; padding: 0; }
+.webui2-settings-center .visual-settings-section-heading > .visual-settings-toggle { flex: 0 0 auto; justify-content: flex-end; min-width: 0; }
+.webui2-settings-center .visual-settings-grid:disabled { opacity: .5; }
 .webui2-settings-center .visual-settings-field { color: var(--webui2-text-muted); display: grid; gap: 8px; min-width: 0; }
 .webui2-settings-center .visual-settings-field input,
 .webui2-settings-center .visual-settings-field select { width: 100%; }
@@ -185,15 +187,8 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
 .webui2-settings-center .pet-device-note { align-items: center; color: var(--webui2-text-muted); display: flex; flex-wrap: wrap; font-size: 12.5px; gap: 10px; margin: 10px 0 0; }
 .webui2-settings-center .pet-device-note button { align-items: center; background: var(--webui2-surface); border: 1px solid var(--webui2-border); border-radius: 6px; color: var(--webui2-text); cursor: pointer; display: inline-flex; font: inherit; font-size: 12.5px; gap: 6px; padding: 5px 10px; }
 .webui2-settings-center .pet-device-note button:hover { border-color: var(--webui2-accent); color: var(--webui2-accent); }
-.webui2-settings-center .observability-toolbar button { flex-shrink: 0; }
-.webui2-settings-center .observability-facts { border-block: 1px solid var(--webui2-border); display: grid; gap: 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 20px 0; }
-.webui2-settings-center .observability-facts dt { color: var(--webui2-text-muted); font-size: 11px; margin-bottom: 7px; }
-.webui2-settings-center .observability-facts dd { font-size: 17px; margin: 0; }
-.webui2-settings-center .observability-facts dd[data-status="ok"] { color: var(--webui2-accent); }
-.webui2-settings-center .observability-facts dd[data-status="error"] { color: var(--webui2-danger); }
 .webui2-settings-center .observability-list { list-style: none; margin: 0; padding: 0; }
-.webui2-settings-center .observability-list li { align-items: baseline; border-bottom: 1px solid var(--webui2-border); display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 120px minmax(120px, auto); padding: 11px 0; }
-.webui2-settings-center .observability-list span,
+.webui2-settings-center .observability-list li { align-items: center; border-bottom: 1px solid var(--webui2-border); display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) auto 130px; padding: 9px 0; }
 .webui2-settings-center .observability-list time,
 .webui2-settings-center .observability-empty { color: var(--webui2-text-muted); font-size: 12px; }
 .webui2-settings-center .observability-list time { text-align: right; }
@@ -209,8 +204,7 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
   .webui2-settings-center .pet-settings-layout { grid-template-columns: minmax(0, 1fr); }
   .webui2-settings-center .visual-settings-grid { grid-template-columns: minmax(0, 1fr); }
   .webui2-settings-center .visual-settings-section-heading { flex-wrap: wrap; gap: 12px; }
-  .webui2-settings-center .observability-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .webui2-settings-center .observability-list li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .webui2-settings-center .observability-list li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .webui2-settings-center .observability-list time { text-align: left; }
   .webui2-settings-center .visual-settings-footer { align-items: flex-start; flex-direction: column; }
 }

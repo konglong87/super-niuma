@@ -1,6 +1,21 @@
 import { useI18n } from "../../lib/i18n";
 
 const english: Record<string, string> = {
+  "打开后，牛马可以在任务里画图和改图。": "When on, Niuma can create and edit images during a task.",
+  "让模型看到生成的图片": "Let the model see generated images",
+  "方便接着修改，会多用一些 Token。": "Helps with follow-up edits; uses some more tokens.",
+  "用哪个服务画图": "Image service",
+  "图片模型": "Image model",
+  "图片尺寸": "Image size",
+  "格式与数量限制": "Format and limits",
+  "后台画图任务": "Background image jobs",
+  "旧版供应商设置": "Legacy provider setting",
+  "旧版模型设置": "Legacy model setting",
+  "聊天渠道里在后台画图": "Create images in the background for chat channels",
+  "画好后再发到群里，不占住对话。": "The image is sent when it is ready, without holding up the chat.",
+  "只对这些渠道账号生效（一行一个，留空为全部）": "Only for these channel accounts (one per line; empty means all)",
+  "同时处理数": "Jobs at once",
+  "每个空间排队上限": "Queue limit per workspace",
   "继承默认": "Inherit default", "自动选择": "Automatic", "启用": "Enabled", "关闭": "Disabled",
   "隐藏密钥": "Hide credential", "显示密钥": "Show credential", "已存储，未修改时保留": "Stored; unchanged values are retained",
   "全局主模型": "Primary model", "未命名供应商": "Unnamed provider", "默认路由": "Default route", "设为主模型": "Set as primary model", "已设为主模型": "Primary model", "删除供应商": "Remove provider",

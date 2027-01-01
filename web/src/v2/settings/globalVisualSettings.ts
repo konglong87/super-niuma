@@ -148,25 +148,25 @@ export function visualSettingsForPreview(doc: SettingsDoc | null | undefined): G
 }
 
 export const APPEARANCE_FIELD_LABELS = {
-  enabled: ["启用外观", "Enable appearance"],
+  enabled: ["启用自定义背景", "Use a custom background"],
   backgroundColor: ["背景颜色", "Background color"],
-  backgroundImage: ["背景图片 URL", "Background image URL"],
-  overlayOpacity: ["遮罩透明度", "Overlay opacity"],
-  sidebarSurfaceOpacity: ["侧栏表面色透明度", "Sidebar surface opacity"],
-  emptyBlur: ["空状态模糊", "Empty-state blur"],
-  conversationBlur: ["对话模糊", "Conversation blur"],
-  composerBlur: ["编辑区模糊", "Composer blur"],
+  backgroundImage: ["背景图片地址", "Background image URL"],
+  overlayOpacity: ["遮罩深浅", "Overlay opacity"],
+  sidebarSurfaceOpacity: ["侧栏不透明度", "Sidebar surface opacity"],
+  emptyBlur: ["首页模糊", "Empty-state blur"],
+  conversationBlur: ["对话区模糊", "Conversation blur"],
+  composerBlur: ["输入框模糊", "Composer blur"],
   bubbleOpacity: ["气泡不透明度", "Bubble opacity"]
 } as const;
 
 export const PET_FIELD_LABELS = {
   enabled: ["启用桌面宠物", "Enable pet"],
-  visible: ["显示宠物", "Show pet"],
-  model: ["模型资源", "Model asset"],
-  scale: ["缩放", "Scale"],
-  right: ["默认右侧距离", "Default right offset"],
-  bottom: ["默认底部距离", "Default bottom offset"],
-  animation: ["动画", "Animation"],
+  visible: ["在窗口里显示", "Show pet"],
+  model: ["角色", "Model asset"],
+  scale: ["大小", "Scale"],
+  right: ["离右边的距离", "Default right offset"],
+  bottom: ["离底边的距离", "Default bottom offset"],
+  animation: ["动作", "Animation"],
   statusBubble: ["显示状态气泡", "Show status bubble"],
-  fontScale: ["文字缩放", "Font scale"]
+  fontScale: ["气泡文字大小", "Font scale"]
 } as const;

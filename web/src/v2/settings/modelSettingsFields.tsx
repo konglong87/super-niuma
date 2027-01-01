@@ -31,6 +31,13 @@ export function BooleanField({ draft, path, label }: Pick<FieldProps, "draft" | 
   return <label className="global-settings-field" htmlFor={id}><span>{t(label)}</span><SettingsSelect id={id} ariaLabel={t(label)} value={typeof value === "boolean" ? String(value) : ""} onChange={(next) => draft.setField(path, next === "" ? undefined : next === "true")} options={BOOL_OPTIONS.map(([key, title]) => ({ value: key, label: t(title) }))} /></label>;
 }
 
+/** On or off, for settings whose unset value means off. */
+export function SwitchField({ draft, path, label, hint }: Pick<FieldProps, "draft" | "path" | "label"> & { hint?: string }) {
+  const t = useGlobalSettingsText();
+  const checked = settingsValue(draft.doc, path) === true;
+  return <label className="settings-switch-row"><span><strong>{t(label)}</strong>{hint ? <small>{t(hint)}</small> : null}</span><input type="checkbox" role="switch" aria-label={t(label)} aria-checked={checked} checked={checked} onChange={(event) => draft.setField(path, event.target.checked)} /></label>;
+}
+
 export function StringListField({ draft, path, label }: Pick<FieldProps, "draft" | "path" | "label">) {
   const t = useGlobalSettingsText();
   const value = settingsValue(draft.doc, path);

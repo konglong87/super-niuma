@@ -16,6 +16,7 @@
 .webui2-settings-center .settings-order-arrow { color: var(--webui2-text-muted); }
 .webui2-settings-center .settings-order-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px 4px 8px; border: 1px solid var(--webui2-border); border-radius: 999px; background: var(--webui2-surface); font-size: 13px; }
 .webui2-settings-center .settings-order-chip strong { padding-right: 4px; overflow-wrap: anywhere; font-weight: 550; }
+.webui2-settings-center .settings-order-chip small { padding-right: 4px; color: var(--webui2-warning); font-size: 11px; }
 .webui2-settings-center .settings-order-step { display: grid; flex: 0 0 18px; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--webui2-text); color: var(--webui2-surface); font-size: 11px; font-variant-numeric: tabular-nums; }
 .webui2-settings-center .settings-order-chip button { width: 24px; min-width: 24px; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
 
@@ -73,3 +74,17 @@
 .webui2-settings-center .settings-history summary { cursor: pointer; }
 .webui2-settings-center .settings-history ul { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
 .webui2-settings-center .settings-history li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.webui2-settings-center .settings-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0; }
+.webui2-settings-center .settings-stats > div { padding: 12px 16px; border: 1px solid var(--webui2-border); border-radius: var(--webui2-radius-lg); }
+.webui2-settings-center .settings-stats dt { color: var(--webui2-text-muted); font-size: 12px; }
+.webui2-settings-center .settings-stats dd { margin: 4px 0 2px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.webui2-settings-center .settings-stats small { color: var(--webui2-text-muted); font-size: 11px; }
+.webui2-settings-center .settings-stack { display: grid; gap: 18px; }
+.webui2-settings-center .settings-switches { display: grid; border: 1px solid var(--webui2-border); border-radius: var(--webui2-radius-lg); }
+.webui2-settings-center .settings-switches > * + * { border-top: 1px solid var(--webui2-border-subtle); }
+.webui2-settings-center .settings-switches > .settings-switch-row { padding: 12px 16px; }
+.webui2-settings-center .settings-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; cursor: pointer; }
+.webui2-settings-center .settings-switch-row > span { display: grid; gap: 3px; min-width: 0; }
+.webui2-settings-center .settings-switch-row strong { font-size: 13px; font-weight: 500; }
+.webui2-settings-center .settings-switch-row small { color: var(--webui2-text-muted); font-size: 12px; font-weight: 400; line-height: 1.5; }
+.webui2-settings-center .global-settings-grid > .full { grid-column: 1 / -1; }

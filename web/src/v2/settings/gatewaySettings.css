@@ -1,5 +1,9 @@
 .gateway-panel { display: grid; gap: 20px; }
 .gateway-muted { color: var(--webui2-text-muted); font-size: 13px; }
+.gateway-main { display: grid; gap: 16px; padding: 16px 18px; border: 1px solid var(--webui2-border); border-radius: var(--webui2-radius-lg); }
+.gateway-code { position: relative; }
+.gateway-code > button { position: absolute; top: 8px; right: 8px; min-height: 28px; padding: 3px 10px; font-size: 12px; }
+.gateway-code > .gateway-snippet { padding: 14px 120px 14px 14px; line-height: 1.7; }
 .gateway-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .gateway-head h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
 .gateway-head p { margin: 0; }
@@ -47,7 +51,6 @@
 .gateway-members li.is-off .gateway-member-name, .gateway-members li.is-off > .gateway-muted { opacity: 0.45; text-decoration: line-through; }
 .gateway-grip { color: var(--webui2-text-muted); flex: 0 0 auto; }
 .gateway-member-actions { align-items: center; }
-.gateway-subhead { margin: 6px 0 0; font-size: 13px; }
 .gateway-notice { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--webui2-surface-muted); font-size: 13px; }
 .gateway-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr); align-items: center; gap: 12px; }
 .gateway-flow-column { display: grid; gap: 6px; min-width: 0; padding: 12px; border: 1px solid var(--webui2-border, #8884); border-radius: 12px; }

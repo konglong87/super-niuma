@@ -446,7 +446,7 @@ describe("shared global settings draft", () => {
     expect(host.textContent).toContain("Primary model");
     expect(host.textContent).not.toMatch(/[\u3400-\u9fff]/);
     act(() => goTo("models-images"));
-    expect(host.textContent).toContain("Legacy configuration and generation limits");
+    expect(host.textContent).toContain("Format and limits");
     expect(host.textContent).not.toMatch(/[\u3400-\u9fff]/);
     act(() => draft.setRaw("invalid JSON"));
     await render("json");

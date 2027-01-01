@@ -76,13 +76,13 @@ export function PetSettingsPanel({ draft }: Props): JSX.Element {
   };
   return <div className="visual-settings-panel">
     <section className="visual-settings-section pet-settings-section">
-      <div className="visual-settings-section-heading"><h2>{zh ? "陪伴角色" : "Companion character"}</h2><Toggle draft={auto} path={paths.enabled} name={PET_FIELD_LABELS.enabled} /></div>
+      <div className="visual-settings-section-heading"><div><h2>{zh ? "陪伴角色" : "Companion character"}</h2><p>{previewSettings.enabled ? (zh ? "右边是效果预览，改动自动保存。" : "The preview is on the right; changes save themselves.") : (zh ? "右边是效果预览。打开后它会陪在窗口角落。" : "The preview is on the right. Turn it on and it keeps you company in the corner of the window.")}</p></div><Toggle draft={auto} path={paths.enabled} name={PET_FIELD_LABELS.enabled} /></div>
       {deviceHidden ? <p className="pet-device-note" role="status">
         <span>{zh ? "宠物已在此设备上关闭。" : "The pet is closed on this device."}</span>
         <button type="button" onClick={showOnThisDevice}><Eye size={15} />{zh ? "在本设备重新显示" : "Show on this device"}</button>
       </p> : null}
       <div className="pet-settings-layout">
-        <fieldset className="visual-settings-grid" disabled={disabled}>
+        <fieldset className="visual-settings-grid" disabled={disabled || !previewSettings.enabled}>
           <Toggle draft={auto} path={paths.visible} name={PET_FIELD_LABELS.visible} fallback />
           <label className="visual-settings-field" htmlFor={modelID}><span>{text(language, PET_FIELD_LABELS.model)}</span><SettingsSelect id={modelID} ariaLabel={text(language, PET_FIELD_LABELS.model)} value={previewSettings.model} onChange={(value) => auto.setField(paths.model, value)} options={petAssetOptions(zh ? "zh" : "en")} /></label>
           <label className="visual-settings-field" htmlFor={animationID}><span>{text(language, PET_FIELD_LABELS.animation)}</span><SettingsSelect id={animationID} ariaLabel={text(language, PET_FIELD_LABELS.animation)} value={previewSettings.animation} onChange={(value) => auto.setField(paths.animation, value)} options={[{ value: "idle", label: zh ? "待机" : "Idle" }, { value: "focus", label: zh ? "专注" : "Focus" }, { value: "celebrate", label: zh ? "庆祝" : "Celebrate" }]} /></label>
@@ -92,7 +92,7 @@ export function PetSettingsPanel({ draft }: Props): JSX.Element {
           <Toggle draft={auto} path={paths.statusBubble} name={PET_FIELD_LABELS.statusBubble} fallback />
           <NumberField draft={auto} path={paths.fontScale} name={PET_FIELD_LABELS.fontScale} min={0.75} max={1.5} step={0.05} fallback={DEFAULT_PET.fontScale} />
         </fieldset>
-        <div className="pet-settings-preview" role="img" aria-label={zh ? "宠物预览" : "Pet preview"}><PetScene settings={readVisualSettings(draft.doc).pet} status="running" /></div>
+        <div className="pet-settings-preview" role="img" aria-label={zh ? "宠物预览" : "Pet preview"}><PetScene settings={{ ...readVisualSettings(draft.doc).pet, enabled: true, visible: true }} status="running" /></div>
       </div>
     </section>
     <SettingsSaveBar draft={draft} pending={pending} savedText={zh ? "已保存。" : "Saved."} />

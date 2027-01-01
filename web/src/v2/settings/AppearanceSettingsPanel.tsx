@@ -43,10 +43,10 @@ function numberValue(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-function Field({ draft, path, name, type = "text", min, max, step, fallback, placeholder, percentage = false }: { draft: GlobalSettingsDraft; path: SettingsPath; name: readonly [string, string]; type?: "text" | "color" | "range" | "number"; min?: number; max?: number; step?: number; fallback?: number; placeholder?: string; percentage?: boolean }): JSX.Element {
+function Field({ draft, path, name, type = "text", min, max, step, fallback, colorFallback = "", placeholder, percentage = false }: { draft: GlobalSettingsDraft; path: SettingsPath; name: readonly [string, string]; type?: "text" | "color" | "range" | "number"; min?: number; max?: number; step?: number; fallback?: number; colorFallback?: string; placeholder?: string; percentage?: boolean }): JSX.Element {
   const { language } = useI18n();
   const current = settingsValue(draft.doc, path);
-  const text = typeof current === "string" ? current : "";
+  const text = typeof current === "string" && current ? current : colorFallback;
   const value = type === "range" || type === "number" ? numberValue(current, fallback ?? min ?? 0) : text;
   return <label className={`visual-settings-field${type === "range" ? " visual-settings-range" : ""}`}>
     <span>{label(language, name)}</span>
@@ -58,7 +58,7 @@ function Field({ draft, path, name, type = "text", min, max, step, fallback, pla
 function Toggle({ draft, path, name }: { draft: GlobalSettingsDraft; path: SettingsPath; name: readonly [string, string] }): JSX.Element {
   const { language } = useI18n();
   const text = label(language, name);
-  return <label className="visual-settings-toggle"><span>{text}</span><input aria-label={text} role="switch" type="checkbox" checked={toggleValue(settingsValue(draft.doc, path))} onChange={(event) => draft.setField(path, event.target.checked)} /></label>;
+  return <label className="visual-settings-toggle"><span>{text}</span><input aria-label={text} role="switch" type="checkbox" aria-checked={toggleValue(settingsValue(draft.doc, path))} checked={toggleValue(settingsValue(draft.doc, path))} onChange={(event) => draft.setField(path, event.target.checked)} /></label>;
 }
 
 export function AppearanceSettingsPanel({ draft, desktopBackground }: Props): JSX.Element {
@@ -66,6 +66,7 @@ export function AppearanceSettingsPanel({ draft, desktopBackground }: Props): JS
   const zh = language === "zh";
   const disabled = draft.loading || !draft.doc || Boolean(draft.syntaxError);
   const { auto, pending } = useAutoSave(draft);
+  const enabled = toggleValue(settingsValue(draft.doc, paths.enabled));
   const fileInput = useRef<HTMLInputElement>(null);
   const backgroundMode = desktopBackground.available && desktopBackground.background.mode === "local" ? "local" : "external";
   const onFileChange = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -85,9 +86,9 @@ export function AppearanceSettingsPanel({ draft, desktopBackground }: Props): JS
   return <div className="visual-settings-panel">
     <section className="visual-settings-section">
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => void onFileChange(event)} />
-      <div className="visual-settings-section-heading"><div><h2>{zh ? "页面氛围" : "Page atmosphere"}</h2><p>{zh ? "这些值通过共享全局 settings 文档保存，编辑时会在当前页面预览。" : "These values are saved in the shared global settings document and previewed on this page while editing."}</p></div><Toggle draft={auto} path={paths.enabled} name={APPEARANCE_FIELD_LABELS.enabled} /></div>
-      <fieldset className="visual-settings-grid" disabled={disabled}>
-        <Field draft={auto} path={paths.backgroundColor} name={APPEARANCE_FIELD_LABELS.backgroundColor} type="color" />
+      <div className="visual-settings-section-heading"><div><h2>{zh ? "自定义背景" : "Custom background"}</h2><p>{enabled ? (zh ? "改动会立刻显示在当前页面，并自动保存。" : "Changes show on this page right away and save themselves.") : (zh ? "打开后可以换背景，并调整下面的效果。" : "Turn this on to change the background and the effects below.")}</p></div><Toggle draft={auto} path={paths.enabled} name={APPEARANCE_FIELD_LABELS.enabled} /></div>
+      <fieldset className="visual-settings-grid" disabled={disabled || !enabled}>
+        <Field draft={auto} path={paths.backgroundColor} name={APPEARANCE_FIELD_LABELS.backgroundColor} type="color" colorFallback={DEFAULT_APPEARANCE.backgroundColor} />
         {desktopBackground.available ? <div className="visual-settings-field visual-settings-background-source">
           <span>{zh ? "背景图片来源" : "Background source"}</span>
           <div className="visual-settings-source-options" role="group" aria-label={zh ? "背景图片来源" : "Background source"}>
@@ -113,8 +114,8 @@ export function AppearanceSettingsPanel({ draft, desktopBackground }: Props): JS
       </fieldset>
     </section>
     <section className="visual-settings-section">
-      <div className="visual-settings-section-heading"><div><h2>{zh ? "层次与清晰度" : "Layers and clarity"}</h2><p>{zh ? "只对对应的内容层应用模糊，不会把整页变成不可读的滤镜。" : "Blur is scoped to the corresponding surface so the whole page remains readable."}</p></div></div>
-      <fieldset className="visual-settings-grid" disabled={disabled}>
+      <div className="visual-settings-section-heading"><div><h2>{zh ? "背景模糊" : "Background blur"}</h2><p>{zh ? "数值越大，文字后面的背景越模糊，越容易看清字。" : "Higher values blur what is behind the text, which makes it easier to read."}</p></div></div>
+      <fieldset className="visual-settings-grid" disabled={disabled || !enabled}>
         <Field draft={auto} path={paths.emptyBlur} name={APPEARANCE_FIELD_LABELS.emptyBlur} type="range" min={0} max={24} step={1} fallback={DEFAULT_APPEARANCE.emptyBlur} />
         <Field draft={auto} path={paths.conversationBlur} name={APPEARANCE_FIELD_LABELS.conversationBlur} type="range" min={0} max={24} step={1} fallback={DEFAULT_APPEARANCE.conversationBlur} />
         <Field draft={auto} path={paths.composerBlur} name={APPEARANCE_FIELD_LABELS.composerBlur} type="range" min={0} max={24} step={1} fallback={DEFAULT_APPEARANCE.composerBlur} />
