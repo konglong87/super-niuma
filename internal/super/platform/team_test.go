@@ -137,7 +137,13 @@ func (x *teamExecutor) classified() int {
 }
 
 func writeResult(r execution.Request) error {
-	return os.WriteFile(filepath.Join(r.Workspace, resultFile), []byte(resultText), 0o600)
+	path := filepath.Join(r.Workspace, resultFile)
+	// Runs of several tasks share the workspace. Rewriting the same content
+	// would empty the file for a moment, while another task registers it.
+	if data, err := os.ReadFile(path); err == nil && string(data) == resultText {
+		return nil
+	}
+	return os.WriteFile(path, []byte(resultText), 0o600)
 }
 
 func receipts(r execution.Request) []execution.WriteReceipt {
