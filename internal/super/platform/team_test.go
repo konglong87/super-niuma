@@ -652,11 +652,12 @@ func TestTeamGrantIsStableAndLocalScopeNeedsBinding(t *testing.T) {
 func TestTeamReconcileLoopStopsOnClose(t *testing.T) {
 	h := newTeamHarness(t, ruleTeam())
 	h.addBot(t, "coder", bot.RoleWorker, "Fixes defects.")
-	// Record a task without driving it; only the loop can move it on.
-	if _, err := h.svc.team.Tasks.Create(context.Background(), h.p, task.CreateInput{ID: "loop-task", Title: "loop"}); err != nil {
+	// Record a task without driving it; only the loop can move it on. The input
+	// comes first, as in Submit: the loop blocks a task that has none.
+	if _, err := h.store.InsertInput(context.Background(), teamScope, taskflow.Input{TaskID: "loop-task", Text: "fix the bug"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.store.InsertInput(context.Background(), teamScope, taskflow.Input{TaskID: "loop-task", Text: "fix the bug"}); err != nil {
+	if _, err := h.svc.team.Tasks.Create(context.Background(), h.p, task.CreateInput{ID: "loop-task", Title: "loop"}); err != nil {
 		t.Fatal(err)
 	}
 	h.waitState(t, "loop-task", task.Done)
