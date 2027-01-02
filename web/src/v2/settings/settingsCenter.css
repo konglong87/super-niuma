@@ -179,6 +179,8 @@ html :where(.webui2-settings-center) textarea { line-height: 1.7; resize: vertic
 .webui2-settings-center .visual-settings-toggle input { accent-color: var(--webui2-accent); flex: 0 0 18px; height: 18px; min-height: 18px; width: 18px; }
 .webui2-settings-center .visual-settings-success,
 .webui2-settings-center .visual-settings-error { align-items: center; display: flex; gap: 7px; font-size: 12px; line-height: 1.6; margin: 14px 0; overflow-wrap: anywhere; }
+.webui2-settings-center .visual-settings-color { align-content: start; display: grid; gap: 6px; min-width: 0; }
+.webui2-settings-center .visual-settings-color [role="status"] { color: var(--webui2-warning); font-size: 12px; }
 .webui2-settings-center .visual-settings-error { color: var(--webui2-danger); }
 .webui2-settings-center .pet-settings-layout { align-items: start; display: grid; gap: 34px; grid-template-columns: minmax(0, 1fr) 180px; margin-top: 23px; }
 .webui2-settings-center .pet-settings-layout .visual-settings-grid { margin-top: 0; }

@@ -189,7 +189,7 @@ function SettingsEnvironmentContent(props: Props & { globalIdentity: IdentityCon
         {navigationError ? <p role="alert" className="settings-error">{navigationError}</p> : null}
         {!sectionAvailable ? <p role="alert" className="settings-environment-notice">{zh ? "此环境不支持该设置，请切换回“本机”。" : "This section is unavailable in this environment. Select the Web chat environment."}</p> : null}
         {visited.has("general") ? <div hidden={section !== "general"}><GeneralSettings {...props} identity={{ ...identity, tenantKey: props.environment.tenant_key, userId: props.environment.user_id }} /></div> : null}
-        {visited.has("appearance") ? <div hidden={section !== "appearance"}><AppearanceSettingsPanel draft={draft} desktopBackground={desktopBackground} /></div> : null}
+        {visited.has("appearance") ? <div hidden={section !== "appearance"}><AppearanceSettingsPanel draft={draft} desktopBackground={desktopBackground} theme={props.theme} /></div> : null}
         {visited.has("pet") ? <div hidden={section !== "pet"}><PetSettingsPanel draft={draft} /></div> : null}
         {visited.has("agent") ? <div hidden={section !== "agent"}><AgentSettingsPanel identity={identity} onDirtyChange={setAgentDirty} onBusyChange={setAgentBusy} refreshVersion={profileRevision} /></div> : null}
         {visited.has("profiles") ? <div hidden={section !== "profiles"}><ProfileSettingsPanel identity={identity} onDirtyChange={setProfileDirty} onBusyChange={setProfileBusy} isolatedEnvironment={isolated} onOpenSession={isolated ? undefined : openProfileSession} onDataChanged={profilesChanged} /></div> : null}

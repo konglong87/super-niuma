@@ -2,7 +2,7 @@ import { ImagePlus, Link, Trash2, Upload } from "lucide-react";
 import { useRef, type ChangeEvent, type JSX } from "react";
 import { useI18n } from "../../lib/i18n";
 import { settingsValue, type GlobalSettingsDraft, type SettingsPath } from "./globalSettingsDraft";
-import { APPEARANCE_ROOT, APPEARANCE_FIELD_LABELS, DEFAULT_APPEARANCE } from "./globalVisualSettings";
+import { APPEARANCE_ROOT, APPEARANCE_FIELD_LABELS, DEFAULT_APPEARANCE, readableOn, readVisualSettings, THEME_COLORS } from "./globalVisualSettings";
 import { SettingsSaveBar } from "./SettingsSaveBar";
 import { useAutoSave } from "./useAutoSave";
 import type { DesktopBackgroundImage, DesktopBackgroundMode } from "../desktopServiceBridge";
@@ -17,7 +17,7 @@ type DesktopBackgroundControls = {
   clear: () => Promise<boolean>;
 };
 
-type Props = { draft: GlobalSettingsDraft; desktopBackground: DesktopBackgroundControls };
+type Props = { draft: GlobalSettingsDraft; desktopBackground: DesktopBackgroundControls; theme: "light" | "dark" };
 
 const paths = {
   enabled: [...APPEARANCE_ROOT, "enabled"] as const,
@@ -61,12 +61,14 @@ function Toggle({ draft, path, name }: { draft: GlobalSettingsDraft; path: Setti
   return <label className="visual-settings-toggle"><span>{text}</span><input aria-label={text} role="switch" type="checkbox" aria-checked={toggleValue(settingsValue(draft.doc, path))} checked={toggleValue(settingsValue(draft.doc, path))} onChange={(event) => draft.setField(path, event.target.checked)} /></label>;
 }
 
-export function AppearanceSettingsPanel({ draft, desktopBackground }: Props): JSX.Element {
+export function AppearanceSettingsPanel({ draft, desktopBackground, theme }: Props): JSX.Element {
   const { language } = useI18n();
   const zh = language === "zh";
   const disabled = draft.loading || !draft.doc || Boolean(draft.syntaxError);
   const { auto, pending } = useAutoSave(draft);
   const enabled = toggleValue(settingsValue(draft.doc, paths.enabled));
+  const { appearance } = readVisualSettings(draft.doc, desktopBackground.background);
+  const hardToRead = enabled && !appearance.backgroundImage && !readableOn(appearance.backgroundColor, theme, appearance.overlayOpacity);
   const fileInput = useRef<HTMLInputElement>(null);
   const backgroundMode = desktopBackground.available && desktopBackground.background.mode === "local" ? "local" : "external";
   const onFileChange = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -88,7 +90,10 @@ export function AppearanceSettingsPanel({ draft, desktopBackground }: Props): JS
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => void onFileChange(event)} />
       <div className="visual-settings-section-heading"><div><h2>{zh ? "自定义背景" : "Custom background"}</h2><p>{enabled ? (zh ? "改动会立刻显示在当前页面，并自动保存。" : "Changes show on this page right away and save themselves.") : (zh ? "打开后可以换背景，并调整下面的效果。" : "Turn this on to change the background and the effects below.")}</p></div><Toggle draft={auto} path={paths.enabled} name={APPEARANCE_FIELD_LABELS.enabled} /></div>
       <fieldset className="visual-settings-grid" disabled={disabled || !enabled}>
-        <Field draft={auto} path={paths.backgroundColor} name={APPEARANCE_FIELD_LABELS.backgroundColor} type="color" colorFallback={DEFAULT_APPEARANCE.backgroundColor} />
+        <div className="visual-settings-color">
+          <Field draft={auto} path={paths.backgroundColor} name={APPEARANCE_FIELD_LABELS.backgroundColor} type="color" colorFallback={THEME_COLORS[theme].background} />
+          {appearance.backgroundColor ? <div className="settings-actions">{hardToRead ? <span role="status">{theme === "dark" ? (zh ? "这个颜色在深色主题下太亮，字会看不清。" : "Too light for the dark theme: text will be hard to read.") : (zh ? "这个颜色在浅色主题下太深，字会看不清。" : "Too dark for the light theme: text will be hard to read.")}</span> : null}<button type="button" className="settings-link" onClick={() => auto.setField(paths.backgroundColor, "")}>{zh ? "跟随主题" : "Follow the theme"}</button></div> : null}
+        </div>
         {desktopBackground.available ? <div className="visual-settings-field visual-settings-background-source">
           <span>{zh ? "背景图片来源" : "Background source"}</span>
           <div className="visual-settings-source-options" role="group" aria-label={zh ? "背景图片来源" : "Background source"}>

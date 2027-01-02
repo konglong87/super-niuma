@@ -38,7 +38,7 @@ export type GlobalVisualSettings = {
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   enabled: false,
-  backgroundColor: "#f7f8fa",
+  backgroundColor: "", // follow the theme
   backgroundImage: "",
   overlayOpacity: 0,
   sidebarSurfaceOpacity: 0.46,
@@ -129,10 +129,32 @@ export function readVisualSettings(doc: SettingsDoc | null | undefined, desktopB
   };
 }
 
+/** What the page shows behind and in front of a custom background, as in styles.css. */
+export const THEME_COLORS = {
+  light: { background: "#f6f6f7", surface: "#ffffff", mutedText: "#63636b" },
+  dark: { background: "#18181a", surface: "#212124", mutedText: "#a5a5ad" }
+} as const;
+
+const channels = (hex: string): number[] => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+function luminance(rgb: number[]): number {
+  const [r, g, b] = rgb.map((value) => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Whether the page's text stays readable (WCAG AA, 4.5:1) on a #rrggbb background under the overlay. */
+export function readableOn(color: string, theme: keyof typeof THEME_COLORS, overlayOpacity: number): boolean {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return true;
+  const { surface, mutedText } = THEME_COLORS[theme];
+  const over = channels(surface);
+  const seen = luminance(channels(color).map((value, i) => value * (1 - overlayOpacity) + over[i] * overlayOpacity));
+  const text = luminance(channels(mutedText));
+  return (Math.max(seen, text) + 0.05) / (Math.min(seen, text) + 0.05) >= 4.5;
+}
+
 export function visualSettingsStyle(settings: GlobalVisualSettings): CSSProperties {
   const { appearance } = settings;
   return {
-    "--webui2-visual-background-color": appearance.backgroundColor,
+    "--webui2-visual-background-color": appearance.backgroundColor || "var(--webui2-bg)",
     "--webui2-visual-background-image": appearance.backgroundImage ? `url("${appearance.backgroundImage.replaceAll('"', "")}")` : "none",
     "--webui2-visual-overlay-opacity": String(appearance.overlayOpacity),
     "--webui2-sidebar-surface-opacity": `${Math.round(appearance.sidebarSurfaceOpacity * 100)}%`,
